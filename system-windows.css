@@ -882,6 +882,24 @@ body.msg-select-mode .manhwa-sys-win .msg-select-checkbox {
   background: rgba(74, 222, 128, 0.22);
   color: #4ade80;
 }
+.msw-shop-buy-btn.owned.just-bought {
+  background: linear-gradient(135deg, #22c55e 0%, #eab308 100%);
+  color: #052e16;
+  border-color: #fde047;
+  box-shadow: 0 0 18px rgba(250, 204, 21, 0.75);
+  animation: mswBuyPop 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.msw-shop-row.is-just-purchased,
+.msw-shop-tile.is-just-purchased {
+  border-color: #fde047 !important;
+  box-shadow: 0 0 22px rgba(250, 204, 21, 0.55), inset 0 0 14px rgba(74, 222, 128, 0.25) !important;
+  animation: mswBuyPop 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes mswBuyPop {
+  0% { transform: scale(0.95); }
+  45% { transform: scale(1.04); }
+  100% { transform: scale(1); }
+}
 .msw-shop-buy-btn.locked {
   border-color: rgba(248, 113, 113, 0.45);
   background: rgba(127, 29, 29, 0.35);
@@ -916,17 +934,35 @@ body.msg-select-mode .manhwa-sys-win .msg-select-checkbox {
   border-color: var(--sys-accent);
   color: #ffffff;
 }
+.msw-action-btn.is-pass-hint {
+  border-color: rgba(34, 197, 94, 0.45);
+  color: #bbf7d0;
+}
+.msw-action-btn.is-pass-hint:hover {
+  background: rgba(22, 163, 74, 0.24);
+  border-color: #4ade80;
+  color: #ecfdf5;
+}
+.msw-action-btn.is-fail-hint {
+  border-color: rgba(239, 68, 68, 0.45);
+  color: #fecaca;
+}
+.msw-action-btn.is-fail-hint:hover {
+  background: rgba(220, 38, 38, 0.24);
+  border-color: #f87171;
+  color: #fef2f2;
+}
 .msw-action-btn.selected {
-  background: var(--sys-accent);
-  border-color: var(--sys-accent);
-  color: #020617;
-  box-shadow: 0 0 14px color-mix(in srgb, var(--sys-accent) 75%, transparent);
+  background: linear-gradient(135deg, #16a34a 0%, #15803d 100%) !important;
+  border-color: #4ade80 !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 16px rgba(34, 197, 94, 0.6) !important;
 }
 .msw-action-btn.selected.is-outcome-fail {
-  background: rgba(153, 27, 27, 0.88);
-  border-color: #f87171;
-  color: #fee2e2;
-  box-shadow: 0 0 12px rgba(239, 68, 68, 0.45);
+  background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%) !important;
+  border-color: #f87171 !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 16px rgba(239, 68, 68, 0.6) !important;
 }
 
 /* --- DIAGONAL SEAL / WATERMARK STAMP --- */

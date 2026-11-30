@@ -2899,14 +2899,18 @@ function playSciFiChimeSound() {
     const cardEl = document.getElementById(`choiceCard_${msgId}`);
     if (cardEl) {
       cardEl.querySelectorAll('.choice-option-btn').forEach((btn, idx) => {
+        const isFailChoice = /\b(reject|refuse|decline|ignore|fail|distance|abandon|no)\b/i.test(btn.textContent || '');
         btn.classList.toggle('selected', idx === optIdx);
+        btn.classList.toggle('is-choice-fail', idx === optIdx && isFailChoice);
         let check = btn.querySelector('.choice-selected-check');
         if (idx === optIdx) {
           if (!check) {
             const chk = document.createElement('span');
             chk.className = 'choice-selected-check';
-            chk.textContent = '✓';
+            chk.textContent = isFailChoice ? '✕' : '✓';
             btn.appendChild(chk);
+          } else {
+            check.textContent = isFailChoice ? '✕' : '✓';
           }
         } else if (check) {
           check.remove();
@@ -2918,16 +2922,18 @@ function playSciFiChimeSound() {
 
     saveStudioState();
     showToast(`🎮 Selected: "${selectedOpt.label}"!`);
-    if (window.ChatHubStage && typeof window.ChatHubStage.hideSpotlight === 'function') {
-      window.ChatHubStage.hideSpotlight();
-    }
 
     if (isCinemaWaitingForChoice) {
       isCinemaWaitingForChoice = false;
       activeWaitingChoiceMsg = null;
-      if (typeof resumeCinemaAfterChoiceCallback === 'function') {
-        resumeCinemaAfterChoiceCallback(selectedOpt);
-      }
+      setTimeout(() => {
+        if (window.ChatHubStage && typeof window.ChatHubStage.hideSpotlight === 'function') {
+          window.ChatHubStage.hideSpotlight();
+        }
+        if (typeof resumeCinemaAfterChoiceCallback === 'function') {
+          resumeCinemaAfterChoiceCallback(selectedOpt);
+        }
+      }, 520);
     }
   }
   window.handleSelectChoiceOption = handleSelectChoiceOption;
@@ -3074,14 +3080,15 @@ if (msg.type === 'quest') {
 
       const optionsHtml = options.map((opt, optIdx) => {
         const isSelected = msg.selectedIdx === optIdx;
+        const isFailChoice = /\b(reject|refuse|decline|ignore|fail|distance|abandon|no)\b/i.test(opt.label || '');
         const icon = optIdx === 0 ? '🅰️' : (optIdx === 1 ? '🅱️' : (optIdx === 2 ? '🅲' : '🔘'));
         return `
-          <button type="button" class="choice-option-btn ${isSelected ? 'selected' : ''}" 
+          <button type="button" class="choice-option-btn ${isSelected ? ('selected' + (isFailChoice ? ' is-choice-fail' : '')) : ''}" 
             onclick="event.stopPropagation(); handleSelectChoiceOption('${msg.id}', ${optIdx})"
             title="Click to choose this reply option">
             <span class="choice-option-badge">${icon}</span>
             <span class="choice-option-text">${escapeHtml(opt.label || `Option ${optIdx + 1}`)}</span>
-            ${isSelected ? '<span class="choice-selected-check">✓</span>' : ''}
+            ${isSelected ? `<span class="choice-selected-check">${isFailChoice ? '✕' : '✓'}</span>` : ''}
           </button>
         `;
       }).join('');
@@ -11597,6 +11604,18 @@ if (msg.type === 'quest') {
     },
     getStageMessages: () => {
       return (activeAppMode === 'stage') ? messages : (storyScenes.stage || []);
+    },
+    buildStageSpotlightCard: (msg) => {
+      if (!msg) return null;
+      return createMessageRowElement(msg, 0, messages);
+    },
+    editStageMsg: (msg) => {
+      if (!msg) return;
+      if (msg.type === 'syswindow') {
+        openSystemWindowBuilder(msg);
+      } else if (msg.id) {
+        openMessageEditModal(msg.id);
+      }
     },
     createCharacterQuick: (opts = {}) => addNewCharacter(opts),
     deleteCharacterById: (charId) => executeCharacterDeletion(charId),

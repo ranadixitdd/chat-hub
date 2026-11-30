@@ -52,6 +52,8 @@
     showSpeakerBadge: false,
     multiBubbleMode: false,
     sysScale: 0.88,
+    sysX: 0,
+    sysY: 0,
     bubbleScale: 1.0,
     charScale: 1.0,
     dockOpen: (typeof window !== 'undefined' ? window.innerWidth >= 920 : true),
@@ -81,20 +83,49 @@
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
 
-  function buildBubbleSvgMarkup(styleId) {
+  function buildBubbleSvgMarkup(styleId, tailSide = 'none') {
+    const tSide = ['left', 'right', 'center'].includes(tailSide) ? tailSide : 'none';
+    if (styleId === 'manga_round') {
+      if (tSide === 'none') return '';
+      const tailD = tSide === 'left'
+        ? 'M62,98 L40,124 L82,98'
+        : (tSide === 'right' ? 'M138,98 L180,124 L158,98' : 'M96,98 L110,124 L124,98');
+      return `<svg viewBox="0 0 220 130" preserveAspectRatio="none"><path d="M32,12 H188 Q210,12 210,36 V74 Q210,98 188,98 ${tSide === 'right' ? 'L158,98 L180,124 L136,98' : (tSide === 'center' ? 'L124,98 L110,124 L96,98' : 'L82,98 L40,124 L62,98')} H32 Q10,98 10,74 V36 Q10,12 32,12 Z" fill="var(--bubble-fill, #ffffff)" stroke="var(--bubble-border, #090d16)" stroke-width="3.2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`;
+    }
+    if (styleId === 'comic_oval') {
+      if (tSide === 'none') return '';
+      const bodyAndTail = tSide === 'left'
+        ? 'M110,10 C172,10 210,28 210,54 C210,80 172,98 110,98 C96,98 83,97 72,95 L42,124 L52,89 C25,81 10,69 10,54 C10,28 48,10 110,10 Z'
+        : (tSide === 'right'
+          ? 'M110,10 C172,10 210,28 210,54 C210,69 195,81 168,89 L178,124 L148,95 C137,97 124,98 110,98 C48,98 10,80 10,54 C10,28 48,10 110,10 Z'
+          : 'M110,10 C172,10 210,28 210,54 C210,78 175,96 122,98 L110,124 L98,98 C45,96 10,78 10,54 C10,28 48,10 110,10 Z');
+      return `<svg viewBox="0 0 220 130" preserveAspectRatio="none"><path d="${bodyAndTail}" fill="var(--bubble-fill, #ffffff)" stroke="var(--bubble-border, #090d16)" stroke-width="3.2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`;
+    }
+    if (styleId === 'soft_halo') {
+      if (tSide === 'none') return '';
+      const tailX = tSide === 'left' ? 54 : (tSide === 'right' ? 166 : 110);
+      return `<svg viewBox="0 0 220 130" preserveAspectRatio="none"><path d="M38,14 H182 Q208,14 208,42 V68 Q208,96 182,96 L${tailX + 14},96 L${tailX},120 L${tailX - 14},96 H38 Q12,96 12,68 V42 Q12,14 38,14 Z" fill="var(--bubble-fill, #ffffff)" stroke="rgba(148,163,184,0.45)" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`;
+    }
     if (styleId === 'think_cloud') {
-      return `<svg viewBox="0 0 220 120" preserveAspectRatio="none"><path d="M52,24 C64,8 92,6 110,16 C128,5 158,9 170,25 C192,24 210,40 205,59 C215,74 202,94 180,95 C166,110 138,112 118,101 C98,114 68,111 54,96 C30,98 12,84 17,65 C8,46 25,24 52,24 Z" fill="var(--bubble-fill, #ffffff)" stroke="var(--bubble-border, #090d16)" stroke-width="3.6" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`;
+      const cx1 = tSide === 'left' ? 62 : (tSide === 'right' ? 158 : 110);
+      const cx2 = tSide === 'left' ? 46 : (tSide === 'right' ? 174 : 110);
+      const dots = tSide === 'none'
+        ? ''
+        : `<circle cx="${cx1}" cy="113" r="6.5" fill="var(--bubble-fill, #ffffff)" stroke="var(--bubble-border, #090d16)" stroke-width="2.6" vector-effect="non-scaling-stroke"/><circle cx="${cx2}" cy="124" r="4" fill="var(--bubble-fill, #ffffff)" stroke="var(--bubble-border, #090d16)" stroke-width="2.2" vector-effect="non-scaling-stroke"/>`;
+      return `<svg viewBox="0 0 220 132" preserveAspectRatio="none"><path d="M52,24 C64,8 92,6 110,16 C128,5 158,9 170,25 C192,24 210,40 205,59 C215,74 202,94 180,95 C166,110 138,112 118,101 C98,114 68,111 54,96 C30,98 12,84 17,65 C8,46 25,24 52,24 Z" fill="var(--bubble-fill, #ffffff)" stroke="var(--bubble-border, #090d16)" stroke-width="3.2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>${dots}</svg>`;
     }
     if (styleId === 'sfx_burst') {
-      return `<svg viewBox="0 0 220 120" preserveAspectRatio="none"><polygon points="110,4 132,26 168,10 164,38 208,34 180,60 214,82 174,88 186,114 142,96 118,118 96,96 58,114 66,86 18,90 46,64 12,42 54,38 42,10 86,28" fill="var(--bubble-fill, #fef08a)" stroke="var(--bubble-border, #090d16)" stroke-width="3.8" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`;
+      return `<svg viewBox="0 0 220 120" preserveAspectRatio="none"><polygon points="110,4 132,26 168,10 164,38 208,34 180,60 214,82 174,88 186,114 142,96 118,118 96,96 58,114 66,86 18,90 46,64 12,42 54,38 42,10 86,28" fill="var(--bubble-fill, #fef08a)" stroke="var(--bubble-border, #090d16)" stroke-width="3.6" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`;
     }
     if (styleId === 'tremble_bubble') {
-      return `<svg viewBox="0 0 220 120" preserveAspectRatio="none"><path d="M26,24 L42,16 L58,22 L76,12 L94,20 L112,11 L130,20 L148,13 L166,22 L184,16 L196,26 L208,42 L198,58 L210,74 L196,88 L204,102 L182,102 L166,112 L148,101 L128,112 L110,101 L92,112 L74,102 L54,110 L38,100 L18,104 L24,84 L10,68 L22,52 L12,36 Z" fill="var(--bubble-fill, #ffffff)" stroke="var(--bubble-border, #090d16)" stroke-width="3.2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`;
+      const tailSeg = tSide === 'none'
+        ? 'L54,102'
+        : (tSide === 'left' ? 'L68,104 L42,126 L54,102' : (tSide === 'right' ? 'L166,102 L178,126 L152,102 L54,102' : 'L122,102 L110,126 L98,102 L54,102'));
+      return `<svg viewBox="0 0 220 130" preserveAspectRatio="none"><path d="M26,22 L42,14 L58,20 L76,10 L94,18 L112,10 L130,18 L148,12 L166,20 L184,14 L196,24 L208,40 L198,56 L210,72 L196,86 L204,100 L182,100 L166,108 L148,99 L128,108 L110,99 L92,108 L74,100 ${tailSeg} L38,98 L18,102 L24,82 L10,66 L22,50 L12,34 Z" fill="var(--bubble-fill, #ffffff)" stroke="var(--bubble-border, #090d16)" stroke-width="3" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`;
     }
     if (styleId === 'flash_spikes') {
       return `<svg viewBox="0 0 220 120" preserveAspectRatio="none">
-        <polygon points="110,1 124,20 148,3 148,24 182,8 172,30 208,22 188,46 218,58 188,70 208,94 172,88 182,112 148,96 146,118 122,100 110,119 98,100 74,118 72,96 38,112 48,88 12,94 32,70 2,58 32,46 12,22 48,30 38,8 72,24 72,3 96,20" fill="var(--bubble-border, #090d16)" stroke="var(--bubble-border, #090d16)" stroke-width="2" vector-effect="non-scaling-stroke"/>
-        <ellipse cx="110" cy="60" rx="95" ry="46" fill="var(--bubble-fill, #ffffff)" stroke="var(--bubble-border, #090d16)" stroke-width="2.4" vector-effect="non-scaling-stroke"/>
+        <polygon points="110,4 126,22 152,6 150,26 184,12 174,34 208,26 188,48 216,60 188,72 208,94 174,88 184,110 150,94 148,114 124,98 110,116 96,98 72,114 70,94 36,110 46,88 12,94 32,72 4,60 32,48 12,26 46,34 36,12 70,26 68,6 94,22" fill="var(--bubble-fill, #ffffff)" stroke="var(--bubble-border, #090d16)" stroke-width="3.2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
       </svg>`;
     }
     return '';
@@ -212,7 +243,13 @@
       root.style.setProperty('--stage-bubble-scale', String(state.bubbleScale || 1));
       root.style.setProperty('--stage-char-scale', String(state.charScale || 1));
     }
-    if (wrapper) wrapper.style.setProperty('--sys-spotlight-scale', String(state.sysScale || 0.88));
+    if (wrapper) {
+      wrapper.style.setProperty('--sys-spotlight-scale', String(state.sysScale || 0.88));
+      wrapper.style.setProperty('--sys-spotlight-x', `${Math.round(state.sysX || 0)}px`);
+      wrapper.style.setProperty('--sys-spotlight-y', `${Math.round(state.sysY || 0)}px`);
+    }
+    const sysOverlayLbl = getEl('stageSysOverlayScaleLbl');
+    if (sysOverlayLbl) sysOverlayLbl.textContent = `${Math.round((state.sysScale || 0.88) * 100)}%`;
     const povBtn = getEl('stageQuickPovBtn');
     if (povBtn) povBtn.classList.toggle('is-active', Boolean(state.povMode));
     const multiBtn = getEl('stageQuickMultiBtn');
@@ -240,15 +277,23 @@
 
   function setPovMode(enabled) {
     state.povMode = Boolean(enabled);
-    if (state.povMode) {
-      const povChar = getPovCharacter();
-      if (povChar) {
-        ['left', 'right', 'center'].forEach(side => {
-          if (state.slots[side] && state.slots[side].charId === povChar.id) {
-            exitCharacter(povChar.id);
-          }
-        });
+    const povChar = getPovCharacter();
+    if (state.povMode && povChar) {
+      ['left', 'right', 'center'].forEach(side => {
+        if (state.slots[side] && state.slots[side].charId === povChar.id) {
+          exitCharacter(povChar.id);
+        }
+      });
+    }
+    const povAv = getEl('stagePovAvatar');
+    const povName = getEl('stagePovName');
+    if (povChar) {
+      const avUrl = (povChar.expressions && (povChar.expressions.normal || Object.values(povChar.expressions)[0])) || povChar.avatar || '';
+      if (povAv) {
+        if (avUrl) povAv.src = avUrl;
+        else povAv.removeAttribute('src');
       }
+      if (povName) povName.textContent = `${povChar.name || 'MC'}'s POV`;
     }
     applyBackgroundVisuals();
   }
@@ -425,6 +470,9 @@
     if (msg && STAGE_BUBBLE_STYLES.includes(msg.stageBubbleStyle)) return msg.stageBubbleStyle;
     if (isSfxMsg) return 'sfx_burst';
     if (isThought) return 'think_cloud';
+    if (state.povMode) {
+      return state.bubbleStyle === 'manga_box' ? 'manga_box' : (state.bubbleStyle === 'vn_glass' ? 'vn_glass' : 'cyber_hud');
+    }
     if (state.autoBubbleStyle) {
       if (['angry', 'rage', 'furious', 'combat'].includes(expr)) {
         return /!!|\b(NO|RUN|STOP|KILL|DIE|WHAT)\b/.test(msg?.text || '') ? 'sfx_burst' : 'flash_spikes';
@@ -443,10 +491,10 @@
     const tf = state.slotTransforms[slotSide] || defaultTransform();
     const baseLeft = slotSide === 'left' ? 24 : (slotSide === 'right' ? 76 : 50);
     const slotW = slotSide === 'center' ? 54 : 44;
-    const slotH = slotSide === 'center' ? 62 : 60;
+    const slotH = slotSide === 'center' ? 54 : 53;
     const leftPct = Math.max(28, Math.min(72, baseLeft + (Number(tf.xPct) || 0) * (slotW / 100)));
     const totalScale = (state.charScale || 1) * (tf.scale || 1);
-    const headTopPct = Math.max(12, Math.min(68, 98 - (slotH * totalScale) + ((Number(tf.yPct) || 0) * (slotH / 100))));
+    const headTopPct = Math.max(18, Math.min(72, 98 - (slotH * totalScale) + ((Number(tf.yPct) || 0) * (slotH / 100))));
     return { leftPct, headTopPct };
   }
 
@@ -550,13 +598,15 @@
         w.style.bottom = 'auto';
       }
       const speakerCls = pres.showSpeakerTag ? ' show-speaker-tag' : '';
-      const svgBg = buildBubbleSvgMarkup(pres.chosenStyle);
+      const tailSide = (item.slotSide && !state.povMode) ? item.slotSide : 'none';
+      const svgBg = buildBubbleSvgMarkup(pres.chosenStyle, tailSide);
+      const hasSvgTailCls = (svgBg && ['manga_round', 'comic_oval', 'soft_halo'].includes(pres.chosenStyle)) ? ' has-svg-tail' : '';
       const styleAttr = [
         pres.widthPx > 90 ? `width:${pres.widthPx}px` : '',
         pres.fontPx > 0 ? `--bubble-font-px:${pres.fontPx}px` : ''
       ].filter(Boolean).join(';');
       w.innerHTML = `
-        <div class="stage-bubble-box bstyle-${pres.chosenStyle} style-${pres.expr}${pres.isThought ? ' is-thought' : ''}${speakerCls}" ${styleAttr ? `style="${styleAttr}"` : ''}>
+        <div class="stage-bubble-box bstyle-${pres.chosenStyle} style-${pres.expr}${pres.isThought ? ' is-thought' : ''}${speakerCls}${hasSvgTailCls}" ${styleAttr ? `style="${styleAttr}"` : ''}>
           <div class="stage-bubble-svg-bg">${svgBg}</div>
           <div class="stage-bubble-content">
             <div class="stage-bubble-header">
@@ -663,10 +713,13 @@
 
     const speakerCls = pres.showSpeakerTag ? ' show-speaker-tag' : '';
     const lockCls = pres.locked ? ' is-locked-canva' : ' is-selected-canva';
+    const tailSide = (slotSide && !state.povMode) ? slotSide : 'none';
+    const svgMarkup = buildBubbleSvgMarkup(pres.chosenStyle, tailSide);
+    const hasSvgTailCls = (svgMarkup && ['manga_round', 'comic_oval', 'soft_halo'].includes(pres.chosenStyle)) ? ' has-svg-tail' : '';
     wrap.className = `stage-bubble-wrap ${posCls} is-visible has-selection`;
-    box.className = `stage-bubble-box bstyle-${pres.chosenStyle} style-${expr}${pres.isThought ? ' is-thought' : ''}${speakerCls}${lockCls}`;
+    box.className = `stage-bubble-box bstyle-${pres.chosenStyle} style-${expr}${pres.isThought ? ' is-thought' : ''}${speakerCls}${lockCls}${hasSvgTailCls}`;
     box.dataset.stageMsgId = msg.id || '';
-    if (svgBg) svgBg.innerHTML = buildBubbleSvgMarkup(pres.chosenStyle);
+    if (svgBg) svgBg.innerHTML = svgMarkup;
 
     if (pill) {
       pill.textContent = (pres.isThought ? '💭 ' : '') + (ch.name || 'Speaker');
@@ -691,7 +744,17 @@
       const rootH = (rootEl && rootEl.clientHeight) || 620;
       const bubH = wrap.offsetHeight || box.offsetHeight || 68;
       const anch = computeOverheadAnchor(slotSide);
-      const topPx = Math.max(56, Math.min(rootH - 130, Math.round(rootH * (anch.headTopPct / 100)) - bubH - 10));
+      let headTopPx = Math.round(rootH * (anch.headTopPct / 100));
+      const slotEl = getEl(slotSide === 'left' ? 'stageSlotLeft' : (slotSide === 'right' ? 'stageSlotRight' : 'stageSlotCenter'));
+      if (rootEl && slotEl && slotEl.getBoundingClientRect && rootEl.getBoundingClientRect) {
+        const rr = rootEl.getBoundingClientRect();
+        const imgEl = slotEl.querySelector('.stage-char-img');
+        const ir = (imgEl && imgEl.getAttribute('src') ? imgEl : slotEl).getBoundingClientRect();
+        if (ir && ir.height > 20 && rr.height > 20) {
+          headTopPx = Math.min(headTopPx, Math.round(ir.top - rr.top));
+        }
+      }
+      const topPx = Math.max(54, Math.min(rootH - 135, headTopPx - bubH - 18));
       wrap.style.left = `${anch.leftPct.toFixed(1)}%`;
       wrap.style.top = `${topPx}px`;
       wrap.style.right = 'auto';
@@ -816,8 +879,40 @@
       const slotEl = getEl(side === 'left' ? 'stageSlotLeft' : (side === 'right' ? 'stageSlotRight' : 'stageSlotCenter'));
       if (!slotEl || !root) return;
       let draggingSlot = false;
+      let resizingSlot = false;
       let movedSlot = false;
-      let sx = 0, sy = 0, origXPct = 0, origYPct = 0;
+      let sx = 0, sy = 0, origXPct = 0, origYPct = 0, origScale = 1.0;
+
+      const resizeBtn = slotEl.querySelector(`[data-resize-slot="${side}"]`);
+      if (resizeBtn) {
+        resizeBtn.addEventListener('pointerdown', (e) => {
+          if (root.classList.contains('is-cinema-playing')) return;
+          e.stopPropagation();
+          selectSlotForEdit(side);
+          resizingSlot = true;
+          sx = e.clientX;
+          sy = e.clientY;
+          const tf = state.slotTransforms[side] || defaultTransform();
+          origScale = tf.scale || 1.0;
+          resizeBtn.setPointerCapture(e.pointerId);
+        });
+        resizeBtn.addEventListener('pointermove', (e) => {
+          if (!resizingSlot) return;
+          const dy = e.clientY - sy;
+          const dx = e.clientX - sx;
+          const delta = (dx - dy * 0.5) / 180;
+          const tf = state.slotTransforms[side] || defaultTransform();
+          tf.scale = Math.max(0.65, Math.min(1.40, Math.round((origScale + delta) * 100) / 100));
+          state.slotTransforms[side] = tf;
+          applySlotTransformStyles(slotEl, side);
+          syncSlotControlsUI();
+        });
+        resizeBtn.addEventListener('pointerup', () => {
+          if (!resizingSlot) return;
+          resizingSlot = false;
+          saveStagePrefs();
+        });
+      }
 
       slotEl.addEventListener('pointerdown', (e) => {
         if (root.classList.contains('is-cinema-playing')) return;
@@ -840,9 +935,11 @@
         const dy = e.clientY - sy;
         if (Math.abs(dx) > 3 || Math.abs(dy) > 3) movedSlot = true;
         const tf = state.slotTransforms[side] || defaultTransform();
-        const rect = slotEl.getBoundingClientRect();
-        tf.xPct = Math.max(-45, Math.min(45, Math.round(origXPct + (dx / Math.max(120, rect.width)) * 100)));
-        tf.yPct = Math.max(-25, Math.min(25, Math.round(origYPct + (dy / Math.max(160, rect.height)) * 100)));
+        const rootRect = root.getBoundingClientRect();
+        const slotW = Math.max(120, (rootRect.width || 380) * 0.44);
+        const slotH = Math.max(160, (rootRect.height || 620) * 0.53);
+        tf.xPct = Math.max(-75, Math.min(75, Math.round(origXPct + (dx / slotW) * 100)));
+        tf.yPct = Math.max(-40, Math.min(40, Math.round(origYPct + (dy / slotH) * 100)));
         state.slotTransforms[side] = tf;
         applySlotTransformStyles(slotEl, side);
         const curMsg = findActivePreviewMsg();
@@ -851,7 +948,7 @@
           const rootH = root.clientHeight || 620;
           const bubH = wrapEl.offsetHeight || 68;
           const anch = computeOverheadAnchor(side);
-          const topPx = Math.max(56, Math.min(rootH - 130, Math.round(rootH * (anch.headTopPct / 100)) - bubH - 10));
+          const topPx = Math.max(54, Math.min(rootH - 135, Math.round(rootH * (anch.headTopPct / 100)) - bubH - 18));
           wrapEl.style.left = `${anch.leftPct.toFixed(1)}%`;
           wrapEl.style.top = `${topPx}px`;
           wrapEl.classList.toggle('is-near-top', topPx < 88);
@@ -864,6 +961,36 @@
         if (movedSlot) saveStagePrefs();
       });
     });
+
+    const sysSlot = getEl('stageSpotlightSlot');
+    if (sysSlot && root) {
+      let draggingSys = false, sysStartX = 0, sysStartY = 0, origSysX = 0, origSysY = 0;
+      sysSlot.addEventListener('pointerdown', (e) => {
+        if (root.classList.contains('is-cinema-playing')) return;
+        if (e.target.closest('button, input, select, .msw-action-btn, .msw-shop-buy-btn, .msw-inv-slot, .choice-option-btn, [data-shop-inspect-idx]')) return;
+        draggingSys = true;
+        sysStartX = e.clientX;
+        sysStartY = e.clientY;
+        origSysX = Number(state.sysX) || 0;
+        origSysY = Number(state.sysY) || 0;
+        sysSlot.classList.add('is-dragging-sys');
+        sysSlot.setPointerCapture(e.pointerId);
+      });
+      sysSlot.addEventListener('pointermove', (e) => {
+        if (!draggingSys) return;
+        state.sysX = Math.max(-130, Math.min(130, Math.round(origSysX + (e.clientX - sysStartX))));
+        state.sysY = Math.max(-180, Math.min(180, Math.round(origSysY + (e.clientY - sysStartY))));
+        applyBackgroundVisuals();
+      });
+      const endSysDrag = () => {
+        if (!draggingSys) return;
+        draggingSys = false;
+        sysSlot.classList.remove('is-dragging-sys');
+        saveStagePrefs();
+      };
+      sysSlot.addEventListener('pointerup', endSysDrag);
+      sysSlot.addEventListener('pointercancel', endSysDrag);
+    }
   }
 
   function showMangaBanner(text, variant = 'blue', durationMs = 2600) {
@@ -1054,11 +1181,15 @@
     if (root && root.scrollTop) root.scrollTop = 0;
   }
 
+  function isStageSteppable(m) {
+    return Boolean(m && ['text', 'divider', 'system', 'quest', 'sfx', 'syswindow', 'choice'].includes(m.type));
+  }
+
   function renderPreviewSnapshot(msgList = [], targetIdx = null) {
     resetStageContainerScroll();
     clearStage();
     const allList = Array.isArray(msgList) ? msgList : [];
-    const steppables = allList.filter(m => ['text', 'divider', 'system', 'quest', 'sfx'].includes(m.type));
+    const steppables = allList.filter(isStageSteppable);
     state.previewList = allList;
 
     const lblEl = getEl('stageStepperLabel');
@@ -1116,23 +1247,36 @@
     } else if (activeStepMsg.type === 'divider' || activeStepMsg.type === 'system' || activeStepMsg.type === 'quest') {
       showMangaBanner(activeStepMsg.text || '', activeStepMsg.type === 'quest' ? 'quest' : 'blue', 0);
       syncActiveBubbleInspectorUI(activeStepMsg);
+    } else if (activeStepMsg.type === 'syswindow' || activeStepMsg.type === 'choice') {
+      if (api() && typeof api().buildStageSpotlightCard === 'function') {
+        const cardEl = api().buildStageSpotlightCard(activeStepMsg);
+        if (cardEl) showSystemSpotlight(cardEl, { isStage: true });
+      }
+      syncActiveBubbleInspectorUI(activeStepMsg);
     }
     syncCastInspectorLists();
   }
 
   function stepPreviewLine(delta) {
-    const steppables = (state.previewList || []).filter(m => ['text', 'divider', 'system', 'quest', 'sfx'].includes(m.type));
+    const steppables = (state.previewList || []).filter(isStageSteppable);
     if (steppables.length === 0) return;
     const nextIdx = (state.previewIdx + delta + steppables.length) % steppables.length;
     renderPreviewSnapshot(state.previewList, nextIdx);
   }
 
   function editCurrentStageMessage() {
-    if (!state.activePreviewMsgId || typeof window.openMessageEditModal !== 'function') {
-      if (api() && typeof api().showToast === 'function') api().showToast('💡 Select a dialogue line with ◀ / ▶ first');
+    const activeMsg = findActivePreviewMsg();
+    if (!activeMsg) {
+      if (api() && typeof api().showToast === 'function') api().showToast('💡 Select a line or System card with ◀ / ▶ first');
       return;
     }
-    window.openMessageEditModal(state.activePreviewMsgId);
+    if (api() && typeof api().editStageMsg === 'function') {
+      api().editStageMsg(activeMsg);
+      return;
+    }
+    if (typeof window.openMessageEditModal === 'function') {
+      window.openMessageEditModal(activeMsg.id);
+    }
   }
 
   function switchStudioTab(tabId = 'room') {
@@ -1420,8 +1564,35 @@
 
   function adjustSysSpotlightScale(deltaOrVal, isAbsolute = false) {
     const next = isAbsolute ? Number(deltaOrVal) : (Number(state.sysScale || 0.88) + Number(deltaOrVal));
-    state.sysScale = Math.max(0.70, Math.min(1.06, Math.round(next * 100) / 100));
+    state.sysScale = Math.max(0.65, Math.min(1.08, Math.round(next * 100) / 100));
     applyBackgroundVisuals();
+    saveStagePrefs();
+  }
+
+  function nudgeSysSpotlight(dxPx, dyPx) {
+    state.sysX = Math.max(-130, Math.min(130, Math.round((Number(state.sysX) || 0) + dxPx)));
+    state.sysY = Math.max(-180, Math.min(180, Math.round((Number(state.sysY) || 0) + dyPx)));
+    applyBackgroundVisuals();
+    saveStagePrefs();
+  }
+
+  function resetSysTransform() {
+    state.sysX = 0;
+    state.sysY = 0;
+    state.sysScale = 0.88;
+    applyBackgroundVisuals();
+    saveStagePrefs();
+    if (api() && typeof api().showToast === 'function') api().showToast('↺ System Card centered & reset');
+  }
+
+  function nudgeActiveSlot(dxPct, dyPct) {
+    const side = state.selectedSlot || 'left';
+    const tf = state.slotTransforms[side] || defaultTransform();
+    tf.xPct = Math.max(-75, Math.min(75, Math.round((tf.xPct || 0) + dxPct)));
+    tf.yPct = Math.max(-40, Math.min(40, Math.round((tf.yPct || 0) + dyPct)));
+    state.slotTransforms[side] = tf;
+    renderSlot(side);
+    syncSlotControlsUI();
     saveStagePrefs();
   }
 
@@ -1770,6 +1941,7 @@
         autoBubbleStyle: state.autoBubbleStyle,
         autoSplitLong: state.autoSplitLong, showSpeakerBadge: state.showSpeakerBadge,
         multiBubbleMode: state.multiBubbleMode, sysScale: state.sysScale,
+        sysX: state.sysX, sysY: state.sysY,
         bubbleScale: state.bubbleScale, charScale: state.charScale,
         customBgs: state.customBgs.slice(0, 8),
         slotTransforms: state.slotTransforms
@@ -1798,7 +1970,9 @@
         if (parsed.autoSplitLong !== undefined) state.autoSplitLong = Boolean(parsed.autoSplitLong);
         if (parsed.showSpeakerBadge !== undefined) state.showSpeakerBadge = Boolean(parsed.showSpeakerBadge);
         if (parsed.multiBubbleMode !== undefined) state.multiBubbleMode = Boolean(parsed.multiBubbleMode);
-        if (parsed.sysScale !== undefined) state.sysScale = Math.max(0.7, Math.min(1.06, Number(parsed.sysScale)));
+        if (parsed.sysScale !== undefined) state.sysScale = Math.max(0.65, Math.min(1.08, Number(parsed.sysScale)));
+        if (parsed.sysX !== undefined) state.sysX = Math.max(-130, Math.min(130, Number(parsed.sysX) || 0));
+        if (parsed.sysY !== undefined) state.sysY = Math.max(-180, Math.min(180, Number(parsed.sysY) || 0));
         if (parsed.bubbleScale !== undefined) state.bubbleScale = Math.max(0.7, Math.min(1.30, Number(parsed.bubbleScale)));
         if (parsed.charScale !== undefined) state.charScale = Math.max(0.75, Math.min(1.25, Number(parsed.charScale)));
         if (Array.isArray(parsed.customBgs)) state.customBgs = parsed.customBgs.slice(0, 8);
@@ -1869,6 +2043,8 @@
     toggleShowSpeakerBadge,
     toggleMultiBubbleMode,
     adjustSysSpotlightScale,
+    nudgeSysSpotlight,
+    resetSysTransform,
     adjustBubbleScale,
     adjustCharScale,
     syncCastInspectorLists,
@@ -1879,6 +2055,7 @@
     deleteCharacterFromCast,
     selectSlotForEdit,
     setActiveSlotScale,
+    nudgeActiveSlot,
     flipSlot,
     flipActiveSlot,
     resetSlotTransform,

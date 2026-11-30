@@ -145,20 +145,60 @@
 .stage-pov-corner.bl { bottom: 14px; left: 14px; border-bottom-width: 2.5px; border-left-width: 2.5px; }
 .stage-pov-corner.br { bottom: 14px; right: 14px; border-bottom-width: 2.5px; border-right-width: 2.5px; }
 
-.stage-pov-tag {
+.stage-pov-identity {
   position: absolute;
   top: 52px;
-  left: 14px;
-  bottom: auto;
+  left: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px 4px 5px;
+  border-radius: 999px;
+  background: rgba(4, 18, 38, 0.86);
+  border: 1.5px solid rgba(0, 240, 255, 0.52);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55), 0 0 14px rgba(0, 240, 255, 0.2);
+}
+.stage-pov-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1.5px solid #38bdf8;
+  background: #0f172a;
+}
+.stage-pov-avatar:not([src]),
+.stage-pov-avatar[src=""] {
+  display: none;
+}
+.stage-pov-meta {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+.stage-pov-name {
+  font-size: 10.5px;
+  font-weight: 900;
+  color: #f8fafc;
+}
+.stage-pov-sub {
   font-family: monospace;
-  font-size: 9.5px;
+  font-size: 8.5px;
   font-weight: 800;
-  letter-spacing: 1.4px;
-  color: rgba(125, 211, 252, 0.85);
-  background: rgba(4, 18, 38, 0.72);
-  border: 1px solid rgba(0, 240, 255, 0.38);
-  padding: 2px 8px;
-  border-radius: 5px;
+  letter-spacing: 0.9px;
+  color: #7dd3fc;
+}
+.stage-pov-holo-reticle {
+  position: absolute;
+  left: 50%;
+  top: 58%;
+  width: 72%;
+  max-width: 280px;
+  height: 170px;
+  transform: translate(-50%, -50%);
+  border-radius: 16px;
+  border: 1px dashed rgba(0, 240, 255, 0.22);
+  background: radial-gradient(circle at 50% 50%, rgba(0, 240, 255, 0.08) 0%, rgba(4, 18, 38, 0.16) 72%, transparent 100%);
+  box-shadow: inset 0 0 28px rgba(0, 240, 255, 0.08);
 }
 
 /* Spotlight Blur & Darkening */
@@ -206,30 +246,33 @@
   opacity: 1;
 }
 
-/* Height ~58-60% anchored near bottom so upper headroom (~34%) & center SFX gap stay crystal clear like Canva! */
+/* Height ~53% anchored at bottom so upper ~44% headroom stays crystal clear for overhead bubbles + tails! */
 .stage-char-slot.slot-left {
   left: 2%;
   bottom: 14px;
   width: 44%;
-  height: 60%;
+  height: 53%;
   transform-origin: bottom center;
+  touch-action: none;
 }
 
 .stage-char-slot.slot-right {
   right: 2%;
   bottom: 14px;
   width: 44%;
-  height: 60%;
+  height: 53%;
   transform-origin: bottom center;
+  touch-action: none;
 }
 
 .stage-char-slot.slot-center {
   left: 50%;
   bottom: 14px;
   width: 54%;
-  height: 62%;
+  height: 54%;
   transform: translateX(-50%);
   transform-origin: bottom center;
+  touch-action: none;
 }
 
 .stage-char-slot.is-visible {
@@ -333,6 +376,29 @@
   cursor: pointer;
 }
 .stage-scene-root:not(.is-cinema-playing) .stage-char-slot.is-selected .stage-canva-char-hud {
+  display: flex;
+}
+.stage-char-resize-handle {
+  display: none;
+  position: absolute;
+  right: 4px;
+  bottom: 6px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid #090d16;
+  background: #38bdf8;
+  color: #090d16;
+  font-size: 11px;
+  font-weight: 900;
+  align-items: center;
+  justify-content: center;
+  cursor: nwse-resize;
+  z-index: 26;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.65);
+  touch-action: none;
+}
+.stage-scene-root:not(.is-cinema-playing) .stage-char-slot.is-selected:not(.slot-missing-cutout) .stage-char-resize-handle {
   display: flex;
 }
 
@@ -748,6 +814,7 @@
 }
 .stage-scene-root:not(.is-cinema-playing) .stage-bubble-box:not(.is-locked-canva) {
   cursor: grab;
+  touch-action: none;
 }
 .stage-scene-root:not(.is-cinema-playing) .stage-bubble-box:not(.is-locked-canva):active {
   cursor: grabbing;
@@ -778,17 +845,32 @@
   display: flex;
 }
 
-/* Style 1A: Adaptive Comic Pill (never clips corners!) */
+/* Style 1A: Adaptive Comic Pill (integrated SVG tail when speaker visible, clean pill in POV) */
 .stage-bubble-box.bstyle-manga_round {
   border-radius: 36px;
-  padding: 14px 22px;
+  padding: 13px 20px;
+}
+.stage-bubble-box.bstyle-manga_round.has-svg-tail,
+.stage-bubble-box.bstyle-comic_oval.has-svg-tail,
+.stage-bubble-box.bstyle-soft_halo.has-svg-tail {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 14px 22px 24px;
+}
+.stage-bubble-box.has-svg-tail .stage-bubble-svg-bg {
+  display: block;
+  inset: -6px -10px -12px;
 }
 
 /* Style 1B: Fit Comic Oval (Canva classic ellipse with JS font auto-fit!) */
 .stage-bubble-box.bstyle-comic_oval {
   border-radius: 50%;
   min-width: 146px;
-  padding: 20px 30px;
+  padding: 18px 28px;
+}
+.stage-bubble-box.bstyle-comic_oval.has-svg-tail {
+  padding: 18px 28px 26px;
 }
 
 /* Style 1C: Double-Framed Manhwa Narrator Box */
@@ -1127,7 +1209,32 @@
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  zoom: var(--sys-spotlight-scale, 0.88);
+  transform: translate(var(--sys-spotlight-x, 0px), var(--sys-spotlight-y, 0px)) scale(var(--sys-spotlight-scale, 0.88));
+  transform-origin: center center;
+  transition: transform 0.14s ease-out;
+  touch-action: none;
+}
+.stage-scene-root:not(.is-cinema-playing) .stage-spotlight-slot {
+  cursor: grab;
+}
+.stage-scene-root:not(.is-cinema-playing) .stage-spotlight-slot.is-dragging-sys {
+  transition: none;
+  cursor: grabbing;
+}
+.stage-sys-edit-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(9, 14, 28, 0.94);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+  z-index: 6;
+}
+.stage-scene-root.is-cinema-playing .stage-sys-edit-bar,
+.phone-wrapper.stage-cinema-playing .stage-sys-edit-bar {
+  display: none !important;
 }
 
 .stage-spotlight-slot .manhwa-sys-win,
@@ -1246,12 +1353,12 @@ body.cinema-active .stage-empty-hint,
 
 .stage-studio-dock {
   display: none;
-  width: 344px;
+  width: 356px;
   max-height: 92vh;
-  background: rgba(9, 14, 28, 0.96);
-  border: 1.5px solid rgba(56, 189, 248, 0.4);
-  border-radius: 20px;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72);
+  background: linear-gradient(180deg, rgba(11, 18, 34, 0.98) 0%, rgba(6, 10, 22, 0.98) 100%);
+  border: 1.5px solid rgba(56, 189, 248, 0.34);
+  border-radius: 22px;
+  box-shadow: 0 28px 65px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   color: #e2e8f0;
   flex-direction: column;
   overflow: hidden;
@@ -1274,14 +1381,14 @@ body.cinema-active .stage-studio-dock,
   }
   .stage-studio-dock {
     position: fixed;
-    left: 8px;
-    right: 8px;
-    bottom: 8px;
+    left: 6px;
+    right: 6px;
+    bottom: 6px;
     width: auto;
-    max-height: 54dvh;
+    max-height: 44dvh;
     z-index: 9800;
     border-radius: 18px;
-    box-shadow: 0 -10px 38px rgba(0, 0, 0, 0.88);
+    box-shadow: 0 -10px 38px rgba(0, 0, 0, 0.9);
   }
 }
 
@@ -1289,32 +1396,34 @@ body.cinema-active .stage-studio-dock,
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 11px 13px;
-  border-bottom: 1px solid #1e293b;
-  background: linear-gradient(135deg, rgba(14, 165, 233, 0.14) 0%, rgba(15, 23, 42, 0.96) 100%);
+  padding: 12px 14px;
+  border-bottom: 1px solid rgba(56, 189, 248, 0.16);
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.18) 0%, rgba(15, 23, 42, 0.96) 100%);
 }
 .stage-dock-tabs {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 5px;
+  gap: 6px;
   padding: 8px 10px;
-  background: #060a16;
-  border-bottom: 1px solid #1e293b;
+  background: #070c19;
+  border-bottom: 1px solid rgba(51, 65, 85, 0.6);
 }
 .stage-dock-tab {
-  border: 1px solid #293548;
-  background: #0f172a;
+  border: 1px solid #26344b;
+  background: #10192d;
   color: #94a3b8;
   font-size: 11px;
   font-weight: 800;
-  padding: 6px 6px;
-  border-radius: 9px;
+  padding: 7px 6px;
+  border-radius: 10px;
   cursor: pointer;
+  transition: all 0.15s ease;
 }
 .stage-dock-tab.active {
-  background: #0284c7;
+  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
   border-color: #38bdf8;
   color: #ffffff;
+  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.35);
 }
 .stage-dock-body {
   padding: 10px 11px;
@@ -1332,13 +1441,14 @@ body.cinema-active .stage-studio-dock,
   display: flex;
 }
 .stage-dock-card {
-  background: #0f172a;
-  border: 1px solid #22304a;
-  border-radius: 12px;
-  padding: 9px 10px;
+  background: linear-gradient(180deg, rgba(17, 27, 48, 0.94) 0%, rgba(12, 19, 36, 0.96) 100%);
+  border: 1px solid rgba(56, 189, 248, 0.18);
+  border-radius: 14px;
+  padding: 10px 11px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 7px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
 }
 .stage-dock-guide {
   background: rgba(14, 165, 233, 0.12);

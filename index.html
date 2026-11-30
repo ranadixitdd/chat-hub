@@ -336,7 +336,14 @@
       <span class="stage-pov-corner tr"></span>
       <span class="stage-pov-corner bl"></span>
       <span class="stage-pov-corner br"></span>
-      <span class="stage-pov-tag">👁️ HOST POV • OPTICAL SYNC</span>
+      <div class="stage-pov-identity" id="stagePovTag">
+        <img class="stage-pov-avatar" id="stagePovAvatar" src="" alt="POV">
+        <div class="stage-pov-meta">
+          <span class="stage-pov-name" id="stagePovName">MC's POV</span>
+          <span class="stage-pov-sub">👁️ OPTICAL SYNC • SYSTEM HUD</span>
+        </div>
+      </div>
+      <div class="stage-pov-holo-reticle" aria-hidden="true"></div>
     </div>
 
     <div class="stage-quick-bar" id="stageQuickToolbar">
@@ -366,6 +373,7 @@
           <button type="button" onclick="event.stopPropagation(); window.ChatHubStage && window.ChatHubStage.flipSlot('left')" title="Flip Horizontal">↔</button>
           <button type="button" onclick="event.stopPropagation(); window.ChatHubStage && window.ChatHubStage.resetSlotTransform('left')" title="Reset Pos/Size">↺</button>
         </div>
+        <button type="button" class="stage-char-resize-handle" data-resize-slot="left" title="Drag ↘ to scale character">↘</button>
       </div>
       <div class="stage-char-slot slot-center" id="stageSlotCenter" data-slot="center">
         <img class="stage-char-img" src="" alt="Center Character">
@@ -381,6 +389,7 @@
           <button type="button" onclick="event.stopPropagation(); window.ChatHubStage && window.ChatHubStage.flipSlot('center')" title="Flip Horizontal">↔</button>
           <button type="button" onclick="event.stopPropagation(); window.ChatHubStage && window.ChatHubStage.resetSlotTransform('center')" title="Reset Pos/Size">↺</button>
         </div>
+        <button type="button" class="stage-char-resize-handle" data-resize-slot="center" title="Drag ↘ to scale character">↘</button>
       </div>
       <div class="stage-char-slot slot-right" id="stageSlotRight" data-slot="right">
         <img class="stage-char-img" src="" alt="Right Character">
@@ -396,6 +405,7 @@
           <button type="button" onclick="event.stopPropagation(); window.ChatHubStage && window.ChatHubStage.flipSlot('right')" title="Flip Horizontal">↔</button>
           <button type="button" onclick="event.stopPropagation(); window.ChatHubStage && window.ChatHubStage.resetSlotTransform('right')" title="Reset Pos/Size">↺</button>
         </div>
+        <button type="button" class="stage-char-resize-handle" data-resize-slot="right" title="Drag ↘ to scale character">↘</button>
       </div>
     </div>
 
@@ -456,7 +466,14 @@
 
     <div class="stage-spotlight-overlay" id="stageSpotlightOverlay">
       <div class="stage-spotlight-inner-center">
-        <div class="stage-spotlight-slot" id="stageSpotlightSlot"></div>
+        <div class="stage-sys-edit-bar" id="stageSysEditBar">
+          <button type="button" class="stage-chip-btn" style="background:#0284c7; border-color:#38bdf8; color:#fff;" onclick="event.stopPropagation(); window.ChatHubStage && window.ChatHubStage.editCurrentStageMessage()">✏️ Edit Card</button>
+          <button type="button" class="stage-chip-btn" onclick="event.stopPropagation(); window.ChatHubStage && window.ChatHubStage.adjustSysSpotlightScale(-0.05)">➖</button>
+          <span id="stageSysOverlayScaleLbl" style="font-size:10px; color:#bae6fd; font-weight:800;">88%</span>
+          <button type="button" class="stage-chip-btn" onclick="event.stopPropagation(); window.ChatHubStage && window.ChatHubStage.adjustSysSpotlightScale(0.05)">➕</button>
+          <button type="button" class="stage-chip-btn" onclick="event.stopPropagation(); window.ChatHubStage && window.ChatHubStage.resetSysTransform()" title="Reset position & size">↺ Center</button>
+        </div>
+        <div class="stage-spotlight-slot" id="stageSpotlightSlot" title="Drag header/edge to reposition System Card"></div>
       </div>
     </div>
   </div>
@@ -742,11 +759,26 @@
       </div>
 
       <div class="stage-dock-card">
-        <div class="stage-studio-sec-lbl">🖥️ System Spotlight Card Scale</div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+          <span class="stage-studio-sec-lbl" style="margin:0;">🖥️ System Card &amp; Position</span>
+          <div style="display:flex; gap:4px;">
+            <button type="button" class="stage-chip-btn" style="background:#0284c7; border-color:#38bdf8; color:#fff;" onclick="window.ChatHubStage && window.ChatHubStage.editCurrentStageMessage()">✏️ Edit Card</button>
+            <button type="button" class="stage-chip-btn" onclick="window.ChatHubStage && window.ChatHubStage.resetSysTransform()">↺ Reset</button>
+          </div>
+        </div>
         <div class="stage-studio-slider-row">
           <span>Window Size:</span>
-          <input type="range" id="stageStudioSysScaleSlider" min="70" max="106" step="2" value="88" oninput="window.ChatHubStage && window.ChatHubStage.adjustSysSpotlightScale(this.value / 100, true)">
+          <input type="range" id="stageStudioSysScaleSlider" min="65" max="108" step="2" value="88" oninput="window.ChatHubStage && window.ChatHubStage.adjustSysSpotlightScale(this.value / 100, true)">
           <span id="stageStudioSysScaleVal">88%</span>
+        </div>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+          <span style="font-size:10px; color:#94a3b8;">Move Card (or drag on Stage):</span>
+          <div style="display:flex; gap:4px;">
+            <button type="button" class="stage-chip-btn" onclick="window.ChatHubStage && window.ChatHubStage.nudgeSysSpotlight(-12, 0)">⬅️</button>
+            <button type="button" class="stage-chip-btn" onclick="window.ChatHubStage && window.ChatHubStage.nudgeSysSpotlight(0, -12)">⬆️</button>
+            <button type="button" class="stage-chip-btn" onclick="window.ChatHubStage && window.ChatHubStage.nudgeSysSpotlight(0, 12)">⬇️</button>
+            <button type="button" class="stage-chip-btn" onclick="window.ChatHubStage && window.ChatHubStage.nudgeSysSpotlight(12, 0)">➡️</button>
+          </div>
         </div>
       </div>
     </div>
@@ -810,8 +842,17 @@
           </div>
           <div class="stage-studio-slider-row">
             <span>Slot Height:</span>
-            <input type="range" id="stageSlotScaleSlider" min="70" max="135" step="1" value="100" oninput="window.ChatHubStage && window.ChatHubStage.setActiveSlotScale(this.value / 100)">
+            <input type="range" id="stageSlotScaleSlider" min="65" max="140" step="1" value="100" oninput="window.ChatHubStage && window.ChatHubStage.setActiveSlotScale(this.value / 100)">
             <span id="stageSlotScaleVal">100%</span>
+          </div>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+            <span style="font-size:10px; color:#94a3b8;">Move Character (or drag):</span>
+            <div style="display:flex; gap:4px;">
+              <button type="button" class="stage-chip-btn" onclick="window.ChatHubStage && window.ChatHubStage.nudgeActiveSlot(-6, 0)">⬅️</button>
+              <button type="button" class="stage-chip-btn" onclick="window.ChatHubStage && window.ChatHubStage.nudgeActiveSlot(0, -6)">⬆️</button>
+              <button type="button" class="stage-chip-btn" onclick="window.ChatHubStage && window.ChatHubStage.nudgeActiveSlot(0, 6)">⬇️</button>
+              <button type="button" class="stage-chip-btn" onclick="window.ChatHubStage && window.ChatHubStage.nudgeActiveSlot(6, 0)">➡️</button>
+            </div>
           </div>
         </div>
       </div>

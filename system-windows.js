@@ -2947,7 +2947,12 @@
       actionBtnHtml = `<button type="button" class="msw-rpg-bag-btn ${isCons ? 'use' : (item.equipped ? 'eqp' : '')}" style="width:100%;" id="mswInspectActBtn">${lbl}</button>`;
     }
 
+    const purchasedBannerHtml = ctx.purchasedJustNow
+      ? `<div style="background:linear-gradient(135deg, rgba(22,163,74,0.28), rgba(234,179,8,0.22)); border:1.5px solid #4ade80; border-radius:10px; padding:7px 10px; font-size:11px; font-weight:900; color:#bbf7d0; text-align:center;">✨ PURCHASE CONFIRMED! Added to Player Bag 🎒</div>`
+      : '';
+
     body.innerHTML = `
+      ${purchasedBannerHtml}
       <div class="msw-inspect-hero">
         ${renderItemIconVisual(item, '📦', 'lg')}
         <div style="min-width:0; flex:1; display:flex; flex-direction:column; gap:4px;">
@@ -3014,7 +3019,12 @@
       if (api() && typeof api().triggerSfxByName === 'function') api().triggerSfxByName('sting', 1.0);
       return false;
     }
-    if (target.owned) return false;
+    if (target.owned) {
+      const bagIdx = curRpg.inventory.findIndex(it => it.name.toLowerCase() === String(target.name).toLowerCase());
+      if (bagIdx >= 0) openItemInspectModal(curRpg.inventory[bagIdx], { source: 'bag', idx: bagIdx, previewMode });
+      else openItemInspectModal(target, { source: 'shop', idx, msg, cfg, el, buyBtn, previewMode });
+      return false;
+    }
     const eff = parseItemEffects(target.name, target.meta || '');
     const priceNum = /^LOCKED/i.test(target.price) ? parseCoinNumber(String(target.price).replace(/LV\.?\s*\d+/gi, '')) : parseCoinNumber(target.price);
     const headerCoins = parseCoinNumber(cfg && cfg.currencyText);
@@ -3055,8 +3065,10 @@
       }
       target.owned = true;
       if (buyBtn) {
-        buyBtn.classList.add('owned');
-        buyBtn.textContent = '✔ OWNED';
+        buyBtn.classList.add('owned', 'just-bought');
+        buyBtn.textContent = '✨ OWNED';
+        const cardNode = buyBtn.closest('.msw-shop-row, .msw-shop-tile');
+        if (cardNode) cardNode.classList.add('is-just-purchased');
       }
       if (el) {
         const curPill = el.querySelector('.msw-currency-pill');
@@ -3069,20 +3081,27 @@
       }
       saveRpgState(curRpg);
       renderRpgHudBar({ pulseBag: true });
-      if (api() && typeof api().triggerSfxByName === 'function') api().triggerSfxByName('sparkle', 1.1);
+      if (api() && typeof api().triggerSfxByName === 'function') api().triggerSfxByName('sparkle', 1.15);
       if (api() && typeof api().showToast === 'function') {
-        api().showToast(`🪙 Bought ${target.name} (-${formatCoins(priceNum)} G)!`, {
-          actionLabel: eff.consumable ? '🎒 Bag / Use' : '🎒 Bag / Equip',
-          onAction: () => openRpgDrawer('bag')
-        });
+        api().showToast(`✨ Purchased ${target.name} (-${formatCoins(priceNum)} G)!`);
       }
       if (api() && typeof api().saveStudioState === 'function') api().saveStudioState();
+      const bagIdx = curRpg.inventory.findIndex(it => it.name.toLowerCase() === String(target.name).toLowerCase());
+      setTimeout(() => {
+        if (bagIdx >= 0) {
+          openItemInspectModal(curRpg.inventory[bagIdx], { source: 'bag', idx: bagIdx, purchasedJustNow: true, previewMode });
+        } else {
+          openItemInspectModal(target, { source: 'shop', idx, msg, cfg, el, buyBtn, purchasedJustNow: true, previewMode });
+        }
+      }, 240);
       return true;
     }
     target.owned = true;
     if (buyBtn) {
-      buyBtn.classList.add('owned');
-      buyBtn.textContent = '✔ OWNED';
+      buyBtn.classList.add('owned', 'just-bought');
+      buyBtn.textContent = '✨ OWNED';
+      const cardNode = buyBtn.closest('.msw-shop-row, .msw-shop-tile');
+      if (cardNode) cardNode.classList.add('is-just-purchased');
     }
     if (economyLinked && !previewMode) {
       curRpg.active = true;
@@ -3101,8 +3120,16 @@
       renderRpgHudBar({ pulseBag: true });
     }
     if (api() && typeof api().triggerSfxByName === 'function') api().triggerSfxByName('sparkle', 1.1);
-    if (api() && typeof api().showToast === 'function') api().showToast(`🪙 Purchased ${target.name}!`);
+    if (api() && typeof api().showToast === 'function') api().showToast(`✨ Purchased ${target.name}!`);
     if (!previewMode && api() && typeof api().saveStudioState === 'function') api().saveStudioState();
+    const bagIdx = curRpg.inventory.findIndex(it => it.name.toLowerCase() === String(target.name).toLowerCase());
+    setTimeout(() => {
+      if (bagIdx >= 0 && economyLinked && !previewMode) {
+        openItemInspectModal(curRpg.inventory[bagIdx], { source: 'bag', idx: bagIdx, purchasedJustNow: true, previewMode });
+      } else {
+        openItemInspectModal(target, { source: 'shop', idx, msg, cfg, el, buyBtn, purchasedJustNow: true, previewMode });
+      }
+    }, 240);
     return true;
   }
 
@@ -4649,11 +4676,19 @@
 
     const isOutcomeResolved = Boolean(cfg.rpgLink && cfg.rpgLink.enabled && cfg.rpgLink.resolvedOutcome);
     const isFailOutcome = isOutcomeResolved && cfg.rpgLink.resolvedOutcome === 'fail';
+    const hasLinkHints = Boolean(cfg.rpgLink && cfg.rpgLink.enabled);
+    const passBtnIdx = hasLinkHints ? Number(cfg.rpgLink.passBtnIndex ?? 0) : -1;
+    const failBtnIdx = hasLinkHints ? Number(cfg.rpgLink.failBtnIndex ?? 1) : -1;
     const btnsHtml = cfg.buttons.length > 0 ? `
       <div class="msw-btn-row">
-        ${cfg.buttons.map((b, i) => `
-          <button type="button" class="msw-action-btn ${selectedBtnIdx === i ? (isFailOutcome ? 'selected is-outcome-fail' : 'selected') : ''} ${(isCardLocked || (isOutcomeResolved && selectedBtnIdx !== i)) ? 'is-disabled-locked' : ''}" ${(isCardLocked || isOutcomeResolved) ? 'disabled' : ''} data-msw-btn-idx="${i}">${esc(b.label)}</button>
-        `).join('')}
+        ${cfg.buttons.map((b, i) => {
+          const lbl = String(b.label || '');
+          const isPassBtn = (hasLinkHints && i === passBtnIdx) || /\b(accept|agree|confirm|yes|claim|continue)\b/i.test(lbl);
+          const isFailBtn = (hasLinkHints && i === failBtnIdx) || /\b(reject|refuse|decline|no|cancel|abort)\b/i.test(lbl);
+          const hintCls = isPassBtn ? 'is-pass-hint' : (isFailBtn ? 'is-fail-hint' : '');
+          const selCls = selectedBtnIdx === i ? ((isFailOutcome || isFailBtn) ? 'selected is-outcome-fail' : 'selected') : '';
+          return `<button type="button" class="msw-action-btn ${hintCls} ${selCls} ${(isCardLocked || (isOutcomeResolved && selectedBtnIdx !== i)) ? 'is-disabled-locked' : ''}" ${(isCardLocked || isOutcomeResolved) ? 'disabled' : ''} data-msw-btn-idx="${i}">${esc(b.label)}</button>`;
+        }).join('')}
       </div>
     ` : '';
 
@@ -4838,8 +4873,12 @@
           opts.onButtonClick(msg, idx, btn.textContent);
         } else if (msg && msg.systemConfig) {
           msg.systemConfig.selectedButtonIdx = idx;
-          el.querySelectorAll('.msw-action-btn').forEach((b, i) => b.classList.toggle('selected', i === idx));
           const link = normalizeRpgLink(msg.systemConfig.rpgLink);
+          const isFailChoice = (link.enabled && idx === link.failBtnIndex) || /\b(reject|refuse|decline|no|cancel|abort)\b/i.test(btn.textContent || '');
+          el.querySelectorAll('.msw-action-btn').forEach((b, i) => {
+            b.classList.toggle('selected', i === idx);
+            b.classList.toggle('is-outcome-fail', i === idx && isFailChoice);
+          });
           if (link.enabled && !link.resolvedOutcome) {
             if (idx === link.passBtnIndex) resolveCardOutcome(msg, 'pass');
             else if (idx === link.failBtnIndex) resolveCardOutcome(msg, 'fail');
