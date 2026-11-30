@@ -47,6 +47,7 @@
     customBgs: [],
     povMode: false,
     bubbleStyle: 'manga_round',
+    autoBubbleStyle: true,
     autoSplitLong: true,
     showSpeakerBadge: false,
     multiBubbleMode: false,
@@ -420,6 +421,35 @@
     return finalParts.length > 0 ? finalParts : [str];
   }
 
+  function pickSmartBubbleStyle(msg, expr, isSfxMsg, isThought) {
+    if (msg && STAGE_BUBBLE_STYLES.includes(msg.stageBubbleStyle)) return msg.stageBubbleStyle;
+    if (isSfxMsg) return 'sfx_burst';
+    if (isThought) return 'think_cloud';
+    if (state.autoBubbleStyle) {
+      if (['angry', 'rage', 'furious', 'combat'].includes(expr)) {
+        return /!!|\b(NO|RUN|STOP|KILL|DIE|WHAT)\b/.test(msg?.text || '') ? 'sfx_burst' : 'flash_spikes';
+      }
+      if (['shock', 'panic', 'scared', 'surprise', 'surprised', 'cry', 'sad', 'sob'].includes(expr)) {
+        return 'tremble_bubble';
+      }
+      if (['shadow', 'evil', 'scheming', 'creepy'].includes(expr)) return 'dark_whisper';
+      if (['love', 'blush', 'happy'].includes(expr)) return 'soft_halo';
+      if (['smirk', 'laugh', 'wink', 'proud'].includes(expr)) return 'comic_oval';
+    }
+    return state.bubbleStyle || 'manga_round';
+  }
+
+  function computeOverheadAnchor(slotSide) {
+    const tf = state.slotTransforms[slotSide] || defaultTransform();
+    const baseLeft = slotSide === 'left' ? 24 : (slotSide === 'right' ? 76 : 50);
+    const slotW = slotSide === 'center' ? 54 : 44;
+    const slotH = slotSide === 'center' ? 62 : 60;
+    const leftPct = Math.max(28, Math.min(72, baseLeft + (Number(tf.xPct) || 0) * (slotW / 100)));
+    const totalScale = (state.charScale || 1) * (tf.scale || 1);
+    const headTopPct = Math.max(12, Math.min(68, 98 - (slotH * totalScale) + ((Number(tf.yPct) || 0) * (slotH / 100))));
+    return { leftPct, headTopPct };
+  }
+
   function resolveBubblePresentation(msg, slotSide) {
     const ch = resolveCharacter(msg.charId) || resolveCharacter(null);
     const expr = (msg.expr || 'normal').toLowerCase();
@@ -431,16 +461,11 @@
         ['think', 'thought', 'whisper', 'sigh'].includes(expr)
       )
     );
-    const chosenStyle = isSfxMsg
-      ? (STAGE_BUBBLE_STYLES.includes(msg.stageBubbleStyle) ? msg.stageBubbleStyle : 'sfx_burst')
-      : (isThought
-        ? 'think_cloud'
-        : (STAGE_BUBBLE_STYLES.includes(msg.stageBubbleStyle) ? msg.stageBubbleStyle : (state.bubbleStyle || 'manga_round')));
+    const chosenStyle = pickSmartBubbleStyle(msg, expr, isSfxMsg, isThought);
 
-    let posCls = isSfxMsg
-      ? 'pos-mid-center'
-      : (slotSide === 'left' ? 'pos-top-left' : (slotSide === 'right' ? 'pos-top-right' : (state.povMode ? 'pos-bottom' : 'pos-center')));
-    if (chosenStyle === 'vn_glass') posCls = 'pos-bottom';
+    let posCls = slotSide && ['left', 'right', 'center'].includes(slotSide)
+      ? 'pos-overhead'
+      : 'pos-center';
     if (msg.stageAnchor && msg.stageAnchor !== 'auto') posCls = `pos-${msg.stageAnchor}`;
 
     const colors = (msg.stageBubbleColors && typeof msg.stageBubbleColors === 'object') ? msg.stageBubbleColors : {};
@@ -512,6 +537,15 @@
       if (m.stagePos && typeof m.stagePos.xPct === 'number') {
         w.style.left = `${m.stagePos.xPct}%`;
         w.style.top = `${m.stagePos.yPct}%`;
+        w.style.right = 'auto';
+        w.style.bottom = 'auto';
+      } else if (effectivePos === 'pos-overhead' && item.slotSide) {
+        const rootEl = getEl('stageSceneRoot');
+        const rootH = (rootEl && rootEl.clientHeight) || 620;
+        const anch = computeOverheadAnchor(item.slotSide);
+        const topPx = Math.max(56, Math.min(rootH - 130, Math.round(rootH * (anch.headTopPct / 100)) - 76 - idx * 44));
+        w.style.left = `${anch.leftPct.toFixed(1)}%`;
+        w.style.top = `${topPx}px`;
         w.style.right = 'auto';
         w.style.bottom = 'auto';
       }
@@ -652,6 +686,19 @@
     textEl.textContent = displayTxt;
     applyOvalAutoFit(box, textEl, displayTxt.length, pres.fontPx);
 
+    if (posCls === 'pos-overhead' && slotSide) {
+      const rootEl = getEl('stageSceneRoot');
+      const rootH = (rootEl && rootEl.clientHeight) || 620;
+      const bubH = wrap.offsetHeight || box.offsetHeight || 68;
+      const anch = computeOverheadAnchor(slotSide);
+      const topPx = Math.max(56, Math.min(rootH - 130, Math.round(rootH * (anch.headTopPct / 100)) - bubH - 10));
+      wrap.style.left = `${anch.leftPct.toFixed(1)}%`;
+      wrap.style.top = `${topPx}px`;
+      wrap.style.right = 'auto';
+      wrap.style.bottom = 'auto';
+      wrap.classList.toggle('is-near-top', topPx < 88);
+    }
+
     syncActiveBubbleInspectorUI(msg);
 
     if (window.ChatHubVfx && typeof window.ChatHubVfx.playBubbleVfx === 'function') {
@@ -706,7 +753,7 @@
         if (!rect.width || !rect.height) return;
         const xPct = Math.max(10, Math.min(90, startCenterXPct + (dx / rect.width) * 100));
         const yPct = Math.max(10, Math.min(90, startCenterYPct + (dy / rect.height) * 100));
-        wrap.classList.remove('pos-left', 'pos-right', 'pos-top-left', 'pos-top-right', 'pos-mid-left', 'pos-mid-right', 'pos-mid-center', 'pos-bottom', 'pos-center');
+        wrap.classList.remove('pos-left', 'pos-right', 'pos-top-left', 'pos-top-right', 'pos-mid-left', 'pos-mid-right', 'pos-mid-center', 'pos-bottom', 'pos-center', 'pos-overhead', 'is-near-top');
         wrap.classList.add('pos-custom', 'is-dragging');
         wrap.style.left = `${xPct.toFixed(1)}%`;
         wrap.style.top = `${yPct.toFixed(1)}%`;
@@ -798,6 +845,17 @@
         tf.yPct = Math.max(-25, Math.min(25, Math.round(origYPct + (dy / Math.max(160, rect.height)) * 100)));
         state.slotTransforms[side] = tf;
         applySlotTransformStyles(slotEl, side);
+        const curMsg = findActivePreviewMsg();
+        const wrapEl = getEl('stageBubbleWrap');
+        if (curMsg && !curMsg.stagePos && wrapEl && wrapEl.classList.contains('pos-overhead') && state.activeSpeakerSide === side) {
+          const rootH = root.clientHeight || 620;
+          const bubH = wrapEl.offsetHeight || 68;
+          const anch = computeOverheadAnchor(side);
+          const topPx = Math.max(56, Math.min(rootH - 130, Math.round(rootH * (anch.headTopPct / 100)) - bubH - 10));
+          wrapEl.style.left = `${anch.leftPct.toFixed(1)}%`;
+          wrapEl.style.top = `${topPx}px`;
+          wrapEl.classList.toggle('is-near-top', topPx < 88);
+        }
       });
 
       slotEl.addEventListener('pointerup', () => {
@@ -1334,6 +1392,13 @@
     if (state.previewList.length > 0 && state.previewIdx >= 0) renderPreviewSnapshot(state.previewList, state.previewIdx);
   }
 
+  function toggleAutoBubbleStyle(val) {
+    state.autoBubbleStyle = val !== undefined ? Boolean(val) : !state.autoBubbleStyle;
+    saveStagePrefs();
+    syncStudioControlsUI();
+    if (state.previewList.length > 0 && state.previewIdx >= 0) renderPreviewSnapshot(state.previewList, state.previewIdx);
+  }
+
   function toggleShowSpeakerBadge(val) {
     state.showSpeakerBadge = val !== undefined ? Boolean(val) : !state.showSpeakerBadge;
     const msg = findActivePreviewMsg();
@@ -1429,10 +1494,11 @@
     const nameInp = getEl('stageNewCharName');
     const sideSel = getEl('stageNewCharSide');
     const charName = String((nameInp && nameInp.value) || '').trim();
-    const targetSide = (sideSel && sideSel.value === 'right') ? 'right' : 'left';
+    const rawSide = sideSel ? sideSel.value : 'left';
+    const targetSide = ['left', 'right', 'center'].includes(rawSide) ? rawSide : 'left';
     if (!api() || typeof api().createCharacterQuick !== 'function') return;
 
-    const newChar = api().createCharacterQuick({ name: charName, side: targetSide });
+    const newChar = api().createCharacterQuick({ name: charName, side: targetSide === 'right' ? 'right' : 'left' });
     if (nameInp) nameInp.value = '';
     if (newChar && newChar.id) {
       state.selectedSlot = targetSide;
@@ -1643,6 +1709,7 @@
     const chrInp = getEl('stageStudioCharScaleSlider');
     const chrVal = getEl('stageStudioCharScaleVal');
     const splitChk = getEl('stageStudioAutoSplitChk');
+    const autoBubChk = getEl('stageStudioAutoBubbleChk');
     const spkChk = getEl('stageStudioShowSpeakerChk');
     const multiChk = getEl('stageStudioMultiBubbleChk');
     if (blurInp) blurInp.value = String(state.bgBlur);
@@ -1656,6 +1723,7 @@
     if (chrInp) chrInp.value = String(Math.round((state.charScale || 1.0) * 100));
     if (chrVal) chrVal.textContent = `${Math.round((state.charScale || 1.0) * 100)}%`;
     if (splitChk) splitChk.checked = Boolean(state.autoSplitLong);
+    if (autoBubChk) autoBubChk.checked = Boolean(state.autoBubbleStyle);
     if (spkChk) spkChk.checked = Boolean(state.showSpeakerBadge);
     if (multiChk) multiChk.checked = Boolean(state.multiBubbleMode);
 
@@ -1699,6 +1767,7 @@
       const payload = JSON.stringify({
         bgUrl: state.bgUrl, mood: state.mood, bgBlur: state.bgBlur,
         bgBrightness: state.bgBrightness, bubbleStyle: state.bubbleStyle,
+        autoBubbleStyle: state.autoBubbleStyle,
         autoSplitLong: state.autoSplitLong, showSpeakerBadge: state.showSpeakerBadge,
         multiBubbleMode: state.multiBubbleMode, sysScale: state.sysScale,
         bubbleScale: state.bubbleScale, charScale: state.charScale,
@@ -1725,6 +1794,7 @@
         if (parsed.bgBlur !== undefined) state.bgBlur = parsed.bgBlur;
         if (parsed.bgBrightness !== undefined) state.bgBrightness = parsed.bgBrightness;
         if (parsed.bubbleStyle && STAGE_BUBBLE_STYLES.includes(parsed.bubbleStyle)) state.bubbleStyle = parsed.bubbleStyle;
+        if (parsed.autoBubbleStyle !== undefined) state.autoBubbleStyle = Boolean(parsed.autoBubbleStyle);
         if (parsed.autoSplitLong !== undefined) state.autoSplitLong = Boolean(parsed.autoSplitLong);
         if (parsed.showSpeakerBadge !== undefined) state.showSpeakerBadge = Boolean(parsed.showSpeakerBadge);
         if (parsed.multiBubbleMode !== undefined) state.multiBubbleMode = Boolean(parsed.multiBubbleMode);
@@ -1794,6 +1864,7 @@
     deleteActiveBubble,
     resetActiveBubblePos,
     setActiveBubbleTiming,
+    toggleAutoBubbleStyle,
     toggleAutoSplitLong,
     toggleShowSpeakerBadge,
     toggleMultiBubbleMode,

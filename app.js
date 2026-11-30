@@ -3602,13 +3602,27 @@ if (msg.type === 'quest') {
       customAudioLabel: stickerObj.customAudioLabel || null,
       sfx: stickerObj.sfx || null,
       expr: exprToUse,
+      sceneContext: activeAppMode === 'stage' ? 'stage' : activeAppMode,
       replyToId: activeReplyMsgId || null,
       time: getNextStoryTime()
     };
     messages.push(newMsg);
+    if (activeAppMode === 'stage' && Array.isArray(storyScenes.stage) && storyScenes.stage !== messages) {
+      storyScenes.stage.push(newMsg);
+    }
+    if (Array.isArray(storyScenes.episodeTimeline) && storyScenes.episodeTimeline.length > 0) {
+      storyScenes.episodeTimeline.push(newMsg);
+    }
 
     clearActiveReply();
     scheduleSaveStudioState();
+    if (activeAppMode === 'stage' && window.ChatHubStage && typeof window.ChatHubStage.showCharacterFx === 'function') {
+      window.ChatHubStage.showCharacterFx(newMsg);
+      if (stickerObj.customAudioData) playCustomAudio(stickerObj.customAudioData);
+      else if (stickerObj.sfx) triggerSfxByName(stickerObj.sfx, char.pitch || 1.05);
+      else playPopSound(char.pitch || 1.05);
+      return;
+    }
     const rowEl = appendMessageRowToStream(newMsg);
     const bubbleEl = rowEl ? rowEl.querySelector('.sticker-card, .speech-bubble') : null;
 

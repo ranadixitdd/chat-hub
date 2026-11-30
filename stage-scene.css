@@ -618,6 +618,12 @@
   max-width: 80%;
   transform: translateX(-50%);
 }
+.stage-bubble-wrap.pos-overhead {
+  right: auto;
+  bottom: auto;
+  max-width: 58%;
+  transform: translateX(-50%);
+}
 .stage-bubble-wrap.pos-bottom {
   bottom: 54px;
   top: auto;
@@ -660,7 +666,8 @@
 .stage-bubble-wrap.pos-top-left .stage-bubble-action-pill,
 .stage-bubble-wrap.pos-right .stage-bubble-action-pill,
 .stage-bubble-wrap.pos-top-right .stage-bubble-action-pill,
-.stage-bubble-wrap.pos-center .stage-bubble-action-pill {
+.stage-bubble-wrap.pos-center .stage-bubble-action-pill,
+.stage-bubble-wrap.is-near-top .stage-bubble-action-pill {
   top: auto;
   bottom: -30px;
 }

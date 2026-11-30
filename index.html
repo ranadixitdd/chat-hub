@@ -759,6 +759,7 @@
           <input type="text" class="form-input" id="stageNewCharName" placeholder="Character name (e.g. Akira)" style="flex:1; font-size:11px; padding:5px 8px;">
           <select class="form-select" id="stageNewCharSide" style="width:74px; font-size:10.5px; padding:5px;">
             <option value="left">Left</option>
+            <option value="center">Center</option>
             <option value="right">Right</option>
           </select>
           <button type="button" class="stage-chip-btn" style="background:#059669; border-color:#34d399; color:#fff; padding:5px 9px;" onclick="window.ChatHubStage && window.ChatHubStage.createAndAddStageCharacter()" title="Create new character and open Body Cutout">➕ Add</button>
@@ -852,6 +853,10 @@
           <button type="button" class="stage-chip-btn" data-stage-bstyle="vn_glass" onclick="window.ChatHubStage && window.ChatHubStage.applyBubbleStyleAction('vn_glass')">🪟 Glass</button>
           <button type="button" class="stage-chip-btn" data-stage-bstyle="cyber_hud" onclick="window.ChatHubStage && window.ChatHubStage.applyBubbleStyleAction('cyber_hud')">💠 HUD</button>
         </div>
+        <label style="display:flex; align-items:center; gap:6px; font-size:10.8px; color:#bae6fd; margin-top:7px; cursor:pointer;">
+          <input type="checkbox" id="stageStudioAutoBubbleChk" checked onchange="window.ChatHubStage && window.ChatHubStage.toggleAutoBubbleStyle(this.checked)">
+          <span>✨ Smart Emotion Bubble Styles (auto-vary new lines; uncheck to lock one style)</span>
+        </label>
       </div>
 
       <div class="stage-dock-card">
