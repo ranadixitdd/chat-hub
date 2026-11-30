@@ -73,6 +73,9 @@
     if (!char.expressions || typeof char.expressions !== 'object') {
       char.expressions = {};
     }
+    if (!char.stageSprites || typeof char.stageSprites !== 'object') {
+      char.stageSprites = {};
+    }
     const nameLower = (char.name || '').toLowerCase();
     const bg = char.color || '#38bdf8';
 
@@ -586,11 +589,13 @@
   /* =====================================================================
      MULTIVERSE STORY ENGINE: MULTI-APP SCENE & MULTI-THREAD SYSTEM
      ===================================================================== */
-  let activeAppMode = safeGetStorage('chathub_active_app') || 'whatsapp'; // 'whatsapp' | 'chatgpt' | 'gemini'
+  let activeAppMode = safeGetStorage('chathub_active_app') || 'whatsapp'; // 'stage' | 'whatsapp' | 'chatgpt' | 'gemini'
   let activeGptModel = safeGetStorage('chathub_gpt_model') || 'ChatGPT 4o';
   let activeGeminiModel = safeGetStorage('chathub_gemini_model') || 'Gemini 1.5 Pro';
 
   let storyScenes = {
+    episodeTimeline: [],
+    stage: [],
     whatsapp: [],
     chatgptThreads: [
       {
@@ -686,8 +691,32 @@
     return storyScenes.geminiThreads.find(t => t.id === storyScenes.activeGeminiThreadId) || storyScenes.geminiThreads[0];
   }
 
+  function isStageTimelineEvent(m) {
+    if (!m) return false;
+    if (m.sceneContext === 'stage') return true;
+    if (m.type === 'stage_bg' || m.type === 'stage_enter' || m.type === 'stage_exit' || m.type === 'stage_pov' || m.type === 'stage_bubble') return true;
+    if (m.type === 'app_switch' && m.targetApp === 'stage') return true;
+    return false;
+  }
+
+  function syncMsgPatchToTimeline(msgId, patchObj) {
+    if (!msgId || !patchObj || typeof patchObj !== 'object') return;
+    const applyPatch = (target) => {
+      if (!target) return;
+      Object.keys(patchObj).forEach(k => {
+        if (patchObj[k] === undefined) delete target[k];
+        else target[k] = patchObj[k];
+      });
+    };
+    if (Array.isArray(storyScenes.episodeTimeline)) applyPatch(storyScenes.episodeTimeline.find(x => x && x.id === msgId));
+    if (Array.isArray(storyScenes.stage)) applyPatch(storyScenes.stage.find(x => x && x.id === msgId));
+    if (Array.isArray(storyScenes.whatsapp)) applyPatch(storyScenes.whatsapp.find(x => x && x.id === msgId));
+  }
+
   function syncCurrentAppMessagesToStorage() {
-    if (activeAppMode === 'whatsapp') {
+    if (activeAppMode === 'stage') {
+      storyScenes.stage = messages;
+    } else if (activeAppMode === 'whatsapp') {
       storyScenes.whatsapp = messages;
     } else if (activeAppMode === 'chatgpt') {
       const t = getActiveGptThread();
@@ -699,7 +728,7 @@
   }
 
   function switchAppMode(newApp, isCinemaTransition = false) {
-    if (!['whatsapp', 'chatgpt', 'gemini'].includes(newApp)) return;
+    if (!['stage', 'whatsapp', 'chatgpt', 'gemini'].includes(newApp)) return;
 
     if (!isCinemaTransition) {
       // 1. Save active scene messages
@@ -712,7 +741,9 @@
 
     if (!isCinemaTransition) {
       // 3. Load target messages
-      if (activeAppMode === 'whatsapp') {
+      if (activeAppMode === 'stage') {
+        messages = storyScenes.stage || [];
+      } else if (activeAppMode === 'whatsapp') {
         messages = storyScenes.whatsapp || [];
       } else if (activeAppMode === 'chatgpt') {
         const t = getActiveGptThread();
@@ -726,8 +757,18 @@
     // 4. Update UI classes
     const wrapper = document.getElementById('phoneWrapper');
     if (wrapper) {
-      wrapper.classList.remove('app-whatsapp', 'app-chatgpt', 'app-gemini');
+      wrapper.classList.remove('app-stage', 'app-whatsapp', 'app-chatgpt', 'app-gemini');
       wrapper.classList.add('app-' + activeAppMode);
+    }
+    if (typeof document !== 'undefined' && document.body) {
+      document.body.classList.toggle('stage-mode-active', activeAppMode === 'stage');
+    }
+    if (window.ChatHubStage) {
+      window.ChatHubStage.hideSpotlight();
+      window.ChatHubStage.hideBanner();
+      if (activeAppMode !== 'stage') {
+        window.ChatHubStage.hideBubble();
+      }
     }
 
     // 5. Update input placeholder & header labels
@@ -762,7 +803,7 @@
       updateGlobalSettingsModalUI();
       saveStudioState();
 
-      const appTitles = { whatsapp: '📱 WhatsApp Scene', chatgpt: '🤖 ChatGPT Scene', gemini: '✨ Gemini Scene' };
+      const appTitles = { stage: '🎭 Story Stage / Room', whatsapp: '📱 WhatsApp Scene', chatgpt: '🤖 ChatGPT Scene', gemini: '✨ Gemini Scene' };
       showToast(appTitles[activeAppMode] || 'Scene Switched');
     }
   }
@@ -782,34 +823,43 @@
   }
 
   function updateGlobalSettingsModalUI() {
+    const cardStage = document.getElementById('globalCardStage');
     const cardWa = document.getElementById('globalCardWa');
     const cardGpt = document.getElementById('globalCardGpt');
     const cardGem = document.getElementById('globalCardGemini');
 
+    const badgeStage = document.getElementById('globalBadgeStage');
     const badgeWa = document.getElementById('globalBadgeWa');
     const badgeGpt = document.getElementById('globalBadgeGpt');
     const badgeGem = document.getElementById('globalBadgeGemini');
 
+    if (cardStage) cardStage.classList.toggle('active', activeAppMode === 'stage');
     if (cardWa) cardWa.classList.toggle('active', activeAppMode === 'whatsapp');
     if (cardGpt) cardGpt.classList.toggle('active', activeAppMode === 'chatgpt');
     if (cardGem) cardGem.classList.toggle('active', activeAppMode === 'gemini');
 
+    if (badgeStage) badgeStage.textContent = (activeAppMode === 'stage') ? 'ACTIVE' : 'SWITCH';
     if (badgeWa) badgeWa.textContent = (activeAppMode === 'whatsapp') ? 'ACTIVE' : 'SWITCH';
     if (badgeGpt) badgeGpt.textContent = (activeAppMode === 'chatgpt') ? 'ACTIVE' : 'SWITCH';
     if (badgeGem) badgeGem.textContent = (activeAppMode === 'gemini') ? 'ACTIVE' : 'SWITCH';
 
+    const chipStage = document.getElementById('quickChipStage');
     const chipWa = document.getElementById('quickChipWa');
     const chipGpt = document.getElementById('quickChipGpt');
     const chipGem = document.getElementById('quickChipGemini');
+    if (chipStage) chipStage.classList.toggle('active', activeAppMode === 'stage');
     if (chipWa) chipWa.classList.toggle('active', activeAppMode === 'whatsapp');
     if (chipGpt) chipGpt.classList.toggle('active', activeAppMode === 'chatgpt');
     if (chipGem) chipGem.classList.toggle('active', activeAppMode === 'gemini');
 
     const deckBtn = document.getElementById('deckQuickAppBtn');
     if (deckBtn) {
-      const appEmojis = { whatsapp: '💬 WA', chatgpt: '🤖 GPT', gemini: '✨ Gemini' };
+      const appEmojis = { stage: '🎭 Stage', whatsapp: '💬 WA', chatgpt: '🤖 GPT', gemini: '✨ Gemini' };
       deckBtn.textContent = appEmojis[activeAppMode] || '📱 App';
     }
+
+    const stageStats = document.getElementById('stageSceneStats');
+    if (stageStats) stageStats.textContent = `Full-screen anime room • ${(storyScenes.stage || []).length} lines`;
 
     const waStats = document.getElementById('waSceneStats');
     if (waStats) waStats.textContent = `Group squad chat • ${(storyScenes.whatsapp || []).length} lines`;
@@ -829,11 +879,11 @@
   }
 
   function cycleQuickAppMode() {
-    const apps = ['whatsapp', 'chatgpt', 'gemini'];
+    const apps = ['stage', 'whatsapp', 'chatgpt', 'gemini'];
     const curIdx = apps.indexOf(activeAppMode);
     const nextApp = apps[(curIdx + 1) % apps.length];
     switchAppMode(nextApp);
-    const appTitles = { whatsapp: 'WhatsApp', chatgpt: 'ChatGPT', gemini: 'Google Gemini' };
+    const appTitles = { stage: 'Story Stage', whatsapp: 'WhatsApp', chatgpt: 'ChatGPT', gemini: 'Google Gemini' };
     showToast(`📱 Active App: ${appTitles[nextApp]}`);
   }
 
@@ -2014,13 +2064,15 @@ function playSciFiChimeSound() {
       if (Array.isArray(parsed.messages) && (!storyScenes.whatsapp || storyScenes.whatsapp.length === 0)) {
         storyScenes.whatsapp = parsed.messages;
       }
-      if (parsed.activeAppMode && ['whatsapp', 'chatgpt', 'gemini'].includes(parsed.activeAppMode)) {
+      if (parsed.activeAppMode && ['stage', 'whatsapp', 'chatgpt', 'gemini'].includes(parsed.activeAppMode)) {
         activeAppMode = parsed.activeAppMode;
       }
       if (parsed.activeGptModel) activeGptModel = parsed.activeGptModel;
       if (parsed.activeGeminiModel) activeGeminiModel = parsed.activeGeminiModel;
 
-      if (activeAppMode === 'whatsapp') {
+      if (activeAppMode === 'stage') {
+        messages = storyScenes.stage || [];
+      } else if (activeAppMode === 'whatsapp') {
         messages = storyScenes.whatsapp || [];
       } else if (activeAppMode === 'chatgpt') {
         const t = getActiveGptThread();
@@ -2120,7 +2172,7 @@ function playSciFiChimeSound() {
 
     const wrapper = document.getElementById('phoneWrapper');
     const currentCamClass = Array.from(wrapper.classList).find(c => c.startsWith('cam-')) || '';
-    wrapper.className = 'phone-wrapper ' + (groupProfile.aspectRatio || 'ratio-9-16') + (cleanRecordMode ? ' clean-record-mode' : '') + (chatThemeStyle === 'comic' ? ' theme-comic' : ' theme-realistic') + ' app-' + (activeAppMode || 'whatsapp') + (currentCamClass ? ' ' + currentCamClass : '');
+    wrapper.className = 'phone-wrapper ' + (groupProfile.aspectRatio || 'ratio-9-16') + (cleanRecordMode ? ' clean-record-mode' : '') + (isCinemaPlaying ? ' stage-cinema-playing' : '') + (chatThemeStyle === 'comic' ? ' theme-comic' : ' theme-realistic') + ' app-' + (activeAppMode || 'whatsapp') + (currentCamClass ? ' ' + currentCamClass : '');
 
     const currentRatio = groupProfile.aspectRatio || 'ratio-9-16';
 
@@ -2455,7 +2507,21 @@ function playSciFiChimeSound() {
     if (!msgId) return;
     const before = messages.length;
     messages = messages.filter(m => m.id !== msgId);
-    if (messages.length === before) return;
+    let removedFromScenes = false;
+    if (storyScenes && Array.isArray(storyScenes.episodeTimeline)) {
+      const prevLen = storyScenes.episodeTimeline.length;
+      storyScenes.episodeTimeline = storyScenes.episodeTimeline.filter(m => m && m.id !== msgId);
+      if (storyScenes.episodeTimeline.length !== prevLen) removedFromScenes = true;
+    }
+    if (storyScenes && Array.isArray(storyScenes.stage)) {
+      const prevLen = storyScenes.stage.length;
+      storyScenes.stage = storyScenes.stage.filter(m => m && m.id !== msgId);
+      if (storyScenes.stage.length !== prevLen) removedFromScenes = true;
+    }
+    if (storyScenes && Array.isArray(storyScenes.whatsapp)) {
+      storyScenes.whatsapp = storyScenes.whatsapp.filter(m => m && m.id !== msgId);
+    }
+    if (messages.length === before && !removedFromScenes) return;
     selectedMessageIds.delete(msgId);
     saveStudioState();
     renderChatStream();
@@ -2852,6 +2918,9 @@ function playSciFiChimeSound() {
 
     saveStudioState();
     showToast(`🎮 Selected: "${selectedOpt.label}"!`);
+    if (window.ChatHubStage && typeof window.ChatHubStage.hideSpotlight === 'function') {
+      window.ChatHubStage.hideSpotlight();
+    }
 
     if (isCinemaWaitingForChoice) {
       isCinemaWaitingForChoice = false;
@@ -2886,13 +2955,32 @@ function playSciFiChimeSound() {
       banner.className = 'scene-switch-banner';
       banner.title = 'Click to edit or delete Scene Transition';
       const targetApp = msg.targetApp || 'whatsapp';
-      const icon = targetApp === 'chatgpt' ? '🤖' : (targetApp === 'gemini' ? '✨' : '📱');
-      const appName = targetApp === 'chatgpt' ? 'ChatGPT' : (targetApp === 'gemini' ? 'Gemini' : 'WhatsApp');
+      const icon = targetApp === 'stage' ? '🎭' : (targetApp === 'chatgpt' ? '🤖' : (targetApp === 'gemini' ? '✨' : '📱'));
+      const appName = targetApp === 'stage' ? 'Story Stage' : (targetApp === 'chatgpt' ? 'ChatGPT' : (targetApp === 'gemini' ? 'Gemini' : 'WhatsApp'));
       banner.innerHTML = `
         <div class="scene-switch-pill">
           <span class="scene-switch-icon">${icon}</span>
           <span class="scene-switch-label">SCENE TRANSITION ➔ ${appName.toUpperCase()}</span>
           ${msg.note ? `<span class="scene-switch-note">(${escapeHtml(msg.note)})</span>` : ''}
+        </div>
+      `;
+      banner.onclick = () => openMessageEditModal(msg.id);
+      return banner;
+    }
+
+    if (msg.type === 'stage_bg' || msg.type === 'stage_enter' || msg.type === 'stage_exit' || msg.type === 'stage_pov' || msg.type === 'stage_bubble') {
+      const banner = document.createElement('div');
+      banner.className = 'scene-switch-banner';
+      banner.title = 'Stage Direction Cue (Click to Edit/Delete)';
+      let labelTxt = '🎭 STAGE CUE';
+      if (msg.type === 'stage_bg') labelTxt = `🖼️ STAGE BG ➔ ${msg.bgTarget || 'dark_room'}${msg.mood ? ' (' + msg.mood + ')' : ''}`;
+      else if (msg.type === 'stage_enter') labelTxt = `🧍 STAGE ENTER ➔ ${msg.charName || msg.charId || 'Cast'} (${msg.side || 'left'}, ${msg.anim || 'auto'})`;
+      else if (msg.type === 'stage_exit') labelTxt = `🚪 STAGE EXIT ➔ ${msg.charName || msg.charId || 'Cast'}`;
+      else if (msg.type === 'stage_pov') labelTxt = `👁️ STAGE MC POV ➔ ${msg.povEnabled ? 'ON (First-Person)' : 'OFF'}`;
+      else if (msg.type === 'stage_bubble') labelTxt = `💬 STAGE BUBBLE STYLE ➔ ${msg.bubbleStyle || 'manga_round'}`;
+      banner.innerHTML = `
+        <div class="scene-switch-pill" style="border-color: rgba(168, 85, 247, 0.45); background: rgba(88, 28, 135, 0.22);">
+          <span class="scene-switch-label" style="color: #e9d5ff;">${escapeHtml(labelTxt)}</span>
         </div>
       `;
       banner.onclick = () => openMessageEditModal(msg.id);
@@ -3196,7 +3284,10 @@ if (msg.type === 'quest') {
     }
 
     stream.innerHTML = '';
-    const listToRender = subsetMessages || messages;
+    const rawList = subsetMessages || messages;
+    const listToRender = (activeAppMode === 'whatsapp' && !subsetMessages && rawList.some(isStageTimelineEvent))
+      ? rawList.filter(m => !isStageTimelineEvent(m))
+      : rawList;
     const fragment = document.createDocumentFragment();
 
     if (activeAppMode === 'gemini') {
@@ -3211,6 +3302,13 @@ if (msg.type === 'quest') {
 
     stream.appendChild(fragment);
     scrollStreamBottomNow(stream);
+    if (activeAppMode === 'stage' && !isCinemaPlaying && window.ChatHubStage && typeof window.ChatHubStage.renderPreviewSnapshot === 'function') {
+      const stageSource = (Array.isArray(storyScenes.stage) && storyScenes.stage.length > 0)
+        ? storyScenes.stage
+        : ((rawList || []).filter(isStageTimelineEvent));
+      const stagePreviewList = stageSource.length > 0 ? stageSource : rawList;
+      window.ChatHubStage.renderPreviewSnapshot(stagePreviewList);
+    }
     if (window.ChatHubSystemWindows && typeof window.ChatHubSystemWindows.renderRpgHudBar === 'function') {
       window.ChatHubSystemWindows.renderRpgHudBar({ hidden: isCinemaPlaying || cleanRecordMode });
     }
@@ -3452,17 +3550,39 @@ if (msg.type === 'quest') {
         charId: char.id,
         text,
         expr: exprToUse,
+        sceneContext: activeAppMode === 'stage' ? 'stage' : activeAppMode,
         replyToId: replyIdToUse || null,
         time: getNextStoryTime()
       };
+      if (['think', 'thought'].includes(String(exprToUse || '').toLowerCase())) {
+        newMsg.stageBubbleType = 'thought';
+      }
       messages.push(newMsg);
+      if (activeAppMode === 'stage' && Array.isArray(storyScenes.stage) && storyScenes.stage !== messages) {
+        storyScenes.stage.push(newMsg);
+      }
+      if (Array.isArray(storyScenes.episodeTimeline) && storyScenes.episodeTimeline.length > 0) {
+        storyScenes.episodeTimeline.push(newMsg);
+      }
       scheduleSaveStudioState();
+      if (activeAppMode === 'stage' && window.ChatHubStage && typeof window.ChatHubStage.renderPreviewSnapshot === 'function') {
+        const stageList = (storyScenes.stage && storyScenes.stage.length) ? storyScenes.stage : messages;
+        const stepCount = stageList.filter(m => ['text', 'divider', 'system', 'quest', 'sfx'].includes(m.type)).length;
+        window.ChatHubStage.renderPreviewSnapshot(stageList, Math.max(0, stepCount - 1));
+        if (soundEnabled) playPopSound(char.pitch || 1.05);
+        return;
+      }
       const rowEl = appendMessageRowToStream(newMsg);
       const bubbleEl = rowEl ? rowEl.querySelector('.speech-bubble, .sticker-card') : null;
       requestAnimationFrame(() => {
         triggerExpressionEffects(exprToUse, char.pitch || 1.05, bubbleEl);
       });
     };
+
+    if (activeAppMode === 'stage') {
+      commitFn();
+      return;
+    }
 
     pendingMessageCommit = commitFn;
     showTypingIndicatorThenRun(char, 420, commitFn);
@@ -4736,17 +4856,18 @@ if (msg.type === 'quest') {
     renderChatStream();
   }
 
-  function addNewCharacter() {
+  function addNewCharacter(customOpts = {}) {
     const palette = ['#a855f7', '#10b981', '#f97316', '#ec4899', '#3b82f6'];
     const emojis = ['🔥', '⚔️', '🌟', '🦊', '👑'];
     const idx = characters.length;
     const newId = 'c_' + Date.now();
-    const defaultName = 'Hero ' + (idx + 1);
+    const defaultName = String((customOpts && customOpts.name) || '').trim() || ('Hero ' + (idx + 1));
+    const side = (customOpts && (customOpts.side === 'left' || customOpts.side === 'right')) ? customOpts.side : (idx % 2 === 0 ? 'left' : 'right');
     const color = palette[idx % palette.length];
     const newChar = {
       id: newId,
       name: defaultName,
-      side: idx % 2 === 0 ? 'left' : 'right',
+      side,
       color,
       pitch: 1.05,
       avatar: makeComicAvatarDataUri(defaultName, color, emojis[idx % emojis.length])
@@ -4759,7 +4880,11 @@ if (msg.type === 'quest') {
     renderHubCastList();
     renderGroupHeader();
     renderDirectorStrip();
+    if (window.ChatHubStage && typeof window.ChatHubStage.syncCastInspectorLists === 'function') {
+      window.ChatHubStage.syncCastInspectorLists();
+    }
     showToast(`➕ Added ${defaultName}!`);
+    return newChar;
   }
 
   /* === CHARACTER DELETION & INLINE CONFIRMATION SYSTEM === */
@@ -4853,6 +4978,9 @@ if (msg.type === 'quest') {
     renderGroupHeader();
     renderDirectorStrip();
     renderChatStream();
+    if (window.ChatHubStage && typeof window.ChatHubStage.syncCastInspectorLists === 'function') {
+      window.ChatHubStage.syncCastInspectorLists();
+    }
 
     showToast(`🗑️ Removed "${targetName}" from cast!`);
   }
@@ -4865,6 +4993,90 @@ if (msg.type === 'quest') {
      10B. CHARACTER FACIAL EXPRESSIONS WARDROBE SYSTEM
      ===================================================================== */
   let currentCharWardrobeId = null;
+  let currentCharWardrobeMode = 'expr'; // 'expr' | 'stage'
+  let pendingStageSpriteUpload = null;
+
+  const hiddenStageSpriteInput = document.getElementById('hiddenStageSpriteInput');
+  if (hiddenStageSpriteInput) {
+    hiddenStageSpriteInput.addEventListener('change', (e) => {
+      const file = e.target && e.target.files && e.target.files[0];
+      const pending = pendingStageSpriteUpload;
+      e.target.value = '';
+      if (!file || !pending) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const rawUrl = ev.target && ev.target.result;
+        if (!rawUrl) return;
+        const img = new Image();
+        img.onload = () => {
+          const maxH = 960;
+          let finalDataUrl = rawUrl;
+          if (img.height > maxH || img.width > 960) {
+            const scale = Math.min(maxH / img.height, 960 / img.width);
+            const c = document.createElement('canvas');
+            c.width = Math.max(1, Math.round(img.width * scale));
+            c.height = Math.max(1, Math.round(img.height * scale));
+            const ctx = c.getContext('2d');
+            ctx.drawImage(img, 0, 0, c.width, c.height);
+            finalDataUrl = c.toDataURL('image/png');
+          }
+          const ch = characters.find(x => x.id === pending.charId);
+          if (ch) {
+            ensureCharacterExpressions(ch);
+            ch.stageSprites[pending.key] = finalDataUrl;
+            saveStudioState();
+            if (currentCharWardrobeId === ch.id) renderCharacterExpressionWardrobe(ch.id);
+            if (activeAppMode === 'stage') renderChatStream();
+            showToast(`🧍 Saved Stage Sprite [${ch.name}:${pending.key}]!`);
+          }
+          pendingStageSpriteUpload = null;
+        };
+        img.src = rawUrl;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function switchCharWardrobeTab(mode) {
+    currentCharWardrobeMode = mode === 'stage' ? 'stage' : 'expr';
+    const exprBtn = document.getElementById('wardrobeTabExprBtn');
+    const stageBtn = document.getElementById('wardrobeTabStageBtn');
+    const helpTxt = document.getElementById('wardrobeHelpText');
+    if (exprBtn) {
+      exprBtn.className = currentCharWardrobeMode === 'expr' ? 'btn-primary-comic' : 'btn-secondary-comic';
+      exprBtn.style.cssText = 'flex:1; padding:7px 10px; font-size:11.5px;' + (currentCharWardrobeMode === 'expr' ? '' : ' background:#0f172a; border:1px solid #334155; color:#cbd5e1; border-radius:10px; font-weight:800; cursor:pointer;');
+    }
+    if (stageBtn) {
+      stageBtn.className = currentCharWardrobeMode === 'stage' ? 'btn-primary-comic' : 'btn-secondary-comic';
+      stageBtn.style.cssText = 'flex:1; padding:7px 10px; font-size:11.5px;' + (currentCharWardrobeMode === 'stage' ? '' : ' background:#0f172a; border:1px solid #38bdf8; color:#bae6fd; border-radius:10px; font-weight:800; cursor:pointer;');
+    }
+    if (helpTxt) {
+      helpTxt.innerHTML = currentCharWardrobeMode === 'stage'
+        ? 'Upload <strong>transparent 2:3 PNG/WebP full-body cutouts</strong> (~500&times;900px, feet near floor) OR use the built-in <b>🪄 Magic Background Remover</b>! Stage keeps characters at fixed standing height (never tiny circles).'
+        : 'Upload custom face photos or anime drawings for each emotion below. In scripts and chat, messages with matching emotion tags (e.g. <code style="color:#facc15; font-weight:800;">[Nobita:cry]</code>, <code style="color:#facc15; font-weight:800;">[Doraemon:angry]</code>, <code style="color:#facc15; font-weight:800;">[Nobita:shock]</code>) will <strong>automatically display that exact face</strong>!';
+    }
+    if (currentCharWardrobeId) renderCharacterExpressionWardrobe(currentCharWardrobeId);
+  }
+
+  function startStageSpriteUpload(charId, exprKey) {
+    if (window.ChatHubCutout && typeof window.ChatHubCutout.openModal === 'function') {
+      window.ChatHubCutout.openModal(charId, exprKey || 'normal');
+      return;
+    }
+    pendingStageSpriteUpload = { charId, key: exprKey };
+    const inp = document.getElementById('hiddenStageSpriteInput');
+    if (inp) inp.click();
+  }
+
+  function clearStageSpriteSlot(charId, exprKey) {
+    const ch = characters.find(x => x.id === charId);
+    if (!ch || !ch.stageSprites) return;
+    delete ch.stageSprites[exprKey];
+    saveStudioState();
+    renderCharacterExpressionWardrobe(charId);
+    if (activeAppMode === 'stage') renderChatStream();
+    showToast(`🗑️ Cleared stage sprite [${exprKey}]`);
+  }
 
   function openCharExpressionModal(charId, parentModalId = 'castModal') {
     pushModalHistory(parentModalId || 'castModal');
@@ -4874,12 +5086,12 @@ if (msg.type === 'quest') {
     ensureCharacterExpressions(char);
 
     const titleEl = document.getElementById('exprModalTitle');
-    if (titleEl) titleEl.textContent = `🎭 ${char.name}'s Wardrobe & Faces`;
+    if (titleEl) titleEl.textContent = `🎭 ${char.name}'s Wardrobe & Sprites`;
 
     const roleEl = document.getElementById('exprModalRoleTag');
     if (roleEl) roleEl.textContent = (char.side === 'left' ? '⬅️ Left Side' : '➡️ Right Side');
 
-    renderCharacterExpressionWardrobe(charId);
+    switchCharWardrobeTab(currentCharWardrobeMode || 'expr');
 
     const modal = document.getElementById('charExpressionModal');
     if (modal) modal.classList.add('open');
@@ -4900,6 +5112,35 @@ if (msg.type === 'quest') {
     const grid = document.getElementById('charExpressionGrid');
     if (!grid) return;
     grid.innerHTML = '';
+
+    if (currentCharWardrobeMode === 'stage') {
+      const stageKeys = ['normal', 'shock', 'angry', 'smirk', 'shadow', 'cry', 'laugh', 'love', 'whisper'];
+      Object.keys(char.expressions || {}).forEach(k => { if (!stageKeys.includes(k)) stageKeys.push(k); });
+      Object.keys(char.stageSprites || {}).forEach(k => { if (!stageKeys.includes(k)) stageKeys.push(k); });
+      stageKeys.forEach(k => {
+        const hasStage = Boolean(char.stageSprites && char.stageSprites[k]);
+        const previewSrc = hasStage ? char.stageSprites[k] : ((char.expressions && char.expressions[k]) || char.avatar);
+        const displayLabel = k.charAt(0).toUpperCase() + k.slice(1).replace(/_/g, ' ');
+        const card = document.createElement('div');
+        card.className = 'char-expr-card';
+        card.innerHTML = `
+          <div class="char-expr-img-wrap" style="background:repeating-conic-gradient(#0f172a 0% 25%, #1e293b 0% 50%) 50% / 14px 14px;" onclick="startStageSpriteUpload('${char.id}', '${k}')" title="Open Guided Full-Body Cutout & BG Remover for ${displayLabel}">
+            <img class="char-expr-img" src="${previewSrc}" alt="${displayLabel}" style="object-fit:contain; ${hasStage ? '' : 'opacity:0.35; filter:grayscale(0.6);'}">
+            <div class="char-expr-overlay">${hasStage ? '✂️ EDIT' : '➕ CUTOUT'}</div>
+          </div>
+          <div class="char-expr-name" title="${displayLabel}">${displayLabel}</div>
+          <div class="char-expr-tag" style="color:${hasStage ? '#4ade80' : '#facc15'};">${hasStage ? '✔ Full-Body PNG' : 'Needs Full-Body'}</div>
+          <div style="display:flex; gap:4px; width:100%;">
+            <button type="button" class="char-expr-crop-btn" style="flex:1;" onclick="startStageSpriteUpload('${char.id}', '${k}')" title="Open Cutout & Background Remover">
+              ✂️ Cutout
+            </button>
+            ${hasStage ? `<button type="button" class="char-expr-crop-btn" style="width:28px; padding:4px 0; background:#450a0a; border-color:#991b1b; color:#fca5a5;" onclick="clearStageSpriteSlot('${char.id}', '${k}')" title="Remove stage sprite">✕</button>` : ''}
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+      return;
+    }
 
     const standardExprs = [
       { key: 'normal', label: 'Normal / Default' },
@@ -5315,7 +5556,9 @@ if (msg.type === 'quest') {
 
   function openMessageEditModal(msgId) {
     if (isCinemaPlaying) return;
-    const msg = messages.find(m => m.id === msgId);
+    const msg = messages.find(m => m.id === msgId)
+      || (Array.isArray(storyScenes.stage) && storyScenes.stage.find(m => m.id === msgId))
+      || (Array.isArray(storyScenes.episodeTimeline) && storyScenes.episodeTimeline.find(m => m.id === msgId));
     if (!msg) return;
     if (msg.type === 'syswindow' && typeof window.openSystemWindowBuilder === 'function') {
       window.openSystemWindowBuilder(msgId);
@@ -5362,11 +5605,16 @@ if (msg.type === 'quest') {
 
     updateMsgEditExprOptions(msg.charId, msg.expr || 'normal');
 
-    if (msg.type === 'divider' || msg.type === 'system' || msg.type === 'quest' || msg.type === 'choice') {
+    const contentGroup = document.getElementById('msgEditContentGroup');
+    const isCueWithoutText = ['pause', 'app_switch', 'chat_mode_switch', 'stage_bg', 'stage_enter', 'stage_exit', 'stage_pov', 'stage_bubble'].includes(msg.type);
+    const isNonSpeechCue = isCueWithoutText || ['divider', 'system', 'quest', 'choice'].includes(msg.type);
+
+    if (isNonSpeechCue) {
       if (speakerGroup) speakerGroup.style.display = 'none';
       if (typeGroup) typeGroup.style.display = 'none';
       const mSec = document.getElementById('msgEditMediaSection');
       if (mSec) mSec.style.display = 'none';
+      if (contentGroup) contentGroup.style.display = isCueWithoutText ? 'none' : 'block';
       if (msg.type === 'choice') {
         textInput.value = `${msg.question || 'CHOOSE YOUR REPLY'} | ${(msg.options || []).map(o => o.label).join(' | ')}`;
       } else {
@@ -5375,6 +5623,7 @@ if (msg.type === 'quest') {
     } else {
       if (speakerGroup) speakerGroup.style.display = 'flex';
       if (typeGroup) typeGroup.style.display = 'block';
+      if (contentGroup) contentGroup.style.display = 'block';
 
       let initType = 'text';
       if (msg.type === 'image') initType = 'image';
@@ -5399,7 +5648,7 @@ if (msg.type === 'quest') {
     const timeGroup = document.getElementById('msgEditTimeGroup');
     const timeInput = document.getElementById('msgEditTimeInput');
     if (timeGroup && timeInput) {
-      if (msg.type === 'divider' || msg.type === 'system' || msg.type === 'quest') {
+      if (isNonSpeechCue) {
         timeGroup.style.display = 'none';
       } else {
         timeGroup.style.display = 'block';
@@ -5407,7 +5656,48 @@ if (msg.type === 'quest') {
       }
     }
 
+    const preDelayInp = document.getElementById('msgEditPreDelaySec');
+    const holdDelayInp = document.getElementById('msgEditHoldDelaySec');
+    if (preDelayInp) preDelayInp.value = (msg.preDelayMs && Number(msg.preDelayMs) > 0) ? String(Number((Number(msg.preDelayMs) / 1000).toFixed(2))) : '';
+    if (holdDelayInp) holdDelayInp.value = (msg.delayMs && Number(msg.delayMs) > 0) ? String(Number((Number(msg.delayMs) / 1000).toFixed(2))) : '';
+
+    const stageGrp = document.getElementById('msgEditStageGroup');
+    const stStyleEl = document.getElementById('msgEditStageStyle');
+    const stAnchorEl = document.getElementById('msgEditStageAnchor');
+    const stThoughtEl = document.getElementById('msgEditStageThoughtChk');
+    if (stageGrp) {
+      const showStageOpts = (!isNonSpeechCue && (activeAppMode === 'stage' || msg.sceneContext === 'stage' || msg.type === 'text'));
+      stageGrp.style.display = showStageOpts ? 'block' : 'none';
+      if (stStyleEl) stStyleEl.value = msg.stageBubbleStyle || '';
+      if (stAnchorEl) stAnchorEl.value = msg.stageAnchor || 'auto';
+      if (stThoughtEl) stThoughtEl.checked = Boolean(msg.stageBubbleType === 'thought' || ['think', 'thought'].includes(String(msg.expr || '').toLowerCase()));
+    }
+
     document.getElementById('messageEditModal').classList.add('open');
+  }
+
+  function resetEditingMsgTiming() {
+    const preInp = document.getElementById('msgEditPreDelaySec');
+    const holdInp = document.getElementById('msgEditHoldDelaySec');
+    if (preInp) preInp.value = '';
+    if (holdInp) holdInp.value = '';
+  }
+
+  function setMsgEditQuickHold(sec) {
+    const holdInp = document.getElementById('msgEditHoldDelaySec');
+    if (holdInp) holdInp.value = String(Number(sec));
+  }
+
+  function resetEditingMsgStagePos() {
+    if (!editingMessageId) return;
+    const msg = messages.find(m => m.id === editingMessageId)
+      || (Array.isArray(storyScenes.stage) && storyScenes.stage.find(m => m.id === editingMessageId));
+    if (!msg) return;
+    delete msg.stagePos;
+    syncMsgPatchToTimeline(msg.id, { stagePos: undefined });
+    saveStudioState();
+    renderChatStream();
+    showToast('↺ Reset Stage bubble XY coordinates');
   }
 
   function closeMessageEditModal() {
@@ -5416,13 +5706,44 @@ if (msg.type === 'quest') {
   }
 
   function saveMessageEdit() {
-    const msg = messages.find(m => m.id === editingMessageId);
+    const msg = messages.find(m => m.id === editingMessageId)
+      || (Array.isArray(storyScenes.stage) && storyScenes.stage.find(m => m.id === editingMessageId));
     if (!msg) return;
 
     const newText = document.getElementById('msgEditTextarea').value.trim();
     const timeInput = document.getElementById('msgEditTimeInput');
     if (timeInput && timeInput.value.trim()) {
       msg.time = timeInput.value.trim();
+    }
+
+    const stStyleEl = document.getElementById('msgEditStageStyle');
+    const stAnchorEl = document.getElementById('msgEditStageAnchor');
+    const stThoughtEl = document.getElementById('msgEditStageThoughtChk');
+    if (stStyleEl) msg.stageBubbleStyle = stStyleEl.value || '';
+    if (stAnchorEl) {
+      msg.stageAnchor = stAnchorEl.value || 'auto';
+      if (msg.stageAnchor !== 'auto') delete msg.stagePos;
+    }
+    if (stThoughtEl) {
+      msg.stageBubbleType = stThoughtEl.checked ? 'thought' : '';
+    }
+
+    const preSecVal = parseFloat(document.getElementById('msgEditPreDelaySec')?.value);
+    const holdSecVal = parseFloat(document.getElementById('msgEditHoldDelaySec')?.value);
+    if (!isNaN(preSecVal) && preSecVal > 0) {
+      msg.preDelayMs = Math.max(0, Math.min(60000, Math.round(preSecVal * 1000)));
+    } else {
+      delete msg.preDelayMs;
+    }
+    if (!isNaN(holdSecVal) && holdSecVal > 0) {
+      msg.delayMs = Math.max(100, Math.min(60000, Math.round(holdSecVal * 1000)));
+      msg.customHold = true;
+    } else if (msg.type === 'pause') {
+      msg.delayMs = 1500;
+      delete msg.customHold;
+    } else {
+      delete msg.delayMs;
+      delete msg.customHold;
     }
 
     if (msg.type === 'choice') {
@@ -5438,6 +5759,8 @@ if (msg.type === 'quest') {
           msg.question = parts[0];
         }
       }
+    } else if (['pause', 'app_switch', 'chat_mode_switch', 'stage_bg', 'stage_enter', 'stage_exit', 'stage_pov', 'stage_bubble'].includes(msg.type)) {
+      // Cue message: timing updated cleanly without changing cue type or properties
     } else if (msg.type === 'divider' || msg.type === 'system' || msg.type === 'quest') {
       if (newText) msg.text = newText;
     } else {
@@ -5480,6 +5803,13 @@ if (msg.type === 'quest') {
       }
     }
 
+    syncMsgPatchToTimeline(msg.id, {
+      ...msg,
+      preDelayMs: msg.preDelayMs,
+      delayMs: msg.delayMs,
+      customHold: msg.customHold,
+      stagePos: msg.stagePos
+    });
     saveStudioState();
     renderChatStream();
     closeMessageEditModal();
@@ -5588,7 +5918,10 @@ if (msg.type === 'quest') {
   }
 
   function startCinemaPlayback() {
-    if (messages.length === 0) {
+    const playbackSource = (Array.isArray(storyScenes.episodeTimeline) && storyScenes.episodeTimeline.length > 0)
+      ? storyScenes.episodeTimeline
+      : ((messages && messages.length > 0) ? messages : ((storyScenes.stage && storyScenes.stage.length > 0) ? storyScenes.stage : (storyScenes.whatsapp || [])));
+    if (playbackSource.length === 0) {
       showToast('⚠️ Add some messages first before playing!');
       return;
     }
@@ -5612,6 +5945,13 @@ if (msg.type === 'quest') {
     document.getElementById('directorDeck').classList.add('hidden');
     const initialWaBar = document.getElementById('waInputBar');
     if (initialWaBar) initialWaBar.style.display = 'flex';
+    const startWrapper = document.getElementById('phoneWrapper');
+    if (startWrapper) startWrapper.classList.add('stage-cinema-playing');
+    const stRootStart = document.getElementById('stageSceneRoot');
+    if (stRootStart) stRootStart.classList.add('is-cinema-playing');
+    if (window.ChatHubStage && typeof window.ChatHubStage.clearStage === 'function') {
+      window.ChatHubStage.clearStage();
+    }
     document.getElementById('composerReplyBar').classList.remove('open');
     document.getElementById('stickerDrawer').classList.remove('open');
 
@@ -5643,13 +5983,14 @@ if (msg.type === 'quest') {
     updateCinemaSpeedUI();
     resetCinemaAutoHideTimer();
 
-    const fullQueue = [...messages];
+    const fullQueue = [...playbackSource];
     const stream = document.getElementById('chatStream');
     stream.innerHTML = ''; // Start clean for scene recording
 
     // Multi-App Scene Isolation: Keep each app's conversation separated
     let currentCinemaApp = activeAppMode || 'whatsapp';
     const appSceneStreams = {
+      stage: [],
       whatsapp: [],
       chatgpt: [],
       gemini: []
@@ -5703,6 +6044,9 @@ if (msg.type === 'quest') {
 
     function getSystemCardHoldMs(msg) {
       if (!msg) return 3600;
+      if ((msg.customHold || msg.userDelaySet) && Number(msg.delayMs) >= 300) {
+        return Number(msg.delayMs);
+      }
       if (msg.type === 'syswindow') {
         if (msg.delayMs && Number(msg.delayMs) >= 3500) return Number(msg.delayMs);
         if (window.ChatHubSystemWindows && typeof window.ChatHubSystemWindows.estimateSystemWindowHoldMs === 'function') {
@@ -5870,21 +6214,57 @@ if (msg.type === 'quest') {
         return;
       }
 
-      // App Switch Scene Transition (WhatsApp <-> ChatGPT <-> Gemini)
+      // Stage Room Direction Cues ([STAGE_BG], [STAGE_ENTER], [STAGE_EXIT], [STAGE_POV], [STAGE_BUBBLE])
+      if (nextMsg.type === 'stage_bg' || nextMsg.type === 'stage_enter' || nextMsg.type === 'stage_exit' || nextMsg.type === 'stage_pov' || nextMsg.type === 'stage_bubble') {
+        const isInstantCue = (cinemaPlaybackMode === 'instant' || cinemaSpeedMultiplier >= 8.0);
+        const cuePreDelay = isInstantCue ? 0 : ((nextMsg.preDelayMs || 0) / cinemaSpeedMultiplier);
+        const runStageCue = () => {
+          if (!isCinemaPlaying || sessionId !== cinemaSessionId) return;
+          if (isCinemaPaused) {
+            cinemaStepTimeout = scheduleCinemaTimeout(runStageCue, 200, sessionId);
+            return;
+          }
+          if (window.ChatHubStage && typeof window.ChatHubStage.handleDirective === 'function') {
+            if (nextMsg.type === 'stage_bg' && typeof window.ChatHubStage.hideBubble === 'function') {
+              window.ChatHubStage.hideBubble();
+            }
+            window.ChatHubStage.handleDirective(nextMsg);
+          }
+          stepIndex++;
+          const customCueHold = (!isInstantCue && nextMsg.delayMs && Number(nextMsg.delayMs) > 0)
+            ? (Number(nextMsg.delayMs) / cinemaSpeedMultiplier)
+            : null;
+          const cueHoldMs = isInstantCue
+            ? 40
+            : (customCueHold !== null ? customCueHold : ((nextMsg.type === 'stage_enter' && nextMsg.anim !== 'fade') ? (620 / cinemaSpeedMultiplier) : 140));
+          cinemaStepTimeout = scheduleCinemaTimeout(playNextStep, cueHoldMs, sessionId);
+        };
+        if (cuePreDelay > 20) {
+          if (statusText) statusText.textContent = `⏳ ${(cuePreDelay / 1000).toFixed(1)}s...`;
+          cinemaStepTimeout = scheduleCinemaTimeout(runStageCue, cuePreDelay, sessionId);
+        } else {
+          runStageCue();
+        }
+        return;
+      }
+
+      // App Switch Scene Transition (Stage <-> WhatsApp <-> ChatGPT <-> Gemini)
       if (nextMsg.type === 'app_switch') {
         const targetApp = nextMsg.targetApp || 'whatsapp';
         const appInfo = {
+          stage: { title: 'Story Stage', icon: '🎭', sub: 'Entering Full-Screen Room...' },
           whatsapp: { title: 'WhatsApp', icon: '📱', sub: 'Switching to WhatsApp Group Chat...' },
           chatgpt: { title: 'ChatGPT', icon: '🤖', sub: 'Launching ChatGPT Assistant...' },
           gemini: { title: 'Google Gemini', icon: '✨', sub: 'Launching Google Gemini AI...' }
         }[targetApp] || { title: targetApp, icon: '🚀', sub: 'Switching App...' };
 
-        // Pacing: Ensure user has ample time to read previous dialogue before app switcher opens!
         const prevMsg = stepIndex > 0 ? fullQueue[stepIndex - 1] : null;
         const prevText = (prevMsg && (prevMsg.type === 'text' || prevMsg.type === 'sfx')) ? (prevMsg.text || '') : '';
         const autoReadMs = prevText.length > 0 ? Math.max(1800, Math.min(4800, prevText.length * 48)) : 0;
         const configuredHold = nextMsg.preDelayMs || autoReadMs;
-        const preSwitchWait = Math.max(150, configuredHold / cinemaSpeedMultiplier);
+        const isInstantSwitch = (cinemaPlaybackMode === 'instant' || cinemaSpeedMultiplier >= 8.0);
+        const isOpeningStage = (stepIndex === 0 && targetApp === 'stage');
+        const preSwitchWait = (isInstantSwitch || isOpeningStage) ? 40 : Math.max(150, configuredHold / cinemaSpeedMultiplier);
 
         if (statusText && autoReadMs > 0) statusText.textContent = `⏳ Reading message...`;
 
@@ -5896,24 +6276,22 @@ if (msg.type === 'quest') {
 
           if (statusText) statusText.textContent = `🚀 ${appInfo.title}`;
 
-          // 1. Sleek audio whoosh chime
-          playAppSwitchSound();
+          if (!isOpeningStage) {
+            playAppSwitchSound();
+            showAppSwitchTransition(targetApp, appInfo);
+          }
 
-          // 2. Realistic Mobile OS App-Switcher transition animation
-          showAppSwitchTransition(targetApp, appInfo);
-
-          // 3. Save current active stream children
           if (currentCinemaApp === 'whatsapp') {
             saveCurrentWaStream();
           } else {
             appSceneStreams[currentCinemaApp] = Array.from(stream.children);
           }
 
-          // Transition animation hold
-          const transitionHold = Math.max(900, (nextMsg.delayMs || 1200)) / cinemaSpeedMultiplier;
+          const transitionHold = (isInstantSwitch || isOpeningStage)
+            ? 80
+            : (Math.max(900, (nextMsg.delayMs || 1200)) / cinemaSpeedMultiplier);
 
           scheduleCinemaTimeout(() => {
-            // 4. Switch app mode shell & theme
             switchAppMode(targetApp, true);
             currentCinemaApp = targetApp;
 
@@ -5922,8 +6300,12 @@ if (msg.type === 'quest') {
             if (switchWaBar) switchWaBar.style.display = 'flex';
             if (dock) dock.classList.add('active');
 
-            // 5. SEPARATE CHAT STREAM PER APP:
-            // Clear current screen so previous app's messages NEVER leak into this app!
+            if (window.ChatHubStage) {
+              window.ChatHubStage.hideSpotlight();
+              window.ChatHubStage.hideBanner();
+              if (targetApp !== 'stage') window.ChatHubStage.hideBubble();
+            }
+
             stream.innerHTML = '';
 
             if (targetApp === 'gemini') {
@@ -5931,7 +6313,6 @@ if (msg.type === 'quest') {
               if (hero) stream.appendChild(hero);
             }
 
-            // Restore only this app's conversation history
             if (targetApp === 'whatsapp') {
               restoreWaStream(currentWaChatMode, currentWaPrivateCharId);
             } else if (appSceneStreams[targetApp] && appSceneStreams[targetApp].length > 0) {
@@ -5946,10 +6327,10 @@ if (msg.type === 'quest') {
 
             scheduleCinemaTimeout(() => {
               hideAppSwitchTransition();
-            }, 220, sessionId);
+            }, isOpeningStage ? 40 : 220, sessionId);
 
             stepIndex++;
-            cinemaStepTimeout = scheduleCinemaTimeout(playNextStep, 700 / cinemaSpeedMultiplier, sessionId);
+            cinemaStepTimeout = scheduleCinemaTimeout(playNextStep, isOpeningStage ? 120 : (700 / cinemaSpeedMultiplier), sessionId);
           }, transitionHold, sessionId);
         }
         scheduleCinemaTimeout(beginAppSwitchTransition, preSwitchWait, sessionId);
@@ -5984,7 +6365,98 @@ if (msg.type === 'quest') {
             cinemaStepTimeout = scheduleCinemaTimeout(renderAndHoldSysStep, 200, sessionId);
             return;
           }
+          const isStageNow = (currentCinemaApp === 'stage');
           const el = createMessageRowElement(nextMsg, stepIndex, fullQueue);
+
+          // Stage centered glowing Manga System callout for [SYSTEM:], [DIVIDER:], legacy [QUEST:]
+          if (isStageNow && nextMsg.type !== 'syswindow' && !isInstantSys && window.ChatHubStage && typeof window.ChatHubStage.showMangaBanner === 'function') {
+            if (typeof window.ChatHubStage.hideBubble === 'function') window.ChatHubStage.hideBubble();
+            if (appSceneStreams[currentCinemaApp]) appSceneStreams[currentCinemaApp].push(el);
+            const variant = nextMsg.type === 'quest' ? 'quest' : (/warning|penalty|danger|099|terminated/i.test(nextMsg.text || '') ? 'crimson' : 'blue');
+            const bannerMs = (nextMsg.customHold && Number(nextMsg.delayMs) >= 300)
+              ? Number(nextMsg.delayMs)
+              : Math.max(1900, Math.min(3600, getSystemCardHoldMs(nextMsg)));
+            window.ChatHubStage.showMangaBanner(nextMsg.text, variant, bannerMs / cinemaSpeedMultiplier);
+            if (soundEnabled) {
+              if (nextMsg.type === 'quest' || nextMsg.type === 'system') playSciFiChimeSound();
+              else playPopSound();
+            }
+            stepIndex++;
+            scheduleNextCinemaAdvance(bannerMs / cinemaSpeedMultiplier);
+            return;
+          }
+
+          // System Hologram Spotlight Blur & Quest Auto-Action Flow (Stage + All Chat Modes)
+          if (nextMsg.type === 'syswindow' && !isInstantSys && window.ChatHubStage && typeof window.ChatHubStage.showSystemSpotlight === 'function') {
+            const cfg = nextMsg.systemConfig || {};
+            const rpgLink = cfg.rpgLink || {};
+            const hasAutoQuest = Boolean(rpgLink.enabled && !rpgLink.resolvedOutcome && rpgLink.autoAction !== 'none');
+
+            window.ChatHubStage.showSystemSpotlight(el, {
+              isStage: isStageNow,
+              statusLabel: hasAutoQuest ? '⏳ Waiting for Decision...' : '◈ SYSTEM WINDOW ACTIVE'
+            });
+            if (window.ChatHubVfx) {
+              requestAnimationFrame(() => {
+                if (window.ChatHubVfx) window.ChatHubVfx.playBubbleVfx('quest', 'shock', el);
+              });
+            }
+            if (window.ChatHubSystemWindows) {
+              window.ChatHubSystemWindows.animateBarsInElement(el);
+              if (soundEnabled) {
+                if (cfg.sfx !== undefined) {
+                  if (cfg.sfx) window.ChatHubSystemWindows.playSfxForConfig(cfg);
+                } else {
+                  playSciFiChimeSound();
+                }
+              }
+            }
+
+            if (hasAutoQuest) {
+              const rawAutoWait = Number(rpgLink.autoWaitSec) > 0 ? Number(rpgLink.autoWaitSec) : 4;
+              const waitSec = Math.max(1, Math.min(30, rawAutoWait / Math.min(2, cinemaSpeedMultiplier)));
+              window.ChatHubStage.runQuestAutoActionCountdown(el, rpgLink, { waitSec }).then(() => {
+                if (!isCinemaPlaying || sessionId !== cinemaSessionId) return;
+                const resultWaitMs = Math.max(1200, Math.round((Number(rpgLink.autoHideDelaySec) || 1.8) * 1000) + Math.round(2500 / Math.min(2, cinemaSpeedMultiplier)));
+                scheduleCinemaTimeout(() => {
+                  if (!isCinemaPlaying || sessionId !== cinemaSessionId) return;
+                  const slot = document.getElementById(isStageNow ? 'stageSpotlightSlot' : 'chatSpotlightSlot');
+                  const cardToKeep = slot ? slot.querySelector('.manhwa-sys-win, .quest-card') : null;
+                  window.ChatHubStage.hideSpotlight();
+                  if (!isStageNow && cardToKeep) {
+                    stream.appendChild(cardToKeep);
+                    if (appSceneStreams[currentCinemaApp]) appSceneStreams[currentCinemaApp].push(cardToKeep);
+                    scrollStreamBottomNow(stream);
+                  } else if (isStageNow && cardToKeep && appSceneStreams[currentCinemaApp]) {
+                    appSceneStreams[currentCinemaApp].push(cardToKeep);
+                  }
+                  stepIndex++;
+                  scheduleNextCinemaAdvance(420 / cinemaSpeedMultiplier);
+                }, resultWaitMs, sessionId);
+              });
+              return;
+            }
+
+            const baseSpotlightMs = getSystemCardHoldMs(nextMsg);
+            const spotlightHold = (nextMsg.customHold ? baseSpotlightMs : Math.max(2600, baseSpotlightMs)) / cinemaSpeedMultiplier;
+            scheduleCinemaTimeout(() => {
+              if (!isCinemaPlaying || sessionId !== cinemaSessionId) return;
+              const slot = document.getElementById(isStageNow ? 'stageSpotlightSlot' : 'chatSpotlightSlot');
+              const cardToKeep = slot ? slot.querySelector('.manhwa-sys-win, .quest-card') : null;
+              window.ChatHubStage.hideSpotlight();
+              if (!isStageNow && cardToKeep) {
+                stream.appendChild(cardToKeep);
+                if (appSceneStreams[currentCinemaApp]) appSceneStreams[currentCinemaApp].push(cardToKeep);
+                scrollStreamBottomNow(stream);
+              } else if (isStageNow && cardToKeep && appSceneStreams[currentCinemaApp]) {
+                appSceneStreams[currentCinemaApp].push(cardToKeep);
+              }
+              stepIndex++;
+              scheduleNextCinemaAdvance(300 / cinemaSpeedMultiplier);
+            }, spotlightHold, sessionId);
+            return;
+          }
+
           stream.appendChild(el);
           if (appSceneStreams[currentCinemaApp]) appSceneStreams[currentCinemaApp].push(el);
           scrollStreamBottomNow(stream);
@@ -6015,6 +6487,7 @@ if (msg.type === 'quest') {
         }
 
         if (sysPreDelay > 20) {
+          if (statusText) statusText.textContent = `⏳ Delay ${(sysPreDelay / 1000).toFixed(1)}s...`;
           cinemaStepTimeout = scheduleCinemaTimeout(renderAndHoldSysStep, sysPreDelay, sessionId);
         } else {
           renderAndHoldSysStep();
@@ -6024,9 +6497,15 @@ if (msg.type === 'quest') {
 
       if (nextMsg.type === 'choice') {
         const el = createMessageRowElement(nextMsg, stepIndex, fullQueue);
-        stream.appendChild(el);
-        if (appSceneStreams[currentCinemaApp]) appSceneStreams[currentCinemaApp].push(el);
-        scrollStreamBottomNow(stream);
+        const isStageChoice = (currentCinemaApp === 'stage' && cinemaPlaybackMode !== 'instant' && cinemaSpeedMultiplier < 8.0 && window.ChatHubStage);
+        if (isStageChoice) {
+          window.ChatHubStage.showSystemSpotlight(el, { isStage: true, statusLabel: '👉 Tap your choice to continue!' });
+          if (appSceneStreams[currentCinemaApp]) appSceneStreams[currentCinemaApp].push(el);
+        } else {
+          stream.appendChild(el);
+          if (appSceneStreams[currentCinemaApp]) appSceneStreams[currentCinemaApp].push(el);
+          scrollStreamBottomNow(stream);
+        }
         if (window.ChatHubVfx) {
           requestAnimationFrame(() => {
             if (window.ChatHubVfx) {
@@ -6075,9 +6554,14 @@ if (msg.type === 'quest') {
             return;
           }
           const el = createMessageRowElement(nextMsg, stepIndex, fullQueue);
-          stream.appendChild(el);
-          if (appSceneStreams[currentCinemaApp]) appSceneStreams[currentCinemaApp].push(el);
-          scrollStreamBottomNow(stream);
+          if (currentCinemaApp === 'stage' && window.ChatHubStage) {
+            if (appSceneStreams[currentCinemaApp]) appSceneStreams[currentCinemaApp].push(el);
+            window.ChatHubStage.showCharacterFx(nextMsg);
+          } else {
+            stream.appendChild(el);
+            if (appSceneStreams[currentCinemaApp]) appSceneStreams[currentCinemaApp].push(el);
+            scrollStreamBottomNow(stream);
+          }
           if (soundEnabled) {
             triggerSfxByName(nextMsg.sfx || 'punch', char.pitch || 1.05);
           }
@@ -6114,9 +6598,15 @@ if (msg.type === 'quest') {
         if (cinemaPlaybackMode === 'instant' || cinemaSpeedMultiplier >= 8.0) {
           clearTypingTimers();
           const el = createMessageRowElement(nextMsg, stepIndex, fullQueue);
-          stream.appendChild(el);
-          if (appSceneStreams[currentCinemaApp]) appSceneStreams[currentCinemaApp].push(el);
-          scrollStreamBottomNow(stream);
+          if (currentCinemaApp === 'stage' && window.ChatHubStage) {
+            if (appSceneStreams[currentCinemaApp]) appSceneStreams[currentCinemaApp].push(el);
+            if (nextMsg.type === 'sticker') window.ChatHubStage.showCharacterFx(nextMsg);
+            else if (nextMsg.type === 'image' && nextMsg.imageUrl) window.ChatHubStage.showEvidenceImage(nextMsg.imageUrl);
+          } else {
+            stream.appendChild(el);
+            if (appSceneStreams[currentCinemaApp]) appSceneStreams[currentCinemaApp].push(el);
+            scrollStreamBottomNow(stream);
+          }
           const pairedCustomAudio = nextMsg.customAudioData || (nextMsg.stickerData && nextMsg.stickerData.customAudioData);
           const pairedSfx = nextMsg.sfx || (nextMsg.stickerData && nextMsg.stickerData.sfx);
           if (soundEnabled) {
@@ -6142,10 +6632,10 @@ if (msg.type === 'quest') {
         }
 
         const mediaPreDelay = (nextMsg.preDelayMs || 0) / cinemaSpeedMultiplier;
-        const sendDuration = (mediaPreDelay > 0 ? mediaPreDelay : (550 / cinemaSpeedMultiplier));
+        const sendDuration = (mediaPreDelay > 0 ? mediaPreDelay : ((currentCinemaApp === 'stage' ? 220 : 550) / cinemaSpeedMultiplier));
 
         const statusEl = document.getElementById('headerGroupStatus');
-        if (effectiveSide === 'left') {
+        if (currentCinemaApp !== 'stage' && effectiveSide === 'left') {
           if (statusEl && activeAppMode === 'whatsapp') {
             statusEl.textContent = `${char.name} is typing...`;
             statusEl.classList.add('typing-pulse-status');
@@ -6179,9 +6669,15 @@ if (msg.type === 'quest') {
             statusEl.textContent = groupProfile.status.trim() || autoStatus;
           }
           const el = createMessageRowElement(nextMsg, stepIndex, fullQueue);
-          stream.appendChild(el);
-          if (appSceneStreams[currentCinemaApp]) appSceneStreams[currentCinemaApp].push(el);
-          scrollStreamBottomNow(stream);
+          if (currentCinemaApp === 'stage' && window.ChatHubStage) {
+            if (appSceneStreams[currentCinemaApp]) appSceneStreams[currentCinemaApp].push(el);
+            if (nextMsg.type === 'sticker') window.ChatHubStage.showCharacterFx(nextMsg);
+            else if (nextMsg.type === 'image' && nextMsg.imageUrl) window.ChatHubStage.showEvidenceImage(nextMsg.imageUrl);
+          } else {
+            stream.appendChild(el);
+            if (appSceneStreams[currentCinemaApp]) appSceneStreams[currentCinemaApp].push(el);
+            scrollStreamBottomNow(stream);
+          }
           const pairedCustomAudio = nextMsg.customAudioData || (nextMsg.stickerData && nextMsg.stickerData.customAudioData);
           const pairedSfx = nextMsg.sfx || (nextMsg.stickerData && nextMsg.stickerData.sfx);
           if (soundEnabled) {
@@ -6217,9 +6713,14 @@ if (msg.type === 'quest') {
       if (cinemaPlaybackMode === 'instant' || cinemaSpeedMultiplier >= 8.0) {
         clearTypingTimers();
         const el = createMessageRowElement(nextMsg, stepIndex, fullQueue);
-        stream.appendChild(el);
-        if (appSceneStreams[currentCinemaApp]) appSceneStreams[currentCinemaApp].push(el);
-        scrollStreamBottomNow(stream);
+        if (currentCinemaApp === 'stage' && window.ChatHubStage) {
+          window.ChatHubStage.showDialogue(nextMsg);
+          if (appSceneStreams[currentCinemaApp]) appSceneStreams[currentCinemaApp].push(el);
+        } else {
+          stream.appendChild(el);
+          if (appSceneStreams[currentCinemaApp]) appSceneStreams[currentCinemaApp].push(el);
+          scrollStreamBottomNow(stream);
+        }
         if (soundEnabled) playPopSound(char.pitch || 1.05);
         const bubbleEl = el.querySelector('.speech-bubble') || el.querySelector('.sticker-card');
         requestAnimationFrame(() => {
@@ -6250,6 +6751,60 @@ if (msg.type === 'quest') {
 
       // Author-configured delay (via /delay 3sec or custom timing)
       const configuredPreDelay = (nextMsg.preDelayMs || 0) / cinemaSpeedMultiplier;
+
+      // ==========================================
+      // STAGE ROOM MODE DIALOGUE (Compact Overhead Round Bubbles + Auto-Split Parts)
+      // ==========================================
+      if (currentCinemaApp === 'stage' && window.ChatHubStage) {
+        const fullTxt = nextMsg.text || '';
+        const parts = (typeof window.ChatHubStage.splitStageDialogueParts === 'function')
+          ? window.ChatHubStage.splitStageDialogueParts(fullTxt)
+          : [fullTxt];
+        let partIdx = 0;
+        const totalStageMs = nextMsg.delayMs
+          ? (nextMsg.delayMs / cinemaSpeedMultiplier)
+          : (Math.max(1950, Math.min(4800, fullTxt.length * 54)) / cinemaSpeedMultiplier);
+        const minPartFloor = nextMsg.delayMs ? (350 / cinemaSpeedMultiplier) : (1150 / cinemaSpeedMultiplier);
+        const perPartMs = Math.max(minPartFloor, Math.round(totalStageMs / Math.max(1, parts.length)));
+
+        function showNextStagePart() {
+          if (!isCinemaPlaying || sessionId !== cinemaSessionId) return;
+          if (isCinemaPaused) {
+            cinemaStepTimeout = scheduleCinemaTimeout(showNextStagePart, 200, sessionId);
+            return;
+          }
+          window.ChatHubStage.showDialogue(nextMsg, {
+            overrideText: parts[partIdx],
+            partLabel: parts.length > 1 ? `${partIdx + 1}/${parts.length}` : ''
+          });
+          if (partIdx === 0) {
+            const el = createMessageRowElement(nextMsg, stepIndex, fullQueue);
+            if (appSceneStreams[currentCinemaApp]) appSceneStreams[currentCinemaApp].push(el);
+            if (soundEnabled) playPopSound(char.pitch || 1.05);
+            const stageBox = document.getElementById('stageBubbleBox');
+            requestAnimationFrame(() => {
+              triggerExpressionEffects(nextMsg.expr || 'normal', char.pitch || 1.05, stageBox, { skipSound: true });
+            });
+            if (soundEnabled && nextMsg.sfx) triggerSfxByName(nextMsg.sfx, char.pitch || 1.05);
+          } else if (soundEnabled) {
+            playPopSound(char.pitch || 1.05);
+          }
+          partIdx++;
+          if (partIdx < parts.length) {
+            cinemaStepTimeout = scheduleCinemaTimeout(showNextStagePart, perPartMs, sessionId);
+          } else {
+            stepIndex++;
+            scheduleNextCinemaAdvance(perPartMs);
+          }
+        }
+
+        const stageWaitMs = configuredPreDelay > 0 ? configuredPreDelay : Math.min(420, 180 / cinemaSpeedMultiplier);
+        if (configuredPreDelay > 20 && statusText) {
+          statusText.textContent = `⏳ Delay ${(configuredPreDelay / 1000).toFixed(1)}s...`;
+        }
+        activePreDelayTimer = setTimeout(showNextStagePart, stageWaitMs);
+        return;
+      }
 
       // ==========================================
       // BEHAVIOR A: INCOMING CHARACTER (LEFT SIDE)
@@ -6491,6 +7046,13 @@ if (msg.type === 'quest') {
           cinemaStepTimeout = setTimeout(playNextStep, 250);
         } else {
           resetCinemaCamera();
+          const doneWrapper = document.getElementById('phoneWrapper');
+          if (doneWrapper) doneWrapper.classList.remove('stage-cinema-playing');
+          const stRootDone = document.getElementById('stageSceneRoot');
+          if (stRootDone) stRootDone.classList.remove('is-cinema-playing');
+          if (window.ChatHubStage && typeof window.ChatHubStage.hideSpotlight === 'function') {
+            window.ChatHubStage.hideSpotlight();
+          }
           const statusText = document.getElementById('cinemaStatusText');
           if (statusText) statusText.textContent = '✅ Finished';
         }
@@ -6501,7 +7063,10 @@ if (msg.type === 'quest') {
   }
 
   function restartCinemaPlayback() {
-    if (!messages || messages.length === 0) {
+    const playbackSource = (Array.isArray(storyScenes.episodeTimeline) && storyScenes.episodeTimeline.length > 0)
+      ? storyScenes.episodeTimeline
+      : ((messages && messages.length > 0) ? messages : ((storyScenes.stage && storyScenes.stage.length > 0) ? storyScenes.stage : (storyScenes.whatsapp || [])));
+    if (playbackSource.length === 0) {
       showToast('⚠️ No messages in this episode to play!');
       return;
     }
@@ -6958,6 +7523,12 @@ if (msg.type === 'quest') {
     if (wrapper) {
       wrapper.classList.remove('pure-recording-mode');
       wrapper.classList.remove('clean-record-mode');
+      wrapper.classList.remove('stage-cinema-playing');
+    }
+    const stRootStop = document.getElementById('stageSceneRoot');
+    if (stRootStop) stRootStop.classList.remove('is-cinema-playing');
+    if (window.ChatHubStage && typeof window.ChatHubStage.hideSpotlight === 'function') {
+      window.ChatHubStage.hideSpotlight();
     }
 
     const ghostTrigger = document.getElementById('cinemaGhostTrigger');
@@ -7248,7 +7819,19 @@ if (msg.type === 'quest') {
     const targetMode = story.activeAppMode || 'whatsapp';
     activeAppMode = targetMode;
 
-    if (Array.isArray(story.messages)) {
+    if (Array.isArray(story.messages) && (!Array.isArray(storyScenes.episodeTimeline) || storyScenes.episodeTimeline.length === 0)) {
+      if (story.messages.some(isStageTimelineEvent)) {
+        storyScenes.episodeTimeline = story.messages;
+        storyScenes.stage = story.messages.filter(isStageTimelineEvent);
+        storyScenes.whatsapp = story.messages.filter(m => !isStageTimelineEvent(m));
+      }
+    }
+
+    if (activeAppMode === 'stage' && Array.isArray(storyScenes.stage) && storyScenes.stage.length > 0) {
+      messages = storyScenes.stage;
+    } else if (activeAppMode === 'whatsapp' && Array.isArray(storyScenes.whatsapp) && storyScenes.whatsapp.length > 0) {
+      messages = storyScenes.whatsapp;
+    } else if (Array.isArray(story.messages)) {
       messages = story.messages;
     } else if (storyScenes && storyScenes[targetMode]) {
       messages = storyScenes[targetMode];
@@ -7542,52 +8125,87 @@ if (msg.type === 'quest') {
   const BUILTIN_STORY_PRESETS = [
     {
       id: 'preset_master_showcase',
-      title: "🌟 Ultimate Master Showcase: Multiverse AI & System Crisis",
-      desc: "Complete studio showcase: Multiverse Apps (WhatsApp ➔ ChatGPT ➔ Gemini), WhatsApp Private DM/Group/Global, SFX multi-tags, Stickers, Solo Leveling Quest, and Interactive Choice Climax!",
+      title: "🌟 Feature Showcase: The 1:47 AM Monarch Cipher",
+      desc: "Complete showcase: WhatsApp Group/Private/Global, ChatGPT & Gemini AI apps, Image evidence, SFX bursts, Stickers, SYS_LOADING, SYS_CODEX, SYS_QUEST, SYS_SHOP (ATK +240), SYS_INVENTORY, SYS_LEVELUP, SYS_RELIC, SYS_AFFECTION, SYS_STATUS & Choice twist!",
       cast: ['Nobita', 'Doraemon', 'Shizuka', 'ChatGPT', 'Gemini'],
-      script: `[SYSTEM: 🎬 ULTIMATE MASTER SHOWCASE: THE SECRET SYSTEM CRISIS]
+      script: `[SYSTEM: 🎬 FEATURE SHOWCASE — THE 1:47 AM MONARCH CIPHER]
 [CHAT: group]
 /delay 1.2sec
-[Nobita:cry]: Doraemon!! Help me! Gian is waiting outside my house with baseball bats!
+[Nobita:shock:vineboom]: GUYS CHECK YOUR PHONES!! THE TIME MACHINE LOCK JUST OVERRODE OUR GROUP CHAT AT 1:47 AM!!
+[Nobita:sfx]: ⚡ NANI?!
+/delay 1.6sec
+[Doraemon:angry:punch]: NOBITA!! WHAT DID YOU TOUCH INSIDE MY 4D POCKET?!
+/delay 1.5sec
+[Shizuka:shock:sting]: Wait—look at the automated security frame uploaded to my phone!
+[Shizuka:IMAGE]: assets/characters/sample_anime_vn_scene.png
+/delay 2.2sec
+[SYS_LOADING: MONARCH PROTOCOL v4.2 BREACH | 94% | Locking Sector 04... | theme=cyber_green]
 /delay 1.8sec
-[Doraemon:angry]: Again?! What did you do to anger him this time?!
-/delay 1.5sec
-[Nobita:shock:vineboom]: I accidentally stepped on his ultra-rare signed baseball card!
-[Gian:sfx]: 💥 BAM!!
-/delay 1.5sec
-[PAUSE: 2s]
-[QUEST: ⚠️ SURVIVAL QUEST: Evade Gian for 5 minutes without Doraemon's 4D gadgets!]
-/delay 2sec
-[Doraemon:laugh:boing]: Bwahaha! Looks like you have to awaken your inner hunter!
-[Nobita:sfx]: 👑 ARISE!!
-/delay 2.5sec
+[SYS_CODEX: [MIDNIGHT EXCHANGE RULE] | - Every debt inside the 4D Pocket must clear before 02:00 AM.; - Accepting the Shadow Contract unlocks Sovereign Gear. | icon=gold_exchange]
+/delay 1.8sec
+[Doraemon:laugh:STICKER]: CLOWN
+/delay 1.6sec
+[QUEST: ⚠️ GLOBAL ANOMALY: Unregistered Rift detected above Tsukimi Clocktower!]
+/delay 1.8sec
+[SYS_QUESTBOARD: MIDNIGHT EMERGENCY CHECKLIST | ⚡ PHASE 1 | Lock Door 1/1, Expose Culprit 0/1, Survive Till 02:00 1/2 | theme=hunter_blue]
+/delay 1.8sec
+[SYS_QUEST: TRIAL OF THE CLOCKTOWER | Accept the Hidden Monarch Contract before 00:00? Rewards unlock Crown Gear! | reward=60,000 G + Abyssal Key | penalty=-45 HP | pass=+60000G,+120EXP,ITEM:Abyssal Key,FLAG:contract_accepted | fail=-45HP,FLAG:cursed | timer=12s | buttons=✔ ACCEPT / ✖ DECLINE | theme=crimson_danger | stamp=URGENT!]
+/delay 2.2sec
+[Nobita:angry:scifi]: I'm tapping ACCEPT! Wait—something is off about your alibi, Doraemon!
+/delay 2.2sec
 [SCENE: chatgpt]
-[Nobita]: ChatGPT, give me a tactical escape strategy against an angry baseball kid!
-/delay 2.5sec
-[ChatGPT]: Tactical Advice: 1. Distract with a shiny baseball. 2. Offer emergency snacks. 3. Engage maximum sprint velocity!
-/delay 2.5sec
+[Nobita]: ChatGPT, analyze a 1:47 AM log where a robot claims mice chewed an RSA firewall while hiding 48 pastry boxes.
+/delay 2.2sec
+[ChatGPT]: Probability 99.6%: Mice cannot type cryptographic overrides. Suspect is concealing a midnight snack transaction.
+/delay 2.2sec
 [SCENE: gemini]
-[Nobita]: Gemini, double check ChatGPT's tactical calculations!
-/delay 2.5sec
-[Gemini]: Deep Lore Scan: Calculations verified with 99.4% probability of success!
-/delay 2.5sec
+[Nobita]: Gemini, cross-examine ChatGPT's report against Doraemon's 4D Pocket energy spike at 1:45 AM!
+/delay 2.2sec
+[Gemini]: Deep Timeline Scan Complete: Energy surge matches an S-Rank Coin Shop purchase AND a deleted private DM!
+/delay 2.2sec
 [SCENE: whatsapp]
 [CHAT: private: Shizuka]
-/delay 1.2sec
-[Nobita:love:sparkle]: Shizuka... If I don't survive this baseball crisis, remember me!
-/delay 2sec
-[Shizuka:love]: Nobita, silly! You won't lose if you stay calm!
+/delay 1.4sec
+[Nobita:cry]: Shizuka... did Doraemon message you privately right before the breach started?
+[PAUSE: 2s]
+[Shizuka:love:sparkle]: He told me you stayed up till midnight studying for tomorrow's test so you wouldn't look foolish... ❤️
+[SYS_AFFECTION: Shizuka | 45->88 | Caught completely off-guard by your effort! | theme=otome_rose]
+/delay 1.8sec
+[CHOICE: How should Nobita respond? | 💖 Own up bravely -> [Nobita:love:sparkle]: Alright, true! Meet me tomorrow after we fix this! | 🙈 Panic & vanish -> [Nobita:shock:boing]: BATTERY AT 1%!!]
+/delay 1.8sec
+[Shizuka:love:STICKER]: LOVE
 /delay 2.2sec
 [CHAT: group]
-/delay 1.2sec
-[SPEED: 1.2x]
-[CHOICE: How should Nobita resolve this crisis? | 💨 Use Nigerundayo Sprint Speed -> Nobita: 💨 NIGERUNDAYO SPRINT!! | 🍪 Sacrifice Doraemon's Dorayaki -> Doraemon: 🤬 NOBITA!! DON'T YOU DARE TOUCH MY DORAYAKI!!]
+/delay 1.4sec
+[SYS_TIMER: 10s | SHADOW LOCKDOWN COUNTDOWN | Equip weapon & break the Cipher seal before 00:00! | theme=crimson_danger]
+/delay 1.8sec
+[SYS_SHOP: EMERGENCY SYSTEM COIN SHOP | 120,000 G | Demon King's Daggers (80,000 G, LEGENDARY, ATK +240), Full Recovery Potion (5,000 G, EPIC, Instant 100% HP & Mana), Shadow Monarch Cloak (28,000 G, RARE, DEF +90), Crown of Abyss (LOCKED REQ:FLAG:contract_accepted, MYTHIC, ATK +500) | shopLayout=grid | theme=murim_gold]
 /delay 2.2sec
-[Nobita:STICKER]: DEAD
-/delay 2sec
+[SYS_INVENTORY: 35,000 G | Demon King's Daggers (LEGENDARY, EQUIPPED), Abyssal Key (MYTHIC, x1), Full Recovery Potion (EPIC, x1) | theme=hunter_blue]
+/delay 1.8sec
+[SYS_ITEM: Chrono Lens | S-RANK | PER:+65, Crit:+25% | Reveals deleted timestamps across WhatsApp & AI logs]
+/delay 1.8sec
+[SPEED: 1.35x]
+[Nobita:angry:sword:FAST]: Equipped Demon King's Daggers! Breaking the seal NOW!!
+[Nobita:sfx]: 👑 ARISE!!
+/delay 1.6sec
+[SYS_RELIC: DEVOUR | UNIQUE ABILITY | CONVERTS PANIC DIRECTLY INTO STRIKE VELOCITY. | icon=demonic_eye | frame=demonic_thorn | theme=crimson_danger]
+/delay 1.8sec
+[SYS_LEVELUP: LV. 1 -> LV. 15 | NEW SKILL: Shadow Extraction | STR +18, AGI +24, ATK +40% | theme=shadow_violet | stamp=LEVEL UP!]
+/delay 1.8sec
+[SYS_SHADOWARMY: EMERGENCY POCKET ROSTER | 🌑 3/20 SLOTS | Igris (LEGENDARY, EQUIPPED), Beru (MYTHIC, EQUIPPED), Tank (EPIC)]
+/delay 1.8sec
+[SYS_CONSTELLATION: Watcher of the 4D Pocket | +1,000 Coins | Cheers wildly: "Main character energy unlocked!!"]
+/delay 1.8sec
+[SYS_STATUS: Nobita | S-RANK MONARCH | HP:96 | MP:88 | STR:142, AGI:168, INT:115, VIT:120, ATK:340, POINTS:+15 | theme=hunter_blue | statusLayout=compact]
+/delay 2.2sec
 [CHAT: global]
-/delay 1.2sec
-[SYSTEM: 🎬 MISSION COMPLETE — TO BE CONTINUED IN EPISODE 2]`
+/delay 1.4sec
+[SPEED: 1.0x]
+[Doraemon:shock:vineboom]: Wait... WHY DOES NOBITA'S HUNTER ID MATCH THE ADMIN ACCOUNT WHO LOCKED THE POCKET?!
+[Nobita:STICKER]: SHOCK
+[PAUSE: 2s]
+[SYSTEM: 🎬 TO BE CONTINUED IN EPISODE 2 — THE ADMIN IDENTITY]`
     },
     {
       id: 'preset_gian_revenge',
@@ -7733,6 +8351,7 @@ if (msg.type === 'quest') {
   function openScriptModal(parentModalId = null) {
     if (parentModalId) pushModalHistory(parentModalId);
     renderScriptLibrary();
+    renderMasterAiPromptPreview();
     const modal = document.getElementById('scriptModal');
     if (modal) modal.classList.add('open');
   }
@@ -7746,23 +8365,58 @@ if (msg.type === 'quest') {
   function switchScriptStudioTab(tab) {
     activeScriptStudioTab = tab;
     const btnText = document.getElementById('tabBtnScriptText');
+    const btnPrompt = document.getElementById('tabBtnScriptPrompt');
     const btnJson = document.getElementById('tabBtnScriptJson');
     const btnLib = document.getElementById('tabBtnScriptLibrary');
     const panelText = document.getElementById('scriptPanelText');
+    const panelPrompt = document.getElementById('scriptPanelPrompt');
     const panelJson = document.getElementById('scriptPanelJson');
     const panelLib = document.getElementById('scriptPanelLibrary');
+    const footer = document.getElementById('scriptBottomImportFooter');
 
     if (btnText) btnText.classList.toggle('active', tab === 'text');
+    if (btnPrompt) btnPrompt.classList.toggle('active', tab === 'prompt');
     if (btnJson) btnJson.classList.toggle('active', tab === 'json');
     if (btnLib) btnLib.classList.toggle('active', tab === 'library');
 
     if (panelText) panelText.classList.toggle('active', tab === 'text');
+    if (panelPrompt) panelPrompt.classList.toggle('active', tab === 'prompt');
     if (panelJson) panelJson.classList.toggle('active', tab === 'json');
     if (panelLib) panelLib.classList.toggle('active', tab === 'library');
 
-    if (tab === 'library') {
+    if (footer) {
+      footer.style.display = (tab === 'text' || tab === 'json') ? 'flex' : 'none';
+    }
+
+    if (tab === 'prompt') {
+      renderMasterAiPromptPreview();
+    } else if (tab === 'library') {
       renderScriptLibrary();
     }
+  }
+
+  function switchScriptTagCategory(cat = 'core') {
+    const rows = document.getElementById('scriptQuickTagsRows');
+    const toggleBtn = document.getElementById('toggleQuickTagsBtn');
+    if (rows && rows.style.display === 'none') {
+      rows.style.display = 'block';
+      if (toggleBtn) toggleBtn.textContent = 'Hide ▴';
+    }
+    ['core', 'sys', 'fx'].forEach(k => {
+      const btn = document.getElementById('scriptTagCatBtn_' + k);
+      const grp = document.getElementById('scriptTagGroup_' + k);
+      if (btn) btn.classList.toggle('active', k === cat);
+      if (grp) grp.classList.toggle('active', k === cat);
+    });
+  }
+
+  function toggleQuickTagsStrip() {
+    const rows = document.getElementById('scriptQuickTagsRows');
+    const toggleBtn = document.getElementById('toggleQuickTagsBtn');
+    if (!rows) return;
+    const isHidden = rows.style.display === 'none';
+    rows.style.display = isHidden ? 'block' : 'none';
+    if (toggleBtn) toggleBtn.textContent = isHidden ? 'Hide ▴' : 'Show ▾';
   }
 
   function renderScriptLibrary() {
@@ -8823,46 +9477,46 @@ if (msg.type === 'quest') {
 
   const genreBlueprintPresets = {
     comedy: {
-      name: 'Anime Comedy Chaos & Gian\'s Rage',
-      vibe: 'Over-the-top anime slapstick comedy, panic overreactions, Doraemon gadget backfires, Gian shouting in ALL CAPS, punch/vineboom SFX, and rapid-fire squad banter.',
-      defaultTopic: 'Nobita accidentally ruins Gian\'s ultra-rare baseball card and begs Doraemon for a gadget, leading to total chaos.',
-      openingHook: 'Open immediately with Nobita crying in panic in the group chat while Gian issues an explosive all-caps threat.',
-      twist: 'Doraemon\'s gadget glitches or backfires, forcing Nobita into an emergency sprint choice.'
+      name: 'Anime Comedy Chaos & Squad Meltdown',
+      vibe: 'Over-the-top anime slapstick, panic overreactions, gadget backfires, ALL CAPS shouting, :punch:/:vineboom: SFX, and rapid squad banter.',
+      defaultTopic: 'POV character breaks a priceless item or lies to the squad, triggering chaos.',
+      openingHook: 'Open mid-panic in group chat with crying emojis and a furious friend.',
+      twist: 'AI tactical advice or gadget backfires, forcing an absurd [CHOICE] escape.'
     },
     romance: {
       name: 'Viral Rom-Com & Late-Night Private DM',
-      vibe: 'Relatable teenage romantic comedy, awkward midnight texting (12:47 AM), cute teasing banter, blushing expressions, heart emojis, suspense pauses, and a secret 1-on-1 private confession.',
-      defaultTopic: 'Nobita texts Shizuka late at night in private DM, trying to ask an embarrassing question before getting teased.',
-      openingHook: 'Open at 12:47 AM with Nobita nervously initiating a late-night private chat with Shizuka.',
-      twist: 'Shizuka catches Nobita off-guard with a romantic confession or teasing question, freezing his brain.'
+      vibe: '12:47 AM private texting, playful teasing, affection shifts, [PAUSE: 2s] tension, and an awkward confession.',
+      defaultTopic: 'POV nervously texts a secret late-night question before getting teased back.',
+      openingHook: 'Open at 12:47 AM in [CHAT: private: Partner] with a loaded question.',
+      twist: 'A flattering counter-confession spikes [SYS_AFFECTION] and traps POV in a [CHOICE].'
     },
     horror: {
       name: '3 AM Creepy Mystery & Analog Suspense',
-      vibe: 'Analog horror / 3 AM emergency broadcast, eerie silence, locked doors, countdown timers, sudden unread alerts, photo attachments, and an intense spine-chilling cliffhanger.',
-      defaultTopic: 'Nobita wakes up at 2:47 AM to strange footsteps inside the ceiling and frantically messages the squad.',
-      openingHook: 'Open with a [SYSTEM: 🚨 2:47 AM — EMERGENCY BROADCAST] followed by Nobita whispering in terror.',
-      twist: 'A photo is received or footsteps reach right outside the bedroom door, leading to a life-or-death decision.'
+      vibe: 'Analog 2:47 AM emergency broadcast, eerie pauses, locked doors, penalty timers, and a chilling cliffhanger.',
+      defaultTopic: 'POV wakes at 2:47 AM to footsteps above the ceiling and frantic group alerts.',
+      openingHook: 'Open with [SYSTEM: 2:47 AM — EMERGENCY BROADCAST] and a panicked whisper.',
+      twist: 'An incoming clue or doorknob turns as a [SYS_TIMER] or [CHOICE] strikes.'
     },
     quest: {
       name: 'Solo Leveling & System Quest Awakening',
-      vibe: 'Manhwa Solo Leveling parody, floating blue quest notifications, penalty countdowns, hunter awakening comedy, and sci-fi chime alerts.',
-      defaultTopic: 'A mysterious Solo Leveling System Quest appears on Nobita\'s phone, forcing him to complete an impossible task.',
-      openingHook: 'Open with a sudden [QUEST: ⚠️ SURVIVAL QUEST: Evade punishment for 5 minutes] appearing on screen.',
-      twist: 'Nobita consults ChatGPT for a tactical evasion strategy to beat the system quest.'
+      vibe: 'Blue manhwa HUD holograms, urgent [SYS_QUEST] contracts, [SYS_SHOP] gear purchases, [SYS_LEVELUP], and :scifi:/:sword: hits.',
+      defaultTopic: 'A secret System Quest awakens on POV phone, forcing combat gear upgrades.',
+      openingHook: 'Open with [SYS_LOADING] or urgent [SYS_QUEST] + shocked reaction.',
+      twist: 'Buy stat gear in [SYS_SHOP], trigger [SYS_LEVELUP], and showcase boosted [SYS_STATUS].'
     },
     multiverse: {
-      name: 'Multiverse AI Investigation (WhatsApp ➔ ChatGPT ➔ Gemini)',
-      vibe: 'Cross-app investigative comedy. Nobita catches a squad member in a lie and rapidly switches across WhatsApp, ChatGPT, and Gemini to uncover the truth.',
-      defaultTopic: 'Doraemon claims his gadget is broken, but Nobita uses ChatGPT and Gemini to cross-examine and expose the secret motive.',
-      openingHook: 'Open with a suspicious contradiction in the squad group chat that doesn\'t add up.',
-      twist: 'ChatGPT and Gemini deliver contrasting tactical advice, exposing a classified Dorayaki conspiracy.'
+      name: 'Multiverse AI Investigation (WhatsApp -> ChatGPT -> Gemini)',
+      vibe: 'Cross-app detective comedy jumping from WhatsApp to ChatGPT and Gemini to fact-check a squad lie.',
+      defaultTopic: 'A squad member makes a sketchy claim; POV cross-examines ChatGPT and Gemini.',
+      openingHook: 'Open with a suspicious contradiction in [CHAT: group].',
+      twist: 'ChatGPT and Gemini expose the secret motive, leading to confrontation in WhatsApp.'
     },
     hook: {
       name: 'Viral 3-Second Hook High-Retention Short',
-      vibe: 'Maximum curiosity gap in the first 2 seconds, high-velocity pacing, high-stakes conflict, and an unbearable cliffhanger that forces viewers to like and watch Part 2.',
-      defaultTopic: 'An urgent emergency alert interrupts a normal conversation, triggering a 15-second survival dilemma.',
-      openingHook: 'Open on Line 1 with an irresistible shock hook (e.g. "Doraemon... tell me you see what is standing outside our second-floor window right now").',
-      twist: 'A sudden choice card right before an explosive cliffhanger ending.'
+      vibe: 'Zero filler, immediate shock hook in Line 1, fast escalations, interactive [CHOICE], and brutal Part 2 cliffhanger.',
+      defaultTopic: 'An urgent midnight anomaly interrupts a calm moment for a 20-second survival dilemma.',
+      openingHook: 'Start immediately on Line 1 with a jaw-dropping urgent line or threat.',
+      twist: 'Escalate via [CHOICE] or SFX burst and cut sharply on [SYSTEM: TO BE CONTINUED].'
     }
   };
 
@@ -8898,270 +9552,182 @@ if (msg.type === 'quest') {
       ? characters.map(c => c.name)
       : ['Nobita', 'Doraemon', 'Shizuka'];
 
-    // Separate human WhatsApp characters from AI phone assistant apps
+    // Only real WhatsApp phone contacts participate inside WhatsApp chats; ChatGPT & Gemini live in [SCENE: chatgpt|gemini]
     const aiAppNames = ['ChatGPT', 'Gemini', 'Claude', 'Copilot'];
     const whatsappCast = allCharNames.filter(n => !aiAppNames.includes(n));
-    const povChar = (characters.find(c => c.side === 'right') || {}).name || whatsappCast[0] || 'Nobita';
+    const povChar = (characters.find(c => c.side === 'right' && !aiAppNames.includes(c.name)) || {}).name || whatsappCast[0] || 'Nobita';
     const squadPartners = whatsappCast.filter(n => n !== povChar);
+    const defaultExprs = ['normal', 'cry', 'shock', 'angry', 'love', 'laugh'];
 
     let md = '';
-    md += `# 🎬 CHAT HUB — MASTER SCREENPLAY PROMPT FOR AI SCREENWRITERS\n`;
-    md += `You are an expert anime, manhwa, and viral vertical chat story screenwriter for "Chat Hub" (YouTube Shorts, TikTok, and Instagram Reels). Your objective is to write an addictive, hilarious, romantic, or suspenseful vertical chat episode using the exact studio assets, syntax rules, character personalities, and genre blueprints below.\n\n`;
+    md += `# CHAT HUB — COMPACT AI SCREENPLAY MASTER PROMPT\n`;
+    md += `Write a punchy vertical anime/manhwa/chat screenplay for Chat Hub using ONLY the cast, media, and exact syntax below.\n\n`;
 
-    // 1. Live Studio Asset Inventory
-    md += `=== 📋 LIVE STUDIO ASSET INVENTORY (USE ONLY THESE ASSETS) ===\n`;
-    md += `1. CHARACTERS & FACIAL EXPRESSIONS:\n`;
+    // 1. Cast, POV & Voice Bible
+    md += `=== 1. CAST, EXPRESSIONS & PHONE POV ===\n`;
+    md += `Allowed WhatsApp Cast: [ ${whatsappCast.join(', ')} ].\n`;
+    md += `Default Expressions (all cast): ${defaultExprs.join(', ')}.\n`;
+    md += `POV Owner (RIGHT bubbles): ${povChar}\n`;
+    md += `Squad Partners (LEFT bubbles): ${squadPartners.length ? squadPartners.join(', ') : 'None'}\n`;
     whatsappCast.forEach(name => {
       const c = characters.find(char => char.name.toLowerCase() === name.toLowerCase()) || {};
-      const exprKeys = Object.keys(c.expressions || {});
-      const allTags = Array.from(new Set(['normal', 'cry', 'shock', 'angry', 'love', 'laugh', ...exprKeys]));
-      const isPov = (name === povChar);
-      md += `   • ${name} [${isPov ? 'POV MAIN CHARACTER (Right Side)' : 'SQUAD PARTNER (Left Side)'}]:\n`;
-      md += `     Available tags: ${allTags.map(t => `[${name}:${t}]`).join(', ')}\n`;
+      const extraExprs = Object.keys(c.expressions || {}).filter(k => !defaultExprs.includes(k));
+      const voiceNote = name === povChar
+        ? 'Anxious, dramatic POV protagonist; overreacts with cry/shock.'
+        : (name === 'Doraemon' ? 'Dry, sarcastic robotic cat; lectures POV, obsessed with Dorayaki.'
+          : (name === 'Shizuka' ? 'Warm, clever, teasing; softens tension or flips the script.'
+            : (name === 'Gian' ? 'Loud neighborhood powerhouse; ALL CAPS threats, secretly soft inside.'
+              : 'Distinct anime/manhwa voice consistent with their role.')));
+      md += `- ${name} (${name === povChar ? 'Right/POV' : 'Left'}): ${voiceNote}${extraExprs.length ? ` Extra expr: ${extraExprs.join(', ')}.` : ''}\n`;
     });
+    md += `AI Phone Apps (NEVER put in WhatsApp!): ChatGPT -> [SCENE: chatgpt] ([ChatGPT]: reply), Gemini -> [SCENE: gemini] ([Gemini]: reply). Always switch back with [SCENE: whatsapp].\n`;
+    md += `STRICT CAST RULE: NEVER invent unlisted side characters, parents, teachers, or narrators.\n\n`;
 
-    md += `\n2. ⛔ STRICT CAST CONSTRAINT:\n`;
-    md += `   The ONLY allowed WhatsApp character speakers in this story are: [ ${whatsappCast.join(', ')} ].\n`;
-    md += `   DO NOT invent ANY unlisted side characters, parents, teachers, guests, narrators, or strangers!\n`;
-
-    md += `\n3. 🤖 AI ASSISTANT APPS (ChatGPT & Gemini):\n`;
-    md += `   • ChatGPT and Gemini are AI APPS on the phone, NOT WhatsApp group chatters!\n`;
-    md += `   • DO NOT put ChatGPT or Gemini inside WhatsApp group chats or private DMs.\n`;
-    md += `   • To use ChatGPT or Gemini: Switch the app screen via [SCENE: chatgpt] or [SCENE: gemini]. ${povChar} asks a question, the AI replies ([ChatGPT]: text), and then ${povChar} switches back to WhatsApp via [SCENE: whatsapp].\n`;
-
-    md += `\n4. 🔊 SOUND EFFECTS (SFX):\n`;
-    if (Array.isArray(builtInSounds) && builtInSounds.length > 0) {
-      md += `   ` + builtInSounds.map(s => `:${s.id}: (${s.label})`).join(', ') + `\n`;
-    } else {
-      md += `   :vineboom:, :punch:, :boom:, :shock:, :sword:, :sting:, :scifi:, :boing:, :sad:, :sparkle:, :pop:\n`;
-    }
-
-    md += `\n4b. 💥 VISUAL MANGA SFX BURSTS ([Character:sfx]: SFX_TEXT — triggers animated comic bursts & stamps in Auto-Play):\n`;
-    if (Array.isArray(builtInSfxBursts) && builtInSfxBursts.length > 0) {
-      const sfxByCat = { combat: [], drama: [], comedy: [], aura: [] };
-      builtInSfxBursts.forEach(b => {
-        if (sfxByCat[b.category]) sfxByCat[b.category].push(b.text);
-      });
-      md += `   • Combat & Impact: ${sfxByCat.combat.join(', ')}\n`;
-      md += `   • Drama & Suspense: ${sfxByCat.drama.join(', ')}\n`;
-      md += `   • Comedy & Memes: ${sfxByCat.comedy.join(', ')}\n`;
-      md += `   • Auras & Power: ${sfxByCat.aura.join(', ')}\n`;
-    }
-
+    // 2. Live Media, SFX & Stickers
     const customStickerLabels = (customStickers || []).filter(s => (s.isSticker || s.mediaType === 'sticker') && !s.isVideo && !s.isAudio).map(s => s.label).filter(Boolean);
     const customPhotoLabels = (customStickers || []).filter(s => !s.isSticker && s.mediaType !== 'sticker' && !s.isVideo && s.mediaType !== 'video' && !s.isAudio).map(s => s.label).filter(Boolean);
     const customVideoLabels = (customStickers || []).filter(s => s.isVideo || s.mediaType === 'video').map(s => s.label).filter(Boolean);
     const customAudioLabels = (customAudioClips || []).map(s => s.label).filter(Boolean);
 
-    md += `\n5. 📷 PHOTOS, STICKERS & MEDIA:\n`;
-    if (customPhotoLabels.length > 0) {
-      md += `   • Photos ([Character:IMAGE]: label): ${customPhotoLabels.join(', ')}\n`;
-    }
-    md += `   • Reaction Stickers ([Character:STICKER]: label): `;
-    if (customStickerLabels.length > 0) md += `${customStickerLabels.join(', ')}, `;
-    md += `ROFL, WAAH, RAGE, SHOCK, LOVE, SALUTE, DEAD, PARTY, CLOWN, CHAD, FIRE, COOL, CRINGE, HYPE, DEVIL, BOMB\n`;
-    if (customVideoLabels.length > 0) {
-      md += `   • Video Clips ([Character:VIDEO]: label): ${customVideoLabels.join(', ')}\n`;
-    }
-    if (customAudioLabels.length > 0) {
-      md += `   • Audio Tracks ([Character:AUDIO]: label): ${customAudioLabels.join(', ')}\n`;
-    }
-    md += `\n`;
+    md += `=== 2. MEDIA, SOUNDS & STICKERS ===\n`;
+    md += `Built-in Stickers ([Name:STICKER]: label): ROFL, WAAH, RAGE, SHOCK, LOVE, SALUTE, DEAD, PARTY, CLOWN, CHAD, FIRE, STARE, PLEASE, COLD, BLOWN, SLAY, COOL, SECRET, SLEEPY, DROOL, CRINGE, MELT, HYPE, THINK, DEVIL, SPOOKY, BOLT, HEART, CAKE, BOMB, CROWN, PUNCH${customStickerLabels.length ? ', ' + customStickerLabels.join(', ') : ''}\n`;
+    md += `Photos ([Name:IMAGE]: label): ${customPhotoLabels.length ? customPhotoLabels.join(', ') : 'NONE uploaded (never invent fake filenames!).'}\n`;
+    if (customVideoLabels.length) md += `Videos ([Name:VIDEO]: label): ${customVideoLabels.join(', ')}\n`;
+    if (customAudioLabels.length) md += `Audio ([Name:AUDIO]: label): ${customAudioLabels.join(', ')}\n`;
+    md += `SFX IDs (2nd/3rd bracket tag, e.g. [Name:angry:vineboom]): :vineboom:, :punch:, :boom: (=vineboom), :sword:, :sting:, :scifi:, :boing:, :sad:, :sparkle:, :pop: (note: shock audio auto-plays via :shock expression).\n`;
+    md += `Manga Bursts ([Name:sfx]: TEXT — shakes screen + Sakuga stamp): Combat (👊 POW!!, 💥 BAM!!, 💥 K.O.!!, ⚔️ CLASH!!, 🩸 SLASH!!, 🔨 BONK!!); Drama (⚡ NANI?!, 🤫 PLOT TWIST!!, 👀 GULP..., 💀 OMAE WA MOU...); Comedy (🤣 BWAHAHA!, 🤡 BRUH..., 😭 EMOTIONAL DAMAGE!!, 💀 RIP!!, 💨 NIGERUNDAYO!!); Aura (👑 ARISE!!, ⬆️ LEVEL UP!!, 🔥 AWAKEN!!, 🌌 DOMAIN EXPANSION!!).\n\n`;
 
-    // 2. Strict Screenplay Syntax
-    md += `=== 📝 STRICT SCREENPLAY SYNTAX (EXACT FORMAT) ===\n`;
-    md += `Every line in your script MUST match one of these exact syntaxes:\n`;
-    md += `• Character Dialogue: [Character:emotion]: dialogue text\n`;
-    md += `• Dialogue Bubble + Sound FX: [Character:emotion:sfx_id]: dialogue text (normal speech bubble with avatar + plays sound!)\n`;
-    md += `• Manga Visual SFX Card: [Character:sfx]: 💥 BAM!! (animated comic burst card!)\n`;
-    if (customPhotoLabels.length > 0) {
-      md += `• Photo Bubble (USE ONLY exact labels listed in Section 5 above!): [Character:IMAGE]: exact_photo_label\n`;
-    } else {
-      md += `• Photo Bubble: Only use [Character:IMAGE]: label if a photo is listed in Section 5 above (never invent fake filenames!).\n`;
-    }
-    md += `• Reaction Sticker: [Character:STICKER]: sticker_label\n`;
-    if (customVideoLabels.length > 0) md += `• Video Clip Bubble: [Character:VIDEO]: exact_video_label\n`;
-    if (customAudioLabels.length > 0) md += `• Background Audio / Song: [Character:AUDIO]: exact_song_label\n`;
-    md += `• Realistic Reading Delay: /delay 1.5sec\n`;
-    md += `• Suspense Pause: [PAUSE: 2s]\n`;
-    md += `• System Banner: [SYSTEM: Episode Title or Narration]\n`;
-    md += `• Simple Quest Alert: [QUEST: Urgent Mission Alert]\n`;
-    md += `• Interactive RPG Quest (Accept/Decline + Rewards/Penalties + Auto Result): [SYS_QUEST: Title | Objective? | reward=500 G | penalty=-30 HP | pass=+500G,+50EXP | fail=-30HP | timer=10s]\n`;
-    md += `• Manhwa RPG Status Window: [SYS_STATUS: Name | Rank/Job | HP:100 | MP:85 | STR:142, AGI:168]\n`;
-    md += `• Level-Up & Stat Surge Window: [SYS_LEVELUP: LV. 12 -> LV. 13 | NEW SKILL: Shadow Extraction | STR +15, AGI +12, ATK +20% | stamp=LEVEL UP!]\n`;
-    md += `• Inventory Grid Vault: [SYS_INVENTORY: 125,400 G | Kasaka Fang (MYTHIC, EQUIPPED), Elixir of Life (EPIC, x3), Return Stone (RARE, x2)]\n`;
-    md += `• System Coin Shop: [SYS_SHOP: SYSTEM COIN SHOP | 120,000 G | Demon King's Daggers (80,000 G, LEGENDARY), Full Recovery Potion (5,000 G, EPIC), Crown of Abyss (LOCKED LV.50, MYTHIC)]\n`;
-    md += `• Daily / Guild Quest Board: [SYS_QUESTBOARD: DAILY QUEST: TRAIN TO SURVIVE | 🔥 7-DAY STREAK | Push-ups 100/100, 10km Run 8/10]\n`;
-    md += `• Shadow Army / Ranker Roster: [SYS_SHADOWARMY: SHADOW ROSTER | 🌑 3/20 SLOTS | Igris (LEGENDARY, EQUIPPED), Beru (MYTHIC, EQUIPPED), Tank (EPIC)]\n`;
-    md += `• Item / Artifact Drop Card: [SYS_ITEM: Name | S-RANK | ATK:+180, Crit:+30% | Item lore text]\n`;
-    md += `• Animated Loading Window: [SYS_LOADING: Title | 100% | Awakening progress text]\n`;
-    md += `• Otome Affection Meter: [SYS_AFFECTION: TargetName | 40->78 | Flustered reaction note]\n`;
-    md += `• Constellation Sponsor Alert: [SYS_CONSTELLATION: ConstellationName | +1000 Coins | Message]\n`;
-    md += `• Ornate Relic / Unique Ability Card: [SYS_RELIC: DEVOUR | UNIQUE ABILITY | Absorbs all surrounding aura. | icon=demonic_eye | frame=demonic_thorn]\n`;
-    md += `• System Codex / World Rule Box: [SYS_CODEX: [INTERVERSE EXCHANGE] | - All worlds use GOLD. ; - Complete quests to unlock gear. | icon=gold_exchange]\n`;
-    md += `• Dynamic Penalty Countdown: [SYS_TIMER: 10s | PENALTY COUNTDOWN | Ticks to 00:00 and slams PENALTY!]\n`;
-    md += `• WhatsApp Mode Switch: [CHAT: group] or [CHAT: private: CharacterName] or [CHAT: global]\n`;
-    md += `• App Screen Switch: [SCENE: whatsapp] or [SCENE: chatgpt] or [SCENE: gemini]\n`;
-    md += `• Interactive Choice Dilemma: [CHOICE: Dilemma Question | Option A label -> Character: Reply A | Option B label -> Character: Reply B]\n\n`;
+    // 3. Complete Screenplay Syntax
+    md += `=== 3. SCREENPLAY SYNTAX (1 COMMAND PER LINE) ===\n`;
+    md += `[Name:expr]: text | Dialogue+sprite (:FAST or :SLOW optional before "]")\n`;
+    md += `[Name:expr:sfx_id]: text | Bubble+sprite+WebAudio SFX (NOT a burst card)\n`;
+    md += `[Name:sfx]: 💥 BAM!! | Animated Manga SFX Burst card ([Name:expr:sfx]: works too)\n`;
+    md += `[Name:STICKER]: ROFL | Reaction sticker ([Name:expr:STICKER]: label optional)\n`;
+    if (customPhotoLabels.length) md += `[Name:IMAGE]: exact_label | Uploaded photo from Section 2\n`;
+    if (customVideoLabels.length) md += `[Name:VIDEO]: exact_label | Uploaded video from Section 2\n`;
+    if (customAudioLabels.length) md += `[Name:AUDIO]: exact_label | Uploaded audio from Section 2\n`;
+    md += `/delay 1.8sec or [PAUSE: 2s] | Wait before NEXT line (MANDATORY 1.5s-2.5s before any [SCENE:] or [CHAT:] switch!)\n`;
+    md += `[SPEED: 1.2x] | Playback speed (0.4x-8.0x)\n`;
+    md += `[SCENE: whatsapp|chatgpt|gemini] | Switch phone app\n`;
+    md += `[CHAT: group|private: Partner|global] | Switch WhatsApp chat mode\n`;
+    md += `[SYSTEM: text] / [QUEST: text] | Episode banner / Non-interactive mission alert\n`;
+    md += `[CHOICE: Question? | Opt A -> [Name:expr]: Reply A | Opt B -> [Name:expr]: Reply B] | Auto-play pauses on choice; tag [Name:expr]: in every branch!\n\n`;
 
-    md += `=== ✨ WHAT HAPPENS AUTOMATICALLY (NO EXTRA CODE NEEDED) ===\n`;
-    md += `• Balanced Reading Pacing & Step Mode: Lines auto-pace for comfortable reading (~1.6s-3.2s per bubble, ~3.5s-5.2s per System card at 1.0x) with a 0.25x-3.0x slider and manual Step Mode. Auto-play pauses cleanly on [CHOICE] and [SYS_QUEST].\n`;
-    md += `• Auto-Hide Quests -> Before➔After Result Cards: Tapping Accept/Decline or letting a [SYS_QUEST] timer hit 00:00 stamps CLEARED / PENALTY! (or YOU DIED! at 0 HP), fades out after ~1.8s, and replaces with an animated Before➔After stat & coin Result card!\n`;
-    md += `• Full Shop ➔ Bag ➔ Boosted Profile Loop: Buying items in [SYS_SHOP] deducts Coins and adds to Player Bag. Equipping gear adds green +X stat bonuses to PLAYER STATUS WINDOW, and drinking potions restores HP/MP (even reviving from 0 HP!).\n`;
-    md += `• Portrait Auto-Detection: [SYS_STATUS] and [SYS_AFFECTION] auto-attach matching character portraits from your Cast.\n`;
-    md += `• IMPORTANT: NEVER output JSON (like [SYSWINDOW: {...}]). Always use the simple 1-line [SYS_*] tags above.\n\n`;
+    // 4. Manhwa System Windows
+    md += `=== 4. MANHWA SYSTEM WINDOWS (SHORTHAND ONLY — NEVER output JSON) ===\n`;
+    md += `[SYS_STATUS: Name | Rank/Job | HP:95 | MP:80 | STR:142, AGI:168, ATK:340] (HP/MP/EXP 0..100 must be own | slot)\n`;
+    md += `[SYS_QUEST: Title | Objective? | reward=500 G | penalty=-30 HP | pass=+500G,+100EXP,ITEM:Key,FLAG:done | fail=-30HP,FLAG:cursed | timer=10s | buttons=Accept / Decline]\n`;
+    md += `[SYS_LEVELUP: LV.12 -> LV.13 | NEW SKILL: Name | STR +15, ATK +20%]\n`;
+    md += `[SYS_SHOP: SHOP TITLE | 120,000 G | Daggers (80,000 G, LEGENDARY, ATK +240), Full Recovery Potion (5,000 G, EPIC, Instant 100% HP & Mana), Crown (LOCKED LV.50, MYTHIC, ATK +500)]\n`;
+    md += `[SYS_INVENTORY: 125,400 G | Kasaka Fang (MYTHIC, EQUIPPED), Elixir (EPIC, x3), Key (MYTHIC, LOCKED REQ:LV.2)]\n`;
+    md += `[SYS_QUESTBOARD: DAILY QUEST | 🔥 7-DAY STREAK | Push-ups 100/100, Run 8/10]\n`;
+    md += `[SYS_SHADOWARMY: SHADOW ROSTER | 🌑 3/20 | Igris (LEGENDARY, EQUIPPED), Beru (MYTHIC)]\n`;
+    md += `[SYS_ITEM: Name | S-RANK | ATK:+185, Crit:+35% | Lore]  |  [SYS_LOADING: Title | 100% | Note]\n`;
+    md += `[SYS_AFFECTION: Partner | 40->78 | Note]  |  [SYS_CONSTELLATION: Name | +1000 Coins | Note]\n`;
+    md += `[SYS_RELIC: TITLE | SUBTITLE | Ability text | icon=demonic_eye | frame=demonic_thorn]\n`;
+    md += `[SYS_CODEX: [RULE TITLE] | - Rule 1.; - Rule 2. | icon=gold_exchange]  |  [SYS_TIMER: 10s | TITLE | Warning]\n`;
+    md += `Modifiers ("| key=val"): theme= hunter_blue|shadow_violet|crimson_danger|murim_gold|cyber_green|otome_rose|comic_pop; frame= none|tech_brackets|cyber_bevel|imperial_ornate|demonic_thorn|void_seraph|abyssal_crown|frost_monarch|necromancer_rib|divine_lotus|celestial_arcane|cursed_chains|cyber_circuit|dragon_scroll|glitch_corrupted|glass_hud|comic_ink|blueprint_double; icon= demonic_eye|gold_exchange|neon_miners|death_skull|cursed_spear|shadow_crown|crimson_fangs|void_gate|broken_chains|aegis_shield|soul_flame|constellation_orb|hourglass_doom|guild_crest|heart_lock|level_wings|quest_scroll|debt_ledger|portal_rank|level_tower|guild_contract|warning_siren|brain_sync|key_artifact|trade_scale|prison_bars|abyss_reaper|dragon_fang|phoenix_crest|lightning_bolt|venom_serpent|necromancer_hand|magic_circle|blood_moon|crystal_core|cursed_grimoire; stamp=TEXT | accent=#hex | badge=TEXT | shopLayout=rows|grid | statusLayout=sheet|compact.\n\n`;
 
-    md += `=== 🎨 VALID SYSTEM THEMES, FRAMES & SVG ICONS (OPTIONAL MODIFIERS) ===\n`;
-    md += `Append "| key=value" at the end of ANY [SYS_*] tag:\n`;
-    md += `• Themes (| theme=...): hunter_blue, shadow_violet, crimson_danger, murim_gold, cyber_green, otome_rose, comic_pop\n`;
-    md += `• Frames (| frame=...): tech_brackets, cyber_bevel, imperial_ornate, demonic_thorn, void_seraph, abyssal_crown, frost_monarch, necromancer_rib, divine_lotus, celestial_arcane, cursed_chains, cyber_circuit, dragon_scroll, glitch_corrupted, glass_hud, comic_ink, blueprint_double\n`;
-    md += `• SVG Vector Icons (| icon=...): demonic_eye, gold_exchange, neon_miners, death_skull, cursed_spear, shadow_crown, crimson_fangs, void_gate, broken_chains, aegis_shield, soul_flame, constellation_orb, hourglass_doom, guild_crest, heart_lock, level_wings, quest_scroll, portal_rank, lightning_bolt, crystal_core\n`;
-    md += `• Stamp & Layout Modifiers: | stamp=LEVEL UP! or | stamp=COMPLETED! | shopLayout=grid | statusLayout=compact\n\n`;
+    // 5. Runtime Automations & Structure
+    md += `=== 5. WHAT HAPPENS AUTOMATICALLY & 4-ACT PACING ===\n`;
+    md += `- Timing: Bubbles pace ~1.6s-3.2s; System cards hold ~3.5s-5.2s; Cinema auto-pauses on [CHOICE] (8s timeout, or wait in Step Mode). [SYS_QUEST] taps/00:00 timers auto-morph into Before->After Result cards (YOU DIED! at 0 HP).\n`;
+    md += `- Shop->Bag->Status & Portraits: Include stat text ("ATK +240") inside [SYS_SHOP] parens so equipped gear boosts Profile. [SYS_STATUS]/[SYS_AFFECTION] auto-attach Cast portraits. Always tag emotions explicitly ("!" triggers angry if untagged).\n`;
+    md += `- 4-Act Formula (16-24 lines): Act 1 Hook (1-3, zero "Hey/Hi") -> Act 2 Escalation+SFX/Sticker (4-10) -> Act 3 AI/DM+[CHOICE] (11-16) -> Act 4 Punchline+[SYSTEM: TO BE CONTINUED].\n\n`;
 
-    // 3. Pacing & Delay Rule
-    md += `=== ⏳ MANDATORY READING DELAYS BEFORE APP & SCENE SWITCHES ===\n`;
-    md += `CRITICAL PACING RULE: Before switching apps ([SCENE: chatgpt], [SCENE: gemini], [SCENE: whatsapp]) or switching WhatsApp chat modes ([CHAT: private: CharacterName], [CHAT: group], [CHAT: global]):\n`;
-    md += `You MUST ALWAYS insert a reading delay (/delay 2sec or /delay 2.5sec) right after the preceding dialogue line so viewers have time to read the message before the phone switches!\n`;
-    md += `Correct Pacing Example:\n`;
-    md += `  [${povChar}:angry]: Doraemon you have to help me before Gian destroys my house!!\n`;
-    md += `  /delay 2.2sec\n`;
-    md += `  [SCENE: chatgpt]\n`;
-    md += `  [${povChar}]: ChatGPT, calculate a tactical escape strategy against a baseball tyrant!\n\n`;
+    // 6. All 6 Genre Blueprints + 3 Verified Examples
+    md += `=== 6. GENRE BLUEPRINTS & VERIFIED MINI-EXAMPLES ===\n`;
+    Object.values(genreBlueprintPresets).forEach((g, idx) => {
+      md += `${idx + 1}. ${g.name}: ${g.openingHook} -> ${g.twist}\n`;
+    });
 
-    // 4. Phone POV & Chat Alignment
-    md += `=== 📱 PHONE POV & LEFT/RIGHT CHAT ALIGNMENT ===\n`;
-    md += `Chat Hub is filmed strictly from the POV perspective of ONE phone owner:\n`;
-    md += `1. POV Main Character (RIGHT SIDE): ${povChar}\n`;
-    md += `   • All of ${povChar}'s sent messages appear on the RIGHT side.\n`;
-    md += `   • ${povChar} sends messages naturally without seeing an incoming typing indicator.\n`;
-    md += `2. WhatsApp Squad Members (LEFT SIDE): [ ${squadPartners.join(', ')} ]\n`;
-    md += `   • Their incoming messages appear on the LEFT side with distinct avatar colors.\n`;
-    md += `   • When they message, an incoming typing indicator animates before their message arrives.\n`;
-    md += `3. WhatsApp Modes:\n`;
-    md += `   • [CHAT: private: PartnerName]: 1-on-1 private chat with that person (header displays partner name).\n`;
-    md += `   • [CHAT: group]: Squad group chat.\n`;
-    md += `   • [CHAT: global]: Public community channel.\n\n`;
+    const p1 = squadPartners[0] || povChar;
+    const p2 = squadPartners[1] || p1;
 
-    // 5. Character Archetypes & Personality Bible
-    md += `=== 🗣️ CHARACTER PERSONALITY & VOICE BIBLE ===\n`;
-    md += `Make dialogue sound lively, natural, and true to character:\n`;
-    md += `• ${povChar} (POV User / Right Side): Dramatic, clumsy, anxious, lazy, terrified of Gian, madly in love with Shizuka. Frequently uses crying faces [${povChar}:cry], panic shocks [${povChar}:shock:vineboom], and comedic overreactions.\n`;
-    if (squadPartners.includes('Doraemon')) {
-      md += `• Doraemon: Cynical 22nd-century robotic cat, addicted to Dorayaki. Lectures ${povChar} when he does something dumb. Gets flustered when gadgets fail or backfire [Doraemon:angry] [Doraemon:laugh:boing].\n`;
-    }
-    if (squadPartners.includes('Shizuka')) {
-      md += `• Shizuka: Kind, polite, and sweet, but playfully teases ${povChar}. Sends cute heart emojis (❤️) and keeps secrets.\n`;
-    }
-    if (squadPartners.includes('Gian')) {
-      md += `• Gian: Aggressive neighborhood bully. TYPES IN ALL CAPS when furious! Threatens physical destruction [Gian:angry:punch] but is secretly emotional or superstitious.\n`;
-    }
-    md += `• ChatGPT & Gemini: Calm, ultra-analytical, witty AI assistants. They provide hilarious tactical advice or calculations.\n\n`;
-
-    // 6. The Viral 4-Act Retention Formula
-    md += `=== 📈 THE VIRAL 4-ACT RETENTION FORMULA (HIGH ENGAGEMENT) ===\n`;
-    md += `Structure every episode according to these 4 acts (Target length: 18 to 28 lines, ~40-60 seconds runtime):\n`;
-    md += `• ACT 1 — THE 3-SECOND HOOK (Lines 1-4):\n`;
-    md += `  Open with immediate stakes, a panic confession, a ruined object, a 1:47 AM timestamp, or a System Quest alert.\n`;
-    md += `  ❌ NEVER start with boring greetings ("Hey", "How are you", "Are you asleep?").\n`;
-    md += `  ✅ Start directly inside the emergency!\n`;
-    md += `• ACT 2 — BANTER, ESCALATION & MEMES (Lines 5-12):\n`;
-    md += `  Rapid-fire dialogue. Use expressive facial tags on almost every line. Insert comedic SFX (:vineboom:, :punch:, :boing:).\n`;
-    md += `  Include at least one reaction sticker ([${povChar}:STICKER]: DEAD or ROFL).\n`;
-    md += `• ACT 3 — CROSS-APP CLIMAX OR SECRET DM (Lines 13-18):\n`;
-    md += `  Switch to a 1-on-1 private chat ([CHAT: private: Shizuka]) for a secret conversation, OR switch to ChatGPT ([SCENE: chatgpt]) for a ridiculous escape plan.\n`;
-    md += `  Insert an interactive dilemma choice ([CHOICE: Option A | Option B]).\n`;
-    md += `• ACT 4 — THE CLIFFHANGER PUNCHLINE (Lines 19-24):\n`;
-    md += `  End on an unexpected blunder, funny sticker reaction, and [SYSTEM: TO BE CONTINUED].\n\n`;
-
-    // 7. Strict Negative Output Mandates (Anti-Mess Rules)
-    md += `=== ⛔ STRICT ANTI-MESS FORMATTING CONSTRAINTS ===\n`;
-    md += `1. OUTPUT ONLY THE RAW SCRIPT: Do NOT include ANY conversational intro (NO "Here is your script:", NO "Sure!").\n`;
-    md += `2. NO OUTRO OR EXPLANATIONS: Do NOT include any closing notes (NO "Hope you like it!").\n`;
-    md += `3. NO CODE FENCES: Do NOT wrap the script inside markdown code blocks (DO NOT use \`\`\` or \`\`\`markdown). Output clean plain text directly.\n`;
-    md += `4. NO BULLET POINTS OR NUMBERS: Never use 1., 2., -, or * in front of script lines.\n`;
-    md += `5. STRICT ONE COMMAND PER LINE: Every dialogue line, delay (/delay), pause ([PAUSE]), or banner ([SYSTEM]) MUST be on its own line (press Enter after every line). NEVER combine a delay with dialogue on the same line!\n`;
-    md += `6. EXACT SYNTAX ONLY: Always place a colon after the closing bracket, e.g. [Character:emotion]: dialogue text.\n\n`;
-
-    // 8. 3 Crisp Master Genre Blueprints & Complete Examples
-    md += `=== 🎭 3 MASTER GENRE EXAMPLES (COMPACT REFERENCE) ===\n`;
-    md += `Study these 3 complete styles (Anime Comedy + AI, Solo Leveling RPG Quest/Shop, and Late-Night Rom-Com DM):\n\n`;
-
-    const pDora = squadPartners.includes('Doraemon') ? 'Doraemon' : (squadPartners[0] || 'Doraemon');
-    const pShiz = squadPartners.includes('Shizuka') ? 'Shizuka' : (squadPartners[1] || 'Shizuka');
-    const pGian = squadPartners.includes('Gian') ? 'Gian' : (squadPartners[2] || 'Gian');
-
-    md += `--- 🌟 STYLE 1: ANIME SLAPSTICK COMEDY + CROSS-APP AI SWITCH ---\n`;
-    md += `[SYSTEM: 🎬 EPISODE 1: GIAN'S BASEBALL CARD CRISIS]\n`;
+    md += `\n--- EXAMPLE A: COMEDY + AI ---\n`;
+    md += `[SYSTEM: EPISODE 1: THE MISSING ${p1 === 'Doraemon' ? 'DORAYAKI' : 'ARTIFACT'}]\n`;
     md += `[CHAT: group]\n`;
     md += `/delay 1.2sec\n`;
-    md += `[${povChar}:cry]: ${pDora}!! Emergency! Gian is outside my gate holding TWO baseball bats!!\n`;
-    md += `[${povChar}:sfx]: 😭 WAAAHH!!\n`;
-    md += `/delay 1.6sec\n`;
-    md += `[${povChar}:shock:vineboom]: I accidentally stepped on his signed 1998 rookie card!\n`;
-    md += `/delay 1.5sec\n`;
-    md += `[${pGian}:angry:punch]: NOBITAAA! COME OUT RIGHT NOW OR I WILL FOLD YOU LIKE ORIGAMI!\n`;
-    md += `[${pGian}:sfx]: 💥 BAM!!\n`;
+    md += `[${povChar}:cry]: ${p1}!! Somebody leaked our squad chat to ${p2}!!\n`;
+    md += `[${p1}:angry:punch]: DID YOU CLICK ANOTHER LINK?!\n`;
+    md += `[${p1}:sfx]: 💥 BAM!!\n`;
     md += `/delay 2sec\n`;
     md += `[SCENE: chatgpt]\n`;
-    md += `[${povChar}]: ChatGPT, calculate a tactical escape strategy against an angry baseball kid!\n`;
-    md += `/delay 2.4sec\n`;
-    md += `[ChatGPT]: Tactical Advice: 1. Throw decoy snacks. 2. Engage maximum sprint velocity!\n`;
-    md += `/delay 2.2sec\n`;
+    md += `[${povChar}]: ChatGPT, who in a 3-person group chat is likely the snitch?\n`;
+    md += `/delay 2sec\n`;
+    md += `[ChatGPT]: 98.4% probability: Whoever stopped texting to eat snacks.\n`;
+    md += `/delay 2sec\n`;
     md += `[SCENE: whatsapp]\n`;
-    md += `[CHOICE: How should ${povChar} escape Gian? | 💨 Use Nigerundayo Sprint -> ${povChar}: 💨 NIGERUNDAYO SPRINT!! | 🍪 Toss ${pDora}'s Dorayaki -> ${pDora}: 🤬 NOBITA!! NOT MY DORAYAKI!!]\n`;
-    md += `/delay 1.8sec\n`;
+    md += `[CHOICE: Confront who? | 🔥 Blame ${p1} -> [${povChar}:angry:vineboom]: CONFESS ${p1.toUpperCase()}!! | 👀 Check ${p2} -> [${p2}:laugh:boing]: Wrong chat lol]\n`;
     md += `[${povChar}:STICKER]: DEAD\n`;
-    md += `[SYSTEM: 🎬 TO BE CONTINUED]\n\n`;
+    md += `[SYSTEM: TO BE CONTINUED]\n\n`;
 
-    md += `--- 🟦 STYLE 2: SOLO LEVELING MANHWA QUEST, COIN SHOP & LEVEL-UP ---\n`;
-    md += `[SYSTEM: 🚨 2:47 AM — HIDDEN MONARCH SYSTEM ACTIVATED]\n`;
+    md += `--- EXAMPLE B: SOLO LEVELING RPG ---\n`;
+    md += `[SYSTEM: 2:47 AM — MONARCH SYSTEM ONLINE]\n`;
     md += `[CHAT: group]\n`;
     md += `/delay 1.2sec\n`;
-    md += `[SYS_LOADING: SYSTEM AWAKENING PROTOCOL | 100% | Syncing Shadow Core... | theme=cyber_green]\n`;
-    md += `/delay 1.5sec\n`;
-    md += `[${povChar}:shock:vineboom]: Wait... a glowing blue hologram just appeared above my phone?!\n`;
-    md += `[SYS_QUEST: SECRET QUEST: COURAGE OF THE WEAK | Accept the Awakening Contract before time runs out? | reward=500 G + Abyssal Key | penalty=-50 HP | pass=+500G,+100EXP,ITEM:Abyssal Key | fail=-50HP | timer=10s | theme=crimson_danger | stamp=URGENT!]\n`;
-    md += `/delay 1.8sec\n`;
-    md += `[${pDora}:shock:scifi]: Accept it quick!! I'm unlocking the System Coin Shop!\n`;
-    md += `[SYS_SHOP: EMERGENCY HUNTER SHOP | 120,000 G | Demon King's Daggers (80,000 G, LEGENDARY), Full Recovery Potion (5,000 G, EPIC), Crown of Abyss (LOCKED LV.50, MYTHIC)]\n`;
-    md += `/delay 1.8sec\n`;
-    md += `[${povChar}:angry:sword]: Equipped Demon King's Daggers! SHADOW BLADE!\n`;
+    md += `[SYS_LOADING: SYSTEM AWAKENING | 100% | Syncing Core... | theme=cyber_green]\n`;
+    md += `[${povChar}:shock:vineboom]: Wait... why is a glowing blue window above my phone?!\n`;
+    md += `[SYS_QUEST: COURAGE TRIAL | Accept before 00:00? | reward=500 G + Abyssal Key | penalty=-50 HP | pass=+500G,+100EXP,ITEM:Abyssal Key | fail=-50HP | timer=10s | theme=crimson_danger | stamp=URGENT!]\n`;
+    md += `[${p1}:shock:scifi]: Open the Shop right now!!\n`;
+    md += `[SYS_SHOP: HUNTER SHOP | 120,000 G | Demon King's Daggers (80,000 G, LEGENDARY, ATK +240), Full Recovery Potion (5,000 G, EPIC, Instant 100% HP & Mana), Crown of Abyss (LOCKED LV.50, MYTHIC, ATK +500) | shopLayout=grid]\n`;
     md += `[${povChar}:sfx]: 👑 ARISE!!\n`;
-    md += `[SYS_LEVELUP: LV. 1 -> LV. 15 | NEW SKILL: Shadow Extraction | STR +25, AGI +18, ATK +40% | theme=shadow_violet | stamp=LEVEL UP!]\n`;
-    md += `[SYS_RELIC: SHADOW MONARCH | PASSIVE AUTHORITY | Commands fallen shadows cleanly. | icon=demonic_eye | frame=demonic_thorn | theme=shadow_violet]\n`;
-    md += `[SYS_STATUS: ${povChar} | S-RANK HUNTER | HP:100 | MP:100 | STR:142, AGI:168, ATK:340 | theme=hunter_blue]\n`;
-    md += `[SYSTEM: 🎬 QUEST COMPLETED — PLAYER RANK: S-TIER]\n\n`;
+    md += `[SYS_LEVELUP: LV.1 -> LV.15 | NEW SKILL: Shadow Extraction | STR +25, ATK +40% | theme=shadow_violet | stamp=LEVEL UP!]\n`;
+    md += `[SYS_RELIC: DEVOUR | UNIQUE ABILITY | Absorbs nearby mana. | icon=demonic_eye | frame=demonic_thorn]\n`;
+    md += `[SYS_STATUS: ${povChar} | S-RANK HUNTER | HP:100 | MP:100 | STR:142, AGI:168, ATK:340 | statusLayout=compact]\n`;
+    md += `[SYSTEM: QUEST CLEARED — RANK S]\n\n`;
 
-    md += `--- 💖 STYLE 3: LATE-NIGHT ROM-COM & SECRET DM ---\n`;
-    md += `[SYSTEM: 🎬 EPISODE 3: 12:47 AM SECRET CONFESSION]\n`;
-    md += `[CHAT: private: ${pShiz}]\n`;
+    md += `--- EXAMPLE C: LATE-NIGHT ROM-COM DM ---\n`;
+    md += `[SYSTEM: 12:47 AM SECRET CONFESSION]\n`;
+    md += `[CHAT: private: ${p2}]\n`;
     md += `/delay 1.2sec\n`;
-    md += `[${povChar}:normal]: ${pShiz}... are you still awake?\n`;
-    md += `/delay 1.8sec\n`;
-    md += `[${pShiz}:normal]: ${povChar}? It's 12:47 AM. Why are you texting this late?\n`;
-    md += `/delay 1.6sec\n`;
-    md += `[${povChar}:bored]: Couldn't sleep... maybe I was waiting for your reply.\n`;
+    md += `[${povChar}:cry]: ${p2}... are you still awake? Couldn't sleep.\n`;
     md += `[PAUSE: 2s]\n`;
-    md += `[${pShiz}:love:sparkle]: Funny... I was waiting too. ❤️\n`;
-    md += `[SYS_AFFECTION: ${pShiz} | 55->88 | Heartbeat accelerating rapidly! | theme=otome_rose]\n`;
-    md += `[CHOICE: How should ${povChar} reply? | 💖 Tell her the truth -> ${povChar}: 💖 Meet me at the rooftop tomorrow! | 🙈 Panic & blame ${pDora} -> ${povChar}: 😱 ${pDora.toUpperCase()} HACKED MY PHONE!!]\n`;
+    md += `[${p2}:love:sparkle]: Funny... I was waiting for your text too. ❤️\n`;
+    md += `[SYS_AFFECTION: ${p2} | 55->88 | Heartbeat racing! | theme=otome_rose]\n`;
+    md += `[CHOICE: How to reply? | 💖 Ask her out -> [${povChar}:love:sparkle]: Meet me on the rooftop tomorrow!! | 🙈 Panic -> [${povChar}:shock:boing]: ${p1.toUpperCase()} SENT THAT!!]\n`;
     md += `[${povChar}:STICKER]: LOVE\n`;
-    md += `[SYSTEM: 🎬 TO BE CONTINUED]\n\n`;
+    md += `[SYSTEM: TO BE CONTINUED]\n\n`;
 
-    // 9. Instructions for AI Screenwriter
-    md += `=== 🚀 YOUR INSTRUCTIONS (HOW TO WRITE SCRIPT) ===\n`;
-    md += `When asked to generate or continue a story:\n`;
-    md += `1. Choose whichever of the 3 Master Genres best fits the user's prompt or combine comedy, romance, and Manhwa System action.\n`;
-    md += `2. Follow the 4-act structure, valid cast names, existing Section 5 media labels only, and character voice bibles strictly.\n`;
-    md += `3. Output ONLY raw script lines starting immediately with Line 1: [SYSTEM: Episode Title].\n`;
-    md += `4. Zero markdown code fences, zero conversational intro/outro, zero bullet points!\n`;
+    // 7. Output Rules & Pre-Flight Checklist
+    md += `=== 7. OUTPUT RULES & FINAL VALIDATION CHECKLIST ===\n`;
+    md += `STRICT FORMAT: Output raw script ONLY starting with [SYSTEM: ...]. NO intro/outro, NO \`\`\` code fences, NO bullets/numbers, 1 command/line, ALWAYS ":" after "]".\n`;
+    md += `CHECK: [✓] Cast=[${whatsappCast.join(', ')}]+AI apps only in [SCENE:] | [✓] POV Right(${povChar}) vs Left & /delay 1.5s-2.5s before [SCENE:]/[CHAT:] | [✓] Explicit exprs, valid stickers/icons/frames/themes, NO fake filenames | [✓] Shorthand [SYS_*] only (no JSON), expr tags inside [CHOICE:] branches, strong hook & cliffhanger.\n`;
+
+    // Optional live UI Director Focus (only appended when user picks a specific genre or premise in AI Master Prompt tab)
+    if (typeof document !== 'undefined') {
+      const genreEl = document.getElementById('aiPromptGenreSelect');
+      const topicEl = document.getElementById('aiPromptTopicInput');
+      const selGenre = (genreEl && genreEl.value) ? genreEl.value : 'all';
+      const customTopic = (topicEl && topicEl.value) ? topicEl.value.trim() : '';
+      const gPreset = (selGenre !== 'all') ? genreBlueprintPresets[selGenre] : null;
+      if (gPreset || customTopic) {
+        md += `\n=== ACTIVE STORY BRIEF ===\n`;
+        if (gPreset) md += `Selected Genre: ${gPreset.name} (${gPreset.vibe})\n`;
+        if (customTopic) md += `Story Premise: ${customTopic}\n`;
+        else if (gPreset) md += `Default Premise: ${gPreset.defaultTopic}\n`;
+      }
+    }
 
     return md;
   }
 
+  function renderMasterAiPromptPreview() {
+    if (typeof document === 'undefined') return;
+    const previewBox = document.getElementById('aiMasterPromptPreviewBox');
+    const metaBadge = document.getElementById('aiMasterPromptMeta');
+    if (!previewBox && !metaBadge) return;
+    const md = generateStudioAssetMarkdown();
+    if (previewBox) previewBox.value = md;
+    if (metaBadge) {
+      const approxTokens = Math.round(md.length / 4);
+      metaBadge.textContent = `${md.length.toLocaleString()} chars • ~${approxTokens.toLocaleString()} tokens • Clipboard-Safe ✔`;
+    }
+  }
+
   function copyMasterAiPrompt() {
     const md = generateStudioAssetMarkdown();
-    copyTextToClipboard(md, '🎬 Master AI Prompt Copied! Ready to paste into ChatGPT, Claude or Gemini!');
+    renderMasterAiPromptPreview();
+    copyTextToClipboard(md, `🤖 Compact Master AI Prompt Copied (${md.length.toLocaleString()} chars)!`);
   }
 
   function copyRawStudioAssetList() {
@@ -9187,7 +9753,7 @@ if (msg.type === 'quest') {
     });
     list += `\n=== 🤖 AI PHONE APPS ===\n• ChatGPT (access via [SCENE: chatgpt])\n• Gemini (access via [SCENE: gemini])\n`;
     list += `\n=== 📷 UPLOADED PHOTOS ===\n${customPhotoLabels.length > 0 ? customPhotoLabels.join(', ') : 'None uploaded'}\n`;
-    list += `\n=== 🖼️ REACTION STICKERS ===\n${customStickerLabels.length > 0 ? customStickerLabels.join(', ') + ', ' : ''}ROFL, WAAH, RAGE, SHOCK, LOVE, SALUTE, DEAD, PARTY, CLOWN, CHAD, FIRE, COOL, CRINGE, HYPE, DEVIL, BOMB\n`;
+    list += `\n=== 🖼️ REACTION STICKERS ===\n${customStickerLabels.length > 0 ? customStickerLabels.join(', ') + ', ' : ''}ROFL, WAAH, RAGE, SHOCK, LOVE, SALUTE, DEAD, PARTY, CLOWN, CHAD, FIRE, STARE, PLEASE, COLD, BLOWN, SLAY, COOL, SECRET, SLEEPY, DROOL, CRINGE, MELT, HYPE, THINK, DEVIL, SPOOKY, BOLT, HEART, CAKE, BOMB, CROWN, PUNCH\n`;
     if (customVideoLabels.length > 0) {
       list += `\n=== 🎬 VIDEO CLIPS ===\n${customVideoLabels.join(', ')}\n`;
     }
@@ -9353,51 +9919,13 @@ if (msg.type === 'quest') {
 [SYSTEM: 🎬 TO BE CONTINUED — LIKE FOR PART 2]`;
       showToast('🔥 Loaded Sample 5: Viral Hook (High-Retention Opener)!');
     } else if (sampleIdx === 6) {
-      // 🌟 Sample 6: Ultimate All-In-One Master Showcase
-      box.value = `[SYSTEM: 🎬 ULTIMATE MASTER SHOWCASE: THE SECRET SYSTEM CRISIS]
-[CHAT: group]
-/delay 1.2sec
-[Nobita:cry]: Doraemon!! Help me! Gian is waiting outside my house with baseball bats!
-/delay 1.8sec
-[Doraemon:angry]: Again?! What did you do to anger him this time?!
-/delay 1.5sec
-[Nobita:shock:vineboom]: I accidentally stepped on his ultra-rare signed baseball card!
-[Gian:sfx]: 💥 BAM!!
-/delay 1.5sec
-[PAUSE: 2s]
-[QUEST: ⚠️ SURVIVAL QUEST: Evade Gian for 5 minutes without Doraemon's 4D gadgets!]
-/delay 2sec
-[Doraemon:laugh:boing]: Bwahaha! Looks like you have to awaken your inner hunter!
-[Nobita:sfx]: 👑 ARISE!!
-/delay 2.5sec
-[SCENE: chatgpt]
-[Nobita]: ChatGPT, give me a tactical escape strategy against an angry baseball kid!
-/delay 2.5sec
-[ChatGPT]: Tactical Advice: 1. Distract with a shiny baseball. 2. Offer emergency snacks. 3. Engage maximum sprint velocity!
-/delay 2.5sec
-[SCENE: gemini]
-[Nobita]: Gemini, double check ChatGPT's tactical calculations!
-/delay 2.5sec
-[Gemini]: Deep Lore Scan: Calculations verified with 99.4% probability of success!
-/delay 2.5sec
-[SCENE: whatsapp]
-[CHAT: private: Shizuka]
-/delay 1.2sec
-[Nobita:love:sparkle]: Shizuka... If I don't survive this baseball crisis, remember me!
-/delay 2sec
-[Shizuka:love]: Nobita, silly! You won't lose if you stay calm!
-/delay 2.2sec
-[CHAT: group]
-/delay 1.2sec
-[SPEED: 1.2x]
-[CHOICE: How should Nobita resolve this crisis? | 💨 Use Nigerundayo Sprint Speed -> Nobita: 💨 NIGERUNDAYO SPRINT!! | 🍪 Sacrifice Doraemon's Dorayaki -> Doraemon: 🤬 NOBITA!! DON'T YOU DARE TOUCH MY DORAYAKI!!]
-/delay 2.2sec
-[Nobita:STICKER]: DEAD
-/delay 2sec
-[CHAT: global]
-/delay 1.2sec
-[SYSTEM: 🎬 MISSION COMPLETE — TO BE CONTINUED IN EPISODE 2]`;
-      showToast('🌟 Loaded Sample 6: Ultimate All-In-One Master Showcase!');
+      // 🌟 Sample 6: Feature Showcase (Monarch Cipher — All Major Studio Features)
+      const showcasePreset = BUILTIN_STORY_PRESETS.find(p => p.id === 'preset_master_showcase');
+      box.value = showcasePreset ? showcasePreset.script : '';
+      showToast('🌟 Loaded Feature Showcase: The 1:47 AM Monarch Cipher!');
+    }
+    if (typeof switchScriptStudioTab === 'function') {
+      switchScriptStudioTab('text');
     }
   }
 
@@ -9439,6 +9967,10 @@ if (msg.type === 'quest') {
   window.triggerAddExprForChar = triggerAddExprForChar;
   window.handleAssetExprFileUpload = handleAssetExprFileUpload;
   window.loadDemoScriptIntoModal = loadDemoScriptIntoModal;
+  window.switchScriptStudioTab = switchScriptStudioTab;
+  window.switchScriptTagCategory = switchScriptTagCategory;
+  window.toggleQuickTagsStrip = toggleQuickTagsStrip;
+  window.renderMasterAiPromptPreview = renderMasterAiPromptPreview;
   window.copyChatGptTemplate = copyChatGptTemplate;
   window.copyMasterAiPrompt = copyMasterAiPrompt;
   window.copyRawStudioAssetList = copyRawStudioAssetList;
@@ -9655,6 +10187,9 @@ if (msg.type === 'quest') {
   window.closeExprEditModal = closeExprEditModal;
   window.closeCropperModal = closeCropperModal;
   window.closeMessageEditModal = closeMessageEditModal;
+  window.resetEditingMsgStagePos = resetEditingMsgStagePos;
+  window.resetEditingMsgTiming = resetEditingMsgTiming;
+  window.setMsgEditQuickHold = setMsgEditQuickHold;
   window.closeDropdownMenu = closeDropdownMenu;
 
   // Converts in-memory messages array to script dialogue text format
@@ -9757,13 +10292,13 @@ if (msg.type === 'quest') {
 
     // 4. Auto-split packed scripts: insert newlines before directives if multiple tags are on one line
     cleaned = cleaned.replace(/\s+(\/(?:\s*delay|pause))/gi, '\n$1');
-    cleaned = cleaned.replace(/\s+(\[(?:SYSTEM|QUEST|SYS_STATUS|SYS_LEVELUP|SYS_INVENTORY|SYS_SHOP|SYS_QUESTBOARD|SYS_SHADOWARMY|SYS_RELIC|SYS_CODEX|SYS_ITEM|SYS_LOADING|SYS_AFFECTION|SYS_CONSTELLATION|SYS_TIMER|CHOICE|PAUSE|SCENE|APP|CHAT|IMAGE|VIDEO|AUDIO|SPEED)(?:\s*:[^\]]+)?\])/gi, '\n$1');
+    cleaned = cleaned.replace(/\s+(\[(?:SYSTEM|QUEST|SYS_STATUS|SYS_LEVELUP|SYS_INVENTORY|SYS_SHOP|SYS_QUESTBOARD|SYS_SHADOWARMY|SYS_RELIC|SYS_CODEX|SYS_ITEM|SYS_LOADING|SYS_AFFECTION|SYS_CONSTELLATION|SYS_TIMER|CHOICE|PAUSE|SCENE|APP|CHAT|STAGE_BG|STAGE_ENTER|STAGE_EXIT|STAGE_POV|STAGE_BUBBLE|IMAGE|VIDEO|AUDIO|SPEED)(?:\s*:[^\]]+)?\])/gi, '\n$1');
     cleaned = cleaned.replace(/([.!?\"\'\)])\s+(\[[^\]]+\]\s*:)/gi, '$1\n$2');
 
     const lines = cleaned.split('\n').map(l => l.trim()).filter(Boolean);
     const parsedMsgs = [];
     const validExprs = [
-      'normal', 'cry', 'laugh', 'angry', 'shock', 'love', 'whisper',
+      'normal', 'cry', 'laugh', 'angry', 'shock', 'love', 'whisper', 'think', 'thought',
       'smirk', 'shadow', 'combat', 'rage', 'panic', 'blush', 'wink',
       'scheming', 'creepy', 'proud', 'tea', 'disdain', 'pout', 'confused',
       'flustered', 'evil', 'scared', 'serious', 'sigh', 'bored', 'happy', 'sad', 'surprise'
@@ -9852,7 +10387,9 @@ if (msg.type === 'quest') {
       if (typeof window !== 'undefined' && window.ChatHubSystemWindows && typeof window.ChatHubSystemWindows.parseSysWindowLine === 'function') {
         const sysWinMsg = window.ChatHubSystemWindows.parseSysWindowLine(line, idx);
         if (sysWinMsg) {
-          sysWinMsg.preDelayMs = eventPreDelay;
+          const combinedPre = (eventPreDelay || 0) + (Number(sysWinMsg.preDelayMs) || 0);
+          if (combinedPre > 0) sysWinMsg.preDelayMs = combinedPre;
+          else delete sysWinMsg.preDelayMs;
           parsedMsgs.push(sysWinMsg);
           return;
         }
@@ -9907,8 +10444,103 @@ if (msg.type === 'quest') {
         return;
       }
 
-      // 3. [APP: appName] or [SCENE: appName] or [SCENE: appName : 3s]
-      const appMatch = line.match(/^\[(?:APP|SCENE):\s*(whatsapp|chatgpt|gemini)(?:\s*[:,\-]?\s*([\d\.]+\s*(?:seconds|second|secs|sec|ms|s)?))?(?:\s*[:,\-]?\s*\[?([a-zA-Z0-9_\-]+)\]?)?\]$/i);
+      // 3. Stage Directives ([STAGE_BG], [STAGE_ENTER], [STAGE_EXIT], [STAGE_POV]) & [SCENE:]
+      const stageBgMatch = line.match(/^\[STAGE_BG:\s*(.+)\]$/i);
+      if (stageBgMatch) {
+        const parts = stageBgMatch[1].split('|').map(s => s.trim()).filter(Boolean);
+        let bgTarget = 'dark_room';
+        let mood = '';
+        let blur;
+        let brightness;
+        parts.forEach((p, pIdx) => {
+          const kv = p.match(/^(mood|blur|brightness)\s*[:=]\s*(.+)$/i);
+          if (kv) {
+            const k = kv[1].toLowerCase();
+            if (k === 'mood') mood = kv[2].trim();
+            else if (k === 'blur') blur = parseFloat(kv[2]);
+            else if (k === 'brightness') brightness = parseFloat(kv[2]);
+          } else if (pIdx === 0 || bgTarget === 'dark_room') {
+            bgTarget = p;
+          }
+        });
+        parsedMsgs.push({
+          id: 'm_stbg_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 5),
+          type: 'stage_bg',
+          bgTarget,
+          mood,
+          blur,
+          brightness,
+          preDelayMs: eventPreDelay
+        });
+        return;
+      }
+
+      const stageEnterMatch = line.match(/^\[STAGE_ENTER:\s*(.+)\]$/i);
+      if (stageEnterMatch) {
+        const parts = stageEnterMatch[1].split('|').map(s => s.trim()).filter(Boolean);
+        const charName = parts[0] || 'Character';
+        let side = 'left';
+        let anim = 'auto';
+        let expr = 'normal';
+        parts.slice(1).forEach(tok => {
+          const tl = tok.toLowerCase();
+          if (['left', 'right', 'center'].includes(tl)) side = tl;
+          else if (['slide-left', 'slide-right', 'drop', 'fade', 'auto', 'center'].includes(tl)) anim = tl;
+          else expr = tl;
+        });
+        const matchedChar = characters.find(c => c.name.toLowerCase() === charName.toLowerCase() || c.id.toLowerCase() === charName.toLowerCase());
+        parsedMsgs.push({
+          id: 'm_stent_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 5),
+          type: 'stage_enter',
+          charId: matchedChar ? matchedChar.id : '',
+          charName,
+          side,
+          anim,
+          expr,
+          preDelayMs: eventPreDelay
+        });
+        return;
+      }
+
+      const stageExitMatch = line.match(/^\[STAGE_EXIT:\s*(.+)\]$/i);
+      if (stageExitMatch) {
+        const charName = stageExitMatch[1].trim();
+        const matchedChar = characters.find(c => c.name.toLowerCase() === charName.toLowerCase() || c.id.toLowerCase() === charName.toLowerCase());
+        parsedMsgs.push({
+          id: 'm_stex_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 5),
+          type: 'stage_exit',
+          charId: matchedChar ? matchedChar.id : '',
+          charName,
+          preDelayMs: eventPreDelay
+        });
+        return;
+      }
+
+      const stagePovMatch = line.match(/^\[STAGE_POV:\s*(on|off|true|false|yes|no|1|0)\]$/i);
+      if (stagePovMatch) {
+        const povEnabled = /^(on|true|yes|1)$/i.test(stagePovMatch[1].trim());
+        parsedMsgs.push({
+          id: 'm_stpov_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 5),
+          type: 'stage_pov',
+          povEnabled,
+          preDelayMs: eventPreDelay
+        });
+        return;
+      }
+
+      const stageBubbleMatch = line.match(/^\[STAGE_BUBBLE:\s*([a-z0-9_\-]+)\]$/i);
+      if (stageBubbleMatch) {
+        parsedMsgs.push({
+          id: 'm_stbub_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 5),
+          type: 'stage_bubble',
+          bubbleStyle: stageBubbleMatch[1].toLowerCase(),
+          preDelayMs: eventPreDelay
+        });
+        return;
+      }
+
+      // 3b. [APP: appName] or [SCENE: appName] or [SCENE: appName : 3s]
+      const appMatch = line.match(/^\[(?:APP|SCENE):\s*(whatsapp|chatgpt|gemini|stage|room)(?:\s*[:,\-]?\s*([\d\.]+\s*(?:seconds|second|secs|sec|ms|s)?))?(?:\s*[:,\-]?\s*\[?([a-zA-Z0-9_\-]+)\]?)?\]$/i);
       if (appMatch) {
         let customSceneDelay = 0;
         if (appMatch[2]) {
@@ -9917,10 +10549,11 @@ if (msg.type === 'quest') {
             customSceneDelay = /ms/i.test(appMatch[2]) ? rawVal : (rawVal * 1000);
           }
         }
+        const normTarget = appMatch[1].toLowerCase() === 'room' ? 'stage' : appMatch[1].toLowerCase();
         parsedMsgs.push({
-          id: 'm_app_' + Date.now() + '_' + idx,
+          id: 'm_app_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 5),
           type: 'app_switch',
-          targetApp: appMatch[1].toLowerCase(),
+          targetApp: normTarget,
           preDelayMs: eventPreDelay || customSceneDelay,
           delayMs: customSceneDelay || 1400
         });
@@ -10290,6 +10923,30 @@ if (msg.type === 'quest') {
       });
     }
 
+    // Track sceneContext ('stage' vs 'whatsapp' vs 'chatgpt' vs 'gemini') & thinking bubbles cleanly
+    let trackedScene = 'default';
+    let activeBubbleStyle = '';
+    parsedMsgs.forEach(pm => {
+      if (pm.type === 'app_switch') trackedScene = pm.targetApp || 'whatsapp';
+      else if (pm.type === 'chat_mode_switch') trackedScene = 'whatsapp';
+      else if (pm.type === 'stage_bubble' && pm.bubbleStyle) activeBubbleStyle = pm.bubbleStyle;
+      else if ((pm.type === 'stage_bg' || pm.type === 'stage_enter' || pm.type === 'stage_exit' || pm.type === 'stage_pov') && trackedScene === 'default') trackedScene = 'stage';
+
+      if (!pm.sceneContext && trackedScene !== 'default') {
+        pm.sceneContext = trackedScene;
+      }
+      if (pm.type === 'stage_bg' || pm.type === 'stage_enter' || pm.type === 'stage_exit' || pm.type === 'stage_pov' || pm.type === 'stage_bubble') {
+        pm.sceneContext = 'stage';
+      }
+      if (pm.type === 'text') {
+        if (['think', 'thought'].includes(String(pm.expr || '').toLowerCase())) {
+          pm.stageBubbleType = 'thought';
+        } else if (activeBubbleStyle && !pm.stageBubbleStyle && pm.sceneContext === 'stage') {
+          pm.stageBubbleStyle = activeBubbleStyle;
+        }
+      }
+    });
+
     return parsedMsgs;
   }
 
@@ -10457,9 +11114,20 @@ if (msg.type === 'quest') {
     }
 
     if (replaceExisting) {
-      messages = parsedMsgs;
+      if (parsedMsgs.some(isStageTimelineEvent)) {
+        storyScenes.episodeTimeline = parsedMsgs;
+        storyScenes.stage = parsedMsgs.filter(isStageTimelineEvent);
+        storyScenes.whatsapp = parsedMsgs.filter(m => !isStageTimelineEvent(m));
+        messages = activeAppMode === 'stage' ? storyScenes.stage : storyScenes.whatsapp;
+      } else {
+        storyScenes.episodeTimeline = [];
+        messages = parsedMsgs;
+      }
     } else {
       messages.push(...parsedMsgs);
+      if (Array.isArray(storyScenes.episodeTimeline) && storyScenes.episodeTimeline.length > 0) {
+        storyScenes.episodeTimeline.push(...parsedMsgs);
+      }
     }
 
     saveStudioState();
@@ -10882,6 +11550,42 @@ if (msg.type === 'quest') {
     getChatStyle: () => chatThemeStyle,
     exportCurrentChatAsScript: () => convertChatMessagesToScriptText(messages),
     saveStudioState: () => saveStudioState(),
+    updateMessageStageProps: (msgId, patch = {}, shouldRerender = false) => {
+      if (!msgId || !patch) return;
+      syncMsgPatchToTimeline(msgId, patch);
+      const localMsg = messages.find(m => m && m.id === msgId);
+      if (localMsg) {
+        Object.keys(patch).forEach(k => {
+          if (patch[k] === undefined) delete localMsg[k];
+          else localMsg[k] = patch[k];
+        });
+      }
+      saveStudioState();
+      if (shouldRerender && activeAppMode === 'stage' && !isCinemaPlaying) {
+        renderChatStream();
+      }
+    },
+    setCharacterStageSprite: (charId, poseKey, dataUrl) => {
+      const ch = characters.find(x => x.id === charId);
+      if (!ch) return false;
+      ensureCharacterExpressions(ch);
+      const key = String(poseKey || 'normal').toLowerCase();
+      if (dataUrl) {
+        ch.stageSprites[key] = dataUrl;
+      } else {
+        delete ch.stageSprites[key];
+      }
+      saveStudioState();
+      if (currentCharWardrobeId === ch.id) renderCharacterExpressionWardrobe(ch.id);
+      if (activeAppMode === 'stage' && !isCinemaPlaying) renderChatStream();
+      showToast(dataUrl ? `🧍 Saved Stage Sprite [${ch.name}:${key}]!` : `🗑️ Removed sprite [${key}]`);
+      return true;
+    },
+    getStageMessages: () => {
+      return (activeAppMode === 'stage') ? messages : (storyScenes.stage || []);
+    },
+    createCharacterQuick: (opts = {}) => addNewCharacter(opts),
+    deleteCharacterById: (charId) => executeCharacterDeletion(charId),
     getStoryRpgState: () => (storyScenes && storyScenes.rpgState) ? storyScenes.rpgState : null,
     setStoryRpgState: (nextState, opts = {}) => {
       if (!storyScenes || typeof storyScenes !== 'object') storyScenes = {};
@@ -10901,25 +11605,47 @@ if (msg.type === 'quest') {
       if (s) s.scrollTop = prevScroll;
     },
     deleteMessageById: (msgId) => deleteMessageById(msgId, '🗑️ System Window deleted'),
-    upsertSystemWindowMessage({ editMsgId, title, text, systemConfig, delayMs }) {
+    upsertSystemWindowMessage({ editMsgId, title, text, systemConfig, preDelayMs, delayMs, customHold }) {
+      const cleanPre = (Number(preDelayMs) > 0) ? Math.round(Number(preDelayMs)) : 0;
+      const cleanDelay = (Number(delayMs) >= 300) ? Math.round(Number(delayMs)) : 1900;
+      const isCustom = Boolean(customHold && Number(delayMs) >= 300);
       if (editMsgId) {
-        const existing = messages.find(m => m.id === editMsgId);
+        const existing = messages.find(m => m.id === editMsgId)
+          || (Array.isArray(storyScenes.stage) && storyScenes.stage.find(m => m.id === editMsgId))
+          || (Array.isArray(storyScenes.episodeTimeline) && storyScenes.episodeTimeline.find(m => m.id === editMsgId));
         if (existing) {
           existing.type = 'syswindow';
           existing.title = title || existing.title;
           existing.text = text || existing.text;
           existing.systemConfig = systemConfig;
-          existing.delayMs = delayMs || existing.delayMs || 1900;
+          if (cleanPre > 0) existing.preDelayMs = cleanPre;
+          else delete existing.preDelayMs;
+          existing.delayMs = cleanDelay;
+          if (isCustom) existing.customHold = true;
+          else delete existing.customHold;
+          syncMsgPatchToTimeline(editMsgId, {
+            ...existing,
+            preDelayMs: existing.preDelayMs,
+            delayMs: existing.delayMs,
+            customHold: existing.customHold
+          });
         }
       } else {
-        messages.push({
+        const created = {
           id: 'm_syswin_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
           type: 'syswindow',
+          sceneContext: activeAppMode === 'stage' ? 'stage' : undefined,
           title: title || 'SYSTEM WINDOW',
           text: text || '',
           systemConfig,
-          delayMs: delayMs || 1900
-        });
+          preDelayMs: cleanPre || undefined,
+          delayMs: cleanDelay,
+          customHold: isCustom || undefined
+        };
+        messages.push(created);
+        if (Array.isArray(storyScenes.episodeTimeline) && activeAppMode === 'stage') {
+          storyScenes.episodeTimeline.push(created);
+        }
       }
       saveStudioState();
       renderChatStream();
@@ -10943,11 +11669,15 @@ if (msg.type === 'quest') {
       else messages.push(newMsg);
       saveStudioState();
       if (isCinemaPlaying && window.ChatHubSystemWindows && typeof window.ChatHubSystemWindows.renderSystemWindowElement === 'function') {
-        const curEl = document.querySelector(`.manhwa-sys-win[data-msw-msg-id="${CSS.escape(String(targetMsgId))}"]`);
-        if (curEl && curEl.parentNode) {
-          const nextEl = window.ChatHubSystemWindows.renderSystemWindowElement(newMsg, { onEditClick: () => {} });
-          curEl.parentNode.replaceChild(nextEl, curEl);
-          window.ChatHubSystemWindows.animateBarsInElement(nextEl);
+        const matches = document.querySelectorAll(`.manhwa-sys-win[data-msw-msg-id="${CSS.escape(String(targetMsgId))}"]`);
+        if (matches && matches.length > 0) {
+          matches.forEach(curEl => {
+            if (curEl && curEl.parentNode) {
+              const nextEl = window.ChatHubSystemWindows.renderSystemWindowElement(newMsg, { onEditClick: () => {} });
+              curEl.parentNode.replaceChild(nextEl, curEl);
+              window.ChatHubSystemWindows.animateBarsInElement(nextEl);
+            }
+          });
           return true;
         }
       }
@@ -10977,6 +11707,9 @@ if (msg.type === 'quest') {
           if (def.role !== undefined) existing.role = def.role;
           if (def.avatar) existing.avatar = def.avatar;
           existing.expressions = { ...(existing.expressions || {}), ...nextExprs };
+          if (def.stageSprites && typeof def.stageSprites === 'object') {
+            existing.stageSprites = { ...(existing.stageSprites || {}), ...def.stageSprites };
+          }
           existing.marketplaceSourceId = srcKey;
           ensureCharacterExpressions(existing);
           if (Array.isArray(deletedCastIds)) {
@@ -11451,6 +12184,10 @@ if (msg.type === 'quest') {
   window.playStickerOrImageSound = playStickerOrImageSound;
   window.openFullscreenImage = openFullscreenImage;
   window.closeFullscreenImage = closeFullscreenImage;
+  window.switchCharWardrobeTab = switchCharWardrobeTab;
+  window.startStageSpriteUpload = startStageSpriteUpload;
+  window.clearStageSpriteSlot = clearStageSpriteSlot;
+  window.resetEditingMsgStagePos = resetEditingMsgStagePos;
 
 
 

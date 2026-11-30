@@ -3432,10 +3432,12 @@
       enabled: Boolean(s.enabled),
       passBtnIndex: Math.max(0, Number.isFinite(Number(s.passBtnIndex)) ? Math.round(Number(s.passBtnIndex)) : 0),
       failBtnIndex: Math.max(0, Number.isFinite(Number(s.failBtnIndex)) ? Math.round(Number(s.failBtnIndex)) : 1),
+      autoAction: ['pass', 'fail', 'none'].includes(String(s.autoAction || '').toLowerCase()) ? String(s.autoAction).toLowerCase() : 'pass',
+      autoWaitSec: clampNum(s.autoWaitSec, 1, 30, 4),
       resolvedOutcome: ['pass', 'fail'].includes(s.resolvedOutcome) ? s.resolvedOutcome : '',
       timerExpirePenalty: s.timerExpirePenalty !== false,
       autoHideAfterResolve: s.autoHideAfterResolve !== undefined ? Boolean(s.autoHideAfterResolve) : true,
-      autoHideDelaySec: clampNum(s.autoHideDelaySec, 0.3, 10, 1.8),
+      autoHideDelaySec: clampNum(s.autoHideDelaySec, 0.3, 30, 1.8),
       passReward: {
         coins: Math.max(0, Math.round(Number(pr.coins) || 0)),
         exp: Math.max(0, Math.round(Number(pr.exp) || 0)),
@@ -3765,6 +3767,28 @@
     if (outcomeType === 'fail' && res && res.isDead && AUTO_OUTCOME_STAMP_RE.test(String(msg.systemConfig.stampText || ''))) {
       msg.systemConfig.stampText = 'YOU DIED!';
     }
+    if (typeof document !== 'undefined' && msg.id) {
+      const sel = `.manhwa-sys-win[data-msw-msg-id="${typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(String(msg.id)) : String(msg.id)}"]`;
+      document.querySelectorAll(sel).forEach(cardEl => {
+        cardEl.querySelectorAll('.msw-action-btn').forEach((b, i) => {
+          b.disabled = true;
+          if (i === msg.systemConfig.selectedButtonIdx) {
+            b.classList.add('selected');
+            if (outcomeType === 'fail') b.classList.add('is-outcome-fail');
+          } else {
+            b.classList.add('is-disabled-locked');
+          }
+        });
+        let stampEl = cardEl.querySelector('.msw-stamp');
+        if (!stampEl) {
+          stampEl = document.createElement('div');
+          stampEl.className = 'msw-stamp';
+          cardEl.appendChild(stampEl);
+        }
+        stampEl.style.setProperty('--stamp-color', msg.systemConfig.stampColor || (outcomeType === 'pass' ? '#4ade80' : '#ef4444'));
+        stampEl.textContent = msg.systemConfig.stampText || (outcomeType === 'pass' ? 'CLEARED' : 'PENALTY!');
+      });
+    }
     if (api() && typeof api().triggerSfxByName === 'function') {
       api().triggerSfxByName(outcomeType === 'pass' ? (res.leveledUp ? 'sparkle' : 'scifi') : 'sting', 1.05);
     }
@@ -3779,9 +3803,10 @@
       const fadeLead = Math.min(320, Math.floor(waitMs * 0.4));
       const msgKey = String(msg.id);
       setTimeout(() => {
-        if (typeof document !== 'undefined' && typeof document.querySelector === 'function') {
-          const cardEl = document.querySelector(`.manhwa-sys-win[data-msw-msg-id="${typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(msgKey) : msgKey}"]`);
-          if (cardEl && cardEl.classList) cardEl.classList.add('msw-outcome-fadeout');
+        if (typeof document !== 'undefined' && typeof document.querySelectorAll === 'function') {
+          document.querySelectorAll(`.manhwa-sys-win[data-msw-msg-id="${typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(msgKey) : msgKey}"]`).forEach(cardEl => {
+            if (cardEl && cardEl.classList) cardEl.classList.add('msw-outcome-fadeout');
+          });
         }
       }, Math.max(0, waitMs - fadeLead));
       setTimeout(() => {
@@ -4924,10 +4949,19 @@
     return { ...cfg, ...t };
   }
 
-  function applyOptionalTagModifiers(cfg, parts) {
+  function parseModifierSecondsToMs(raw) {
+    const s = String(raw || '').trim().toLowerCase();
+    const m = s.match(/^([\d\.]+)\s*(ms|seconds|second|secs|sec|s)?$/);
+    if (!m) return NaN;
+    const num = parseFloat(m[1]);
+    if (isNaN(num) || num < 0) return NaN;
+    return Math.round(m[2] === 'ms' ? num : num * 1000);
+  }
+
+  function applyOptionalTagModifiers(cfg, parts, timingOut = null) {
     const cleanParts = [];
     parts.forEach(p => {
-      const m = p.match(/^(theme|frame|accent|stamp|badge|icon|shoplayout|statuslayout)=([#\w\s\-\.\!\?\:\+%\(\)&,\[\]\/✦🔥💀⚡👑]+)$/i);
+      const m = p.match(/^(theme|frame|accent|stamp|badge|icon|shoplayout|statuslayout|delay|predelay|hold|stay|wait|autowait)=([#\w\s\-\.\!\?\:\+%\(\)&,\[\]\/✦🔥💀⚡👑]+)$/i);
       if (m) {
         const key = m[1].toLowerCase();
         const val = m[2].trim();
@@ -4945,6 +4979,20 @@
           cfg.shopLayout = val.toLowerCase() === 'grid' ? 'grid' : 'rows';
         } else if (key === 'statuslayout') {
           cfg.statusLayout = val.toLowerCase() === 'compact' ? 'compact' : 'sheet';
+        } else if (key === 'delay' || key === 'predelay') {
+          const ms = parseModifierSecondsToMs(val);
+          if (timingOut && !isNaN(ms) && ms >= 0) timingOut.preDelayMs = Math.min(60000, ms);
+        } else if (key === 'hold' || key === 'stay') {
+          const ms = parseModifierSecondsToMs(val);
+          if (timingOut && !isNaN(ms) && ms >= 300) {
+            timingOut.delayMs = Math.min(60000, ms);
+            timingOut.customHold = true;
+          }
+        } else if (key === 'wait' || key === 'autowait') {
+          const ms = parseModifierSecondsToMs(val);
+          if (timingOut && !isNaN(ms) && ms >= 500) {
+            timingOut.autoWaitSec = clampNum(ms / 1000, 1, 30, 4);
+          }
         } else if (key === 'icon') {
           if (getAllSvgIcons()[val]) {
             cfg.svgIcon = val;
@@ -4993,11 +5041,17 @@
     return Math.max(3500, Math.min(5200, Math.round(3200 + itemCount * 220 + words * 65)));
   }
 
-  function makeMsg(cfg, delayMs = 0, idx = 0) {
+  function makeMsg(cfg, delayMs = 0, idx = 0, timingOut = null) {
     const cleanCfg = normalizeConfig({ systemConfig: cfg });
+    if (timingOut && timingOut.autoWaitSec > 0 && cleanCfg.rpgLink) {
+      cleanCfg.rpgLink.autoWaitSec = clampNum(timingOut.autoWaitSec, 1, 30, 4);
+    }
     const autoHold = estimateSystemWindowHoldMs(cleanCfg);
-    const resolvedDelay = (Number(delayMs) > 2500) ? Number(delayMs) : autoHold;
-    return {
+    const hasCustomHold = Boolean(timingOut && timingOut.customHold && Number(timingOut.delayMs) >= 300);
+    const resolvedDelay = hasCustomHold
+      ? Number(timingOut.delayMs)
+      : ((Number(delayMs) > 2500) ? Number(delayMs) : autoHold);
+    const msg = {
       id: 'm_syswin_' + Date.now() + '_' + idx,
       type: 'syswindow',
       title: cleanCfg.headerTitle,
@@ -5005,6 +5059,13 @@
       systemConfig: cleanCfg,
       delayMs: resolvedDelay
     };
+    if (timingOut && Number(timingOut.preDelayMs) > 0) {
+      msg.preDelayMs = Number(timingOut.preDelayMs);
+    }
+    if (hasCustomHold) {
+      msg.customHold = true;
+    }
+    return msg;
   }
 
   function splitTopLevelItems(str) {
@@ -5083,12 +5144,19 @@
 
   function parseSysWindowLine(line, idx = 0) {
     if (!line || typeof line !== 'string') return null;
+    const timingOut = {};
 
     const fullMatch = line.match(/^\[SYSWINDOW:\s*(\{.+\})\]$/i);
     if (fullMatch) {
       try {
         const parsed = JSON.parse(fullMatch[1]);
-        return makeMsg(parsed, Number(parsed.holdMs) || 0, idx);
+        const hMs = Number(parsed.delayMs || parsed.holdMs) || 0;
+        if (parsed.preDelayMs > 0) timingOut.preDelayMs = Number(parsed.preDelayMs);
+        if (parsed.customHold && hMs >= 300) {
+          timingOut.delayMs = hMs;
+          timingOut.customHold = true;
+        }
+        return makeMsg(parsed, hMs, idx, timingOut);
       } catch (e) {}
     }
 
@@ -5096,7 +5164,7 @@
     if (relicMatch) {
       const rawParts = relicMatch[1].split('|').map(s => s.trim()).filter(Boolean);
       const base = cloneObj(PRESETS.find(p => p.id === 'relic').config);
-      const parts = applyOptionalTagModifiers(base, rawParts);
+      const parts = applyOptionalTagModifiers(base, rawParts, timingOut);
       base.headerTitle = parts[0] || 'DEVOUR';
       if (parts.length >= 3) {
         base.subtitle = parts[1] || '';
@@ -5105,19 +5173,19 @@
         base.subtitle = '';
         base.bodyText = (parts[1] || '').replace(/\\n/g, '\n');
       }
-      return makeMsg(base, 2400, idx);
+      return makeMsg(base, 2400, idx, timingOut);
     }
 
     const codexMatch = line.match(/^\[SYS_CODEX:\s*(.+)\]$/i);
     if (codexMatch) {
       const rawParts = codexMatch[1].split('|').map(s => s.trim()).filter(Boolean);
       const base = cloneObj(PRESETS.find(p => p.id === 'codex').config);
-      const parts = applyOptionalTagModifiers(base, rawParts);
+      const parts = applyOptionalTagModifiers(base, rawParts, timingOut);
       const rawTitle = parts[0] || 'SYSTEM CODEX';
       base.headerTitle = /^\[.+\]$/.test(rawTitle) ? rawTitle : `[${rawTitle}]`;
       const rawRules = parts.slice(1).join('\n').replace(/\\n/g, '\n').replace(/\s*;;\s*|\s*;\s+/g, '\n').trim();
       base.bodyText = rawRules || '- ALL SYSTEM RULES APPLY EQUALLY.';
-      return makeMsg(base, 2400, idx);
+      return makeMsg(base, 2400, idx, timingOut);
     }
 
     const statusMatch = line.match(/^\[SYS_STATUS:\s*(.+)\]$/i);
@@ -5125,7 +5193,7 @@
       const rawParts = statusMatch[1].split('|').map(s => s.trim()).filter(Boolean);
       const base = cloneObj(PRESETS.find(p => p.id === 'status').config);
       base.syncWithStoryRpg = false;
-      const parts = applyOptionalTagModifiers(base, rawParts);
+      const parts = applyOptionalTagModifiers(base, rawParts, timingOut);
       base.headerTitle = `${(parts[0] || 'PLAYER').toUpperCase()} — STATUS`;
       base.headerBadge = parts[1] || 'AWAKENED';
       base.subtitle = parts[1] || 'System Status';
@@ -5162,14 +5230,14 @@
           base.bodyText = (base.bodyText ? base.bodyText + '\n' : '') + part;
         }
       });
-      return makeMsg(base, 2200, idx);
+      return makeMsg(base, 2200, idx, timingOut);
     }
 
     const lvlMatch = line.match(/^\[SYS_LEVELUP:\s*(.+)\]$/i);
     if (lvlMatch) {
       const rawParts = lvlMatch[1].split('|').map(s => s.trim()).filter(Boolean);
       const base = cloneObj(PRESETS.find(p => p.id === 'levelup').config);
-      const parts = applyOptionalTagModifiers(base, rawParts);
+      const parts = applyOptionalTagModifiers(base, rawParts, timingOut);
       base.mediaUrl = '';
       base.mediaLayout = 'none';
       base.bars = [];
@@ -5188,7 +5256,7 @@
           base.bodyText = p;
         }
       });
-      return makeMsg(base, 2200, idx);
+      return makeMsg(base, 2200, idx, timingOut);
     }
 
     const invMatch = line.match(/^\[SYS_INVENTORY:\s*(.+)\]$/i);
@@ -5196,31 +5264,31 @@
       const rawParts = invMatch[1].split('|').map(s => s.trim()).filter(Boolean);
       const base = cloneObj(PRESETS.find(p => p.id === 'inventory').config);
       base.syncWithStoryRpg = false;
-      const parts = applyOptionalTagModifiers(base, rawParts);
+      const parts = applyOptionalTagModifiers(base, rawParts, timingOut);
       base.currencyText = parts[0] ? (parts[0].includes('🪙') ? parts[0] : '🪙 ' + parts[0]) : '🪙 0 G';
       const itemListRaw = parts[1] ? parts.slice(1).join(', ') : '';
       base.inventoryItems = splitTopLevelItems(itemListRaw).map(tok => parseParenItemToken(tok, false));
       base.headerBadge = `${base.inventoryItems.length}/20 SLOTS`;
-      return makeMsg(base, 2200, idx);
+      return makeMsg(base, 2200, idx, timingOut);
     }
 
     const shopMatch = line.match(/^\[SYS_SHOP:\s*(.+)\]$/i);
     if (shopMatch) {
       const rawParts = shopMatch[1].split('|').map(s => s.trim()).filter(Boolean);
       const base = cloneObj(PRESETS.find(p => p.id === 'shop').config);
-      const parts = applyOptionalTagModifiers(base, rawParts);
+      const parts = applyOptionalTagModifiers(base, rawParts, timingOut);
       base.headerTitle = parts[0] || 'SYSTEM COIN SHOP';
       base.currencyText = parts[1] ? (parts[1].includes('🪙') ? parts[1] : '🪙 ' + parts[1]) : '🪙 50,000 G';
       const itemListRaw = parts.slice(2).join(', ');
       base.shopItems = splitTopLevelItems(itemListRaw).map(tok => parseParenItemToken(tok, true));
-      return makeMsg(base, 2300, idx);
+      return makeMsg(base, 2300, idx, timingOut);
     }
 
     const qbMatch = line.match(/^\[SYS_QUESTBOARD:\s*(.+)\]$/i);
     if (qbMatch) {
       const rawParts = qbMatch[1].split('|').map(s => s.trim()).filter(Boolean);
       const base = cloneObj(PRESETS.find(p => p.id === 'questboard').config);
-      const parts = applyOptionalTagModifiers(base, rawParts);
+      const parts = applyOptionalTagModifiers(base, rawParts, timingOut);
       base.headerTitle = parts[0] || 'DAILY QUEST BOARD';
       base.headerBadge = parts[1] || 'DAILY';
       base.bars = [];
@@ -5234,26 +5302,26 @@
           base.pills.push(t);
         }
       });
-      return makeMsg(base, 2100, idx);
+      return makeMsg(base, 2100, idx, timingOut);
     }
 
     const saMatch = line.match(/^\[SYS_SHADOWARMY:\s*(.+)\]$/i);
     if (saMatch) {
       const rawParts = saMatch[1].split('|').map(s => s.trim()).filter(Boolean);
       const base = cloneObj(PRESETS.find(p => p.id === 'shadowarmy').config);
-      const parts = applyOptionalTagModifiers(base, rawParts);
+      const parts = applyOptionalTagModifiers(base, rawParts, timingOut);
       base.headerTitle = parts[0] || 'SHADOW SOLDIER ROSTER';
       base.currencyText = parts[1] || '🌑 SHADOWS';
       const itemListRaw = parts.slice(2).join(', ');
       base.inventoryItems = splitTopLevelItems(itemListRaw).map(tok => parseParenItemToken(tok, false));
-      return makeMsg(base, 2100, idx);
+      return makeMsg(base, 2100, idx, timingOut);
     }
 
     const itemMatch = line.match(/^\[SYS_ITEM:\s*(.+)\]$/i);
     if (itemMatch) {
       const rawParts = itemMatch[1].split('|').map(s => s.trim()).filter(Boolean);
       const base = cloneObj(PRESETS.find(p => p.id === 'item').config);
-      const parts = applyOptionalTagModifiers(base, rawParts);
+      const parts = applyOptionalTagModifiers(base, rawParts, timingOut);
       base.mediaUrl = '';
       base.mediaLayout = 'none';
       base.headerTitle = parts[0] || 'MYSTERY ARTIFACT';
@@ -5269,28 +5337,28 @@
       } else {
         base.bodyText = parts.slice(2).join('\n');
       }
-      return makeMsg(base, 2000, idx);
+      return makeMsg(base, 2000, idx, timingOut);
     }
 
     const loadMatch = line.match(/^\[SYS_LOADING:\s*(.+)\]$/i);
     if (loadMatch) {
       const rawParts = loadMatch[1].split('|').map(s => s.trim()).filter(Boolean);
       const base = cloneObj(PRESETS.find(p => p.id === 'loading').config);
-      const parts = applyOptionalTagModifiers(base, rawParts);
+      const parts = applyOptionalTagModifiers(base, rawParts, timingOut);
       base.headerTitle = parts[0] || 'SYSTEM LOADING...';
       const pct = clampPct(String(parts[1] || '100').replace('%', ''), 100);
       base.bars = [{ label: 'PROGRESS', value: pct, fromValue: 0, displayText: `${pct}%`, color: base.accentColor, animated: true }];
       base.bodyText = parts.slice(2).join('\n') || 'Synchronizing player core data...';
       base.stats = [];
       base.pills = [];
-      return makeMsg(base, 2000, idx);
+      return makeMsg(base, 2000, idx, timingOut);
     }
 
     const affMatch = line.match(/^\[SYS_AFFECTION:\s*(.+)\]$/i);
     if (affMatch) {
       const rawParts = affMatch[1].split('|').map(s => s.trim()).filter(Boolean);
       const base = cloneObj(PRESETS.find(p => p.id === 'affection').config);
-      const parts = applyOptionalTagModifiers(base, rawParts);
+      const parts = applyOptionalTagModifiers(base, rawParts, timingOut);
       const target = parts[0] || 'Heroine';
       base.headerTitle = `${target.toUpperCase()} — AFFECTION`;
       base.mediaUrl = '';
@@ -5313,14 +5381,14 @@
       base.bodyText = parts.slice(2).join('\n') || '';
       base.stats = [];
       base.pills = [];
-      return makeMsg(base, 2000, idx);
+      return makeMsg(base, 2000, idx, timingOut);
     }
 
     const constMatch = line.match(/^\[SYS_CONSTELLATION:\s*(.+)\]$/i);
     if (constMatch) {
       const rawParts = constMatch[1].split('|').map(s => s.trim()).filter(Boolean);
       const base = cloneObj(PRESETS.find(p => p.id === 'constellation').config);
-      const parts = applyOptionalTagModifiers(base, rawParts);
+      const parts = applyOptionalTagModifiers(base, rawParts, timingOut);
       base.mediaUrl = '';
       base.mediaLayout = 'none';
       base.headerTitle = parts[0] || 'CONSTELLATION CHANNEL';
@@ -5329,14 +5397,14 @@
       base.bodyText = parts.slice(2).join('\n') || 'A Constellation watches your battle with great amusement!';
       base.stats = [];
       base.pills = ['Star Stream'];
-      return makeMsg(base, 1900, idx);
+      return makeMsg(base, 1900, idx, timingOut);
     }
 
     const timerMatch = line.match(/^\[SYS_TIMER:\s*(.+)\]$/i);
     if (timerMatch) {
       const rawParts = timerMatch[1].split('|').map(s => s.trim()).filter(Boolean);
       const base = cloneObj(PRESETS.find(p => p.id === 'timer').config);
-      const parts = applyOptionalTagModifiers(base, rawParts);
+      const parts = applyOptionalTagModifiers(base, rawParts, timingOut);
       const timeStr = parts[0] || '10s';
       let secs = 10;
       if (timeStr.includes(':')) {
@@ -5354,14 +5422,14 @@
       base.stats = [];
       base.pills = [];
       base.rpgLink = normalizeRpgLink({ enabled: false });
-      return makeMsg(base, 0, idx);
+      return makeMsg(base, 0, idx, timingOut);
     }
 
     const questMatch = line.match(/^\[SYS_QUEST:\s*(.+)\]$/i);
     if (questMatch) {
       const rawParts = questMatch[1].split('|').map(s => s.trim()).filter(Boolean);
       const base = cloneObj(PRESETS.find(p => p.id === 'notification').config);
-      const afterMods = applyOptionalTagModifiers(base, rawParts);
+      const afterMods = applyOptionalTagModifiers(base, rawParts, timingOut);
       const posParts = [];
       let rewardTxt = '';
       let penaltyTxt = '';
@@ -5369,8 +5437,9 @@
       let failSpec = '';
       let customButtons = null;
       let timerSpec = '';
+      let autoActionSpec = 'pass';
       afterMods.forEach(p => {
-        const kv = p.match(/^(reward|penalty|pass|fail|buttons|timer)\s*[:=]\s*(.+)$/i);
+        const kv = p.match(/^(reward|penalty|pass|fail|buttons|timer|autoaction|auto)\s*[:=]\s*(.+)$/i);
         if (kv) {
           const k = kv[1].toLowerCase();
           const v = kv[2].trim();
@@ -5379,6 +5448,7 @@
           else if (k === 'pass') passSpec = v;
           else if (k === 'fail') failSpec = v;
           else if (k === 'timer') timerSpec = v;
+          else if (k === 'autoaction' || k === 'auto') autoActionSpec = v.toLowerCase();
           else if (k === 'buttons') {
             customButtons = v.split(/\s*\/\s*|\s*,\s*/).map(s => s.trim()).filter(Boolean);
           }
@@ -5418,6 +5488,8 @@
         enabled: true,
         passBtnIndex: 0,
         failBtnIndex: 1,
+        autoAction: autoActionSpec,
+        autoWaitSec: timingOut.autoWaitSec || 4,
         timerExpirePenalty: true,
         autoHideAfterResolve: true,
         autoHideDelaySec: 1.8,
@@ -5436,7 +5508,7 @@
           flag: failObj.flag
         }
       });
-      return makeMsg(base, 0, idx);
+      return makeMsg(base, 0, idx, timingOut);
     }
 
     return null;
@@ -5446,7 +5518,10 @@
     if (!msg || !msg.systemConfig) return '';
     const c = normalizeConfig(msg);
     if (c.cardStyle === 'canvas' || c.syncWithStoryRpg || c.unlockReq || (c.rpgLink && c.rpgLink.enabled)) {
-      return `[SYSWINDOW: ${JSON.stringify(c)}]`;
+      const wrap = (msg.customHold || msg.preDelayMs > 0)
+        ? { ...c, preDelayMs: msg.preDelayMs || undefined, delayMs: msg.customHold ? msg.delayMs : undefined, customHold: msg.customHold || undefined }
+        : c;
+      return `[SYSWINDOW: ${JSON.stringify(wrap)}]`;
     }
     const mods = [];
     const defPreset = PRESETS.find(p => p.id === c.presetId);
@@ -5461,6 +5536,9 @@
     }
     if (c.stampText && (!defPreset || c.stampText !== defPreset.config.stampText)) {
       mods.push(`stamp=${c.stampText}`);
+    }
+    if (msg.customHold && Number(msg.delayMs) >= 300) {
+      mods.push(`hold=${Number((Number(msg.delayMs) / 1000).toFixed(1))}s`);
     }
     const modSuffix = mods.length ? ' | ' + mods.join(' | ') : '';
 
@@ -5544,6 +5622,7 @@
   let builderDraft = getDefaultConfig();
   let builderEditingMsgId = null;
   let builderActiveTab = 'presets';
+  let builderPreDelayMs = 0;
   let builderHoldMs = 1900;
   let builderSvgFilter = 'all';
 
@@ -6051,7 +6130,7 @@
                 </select>
               </div>
             </div>
-            <div class="syswin-field-row">
+            <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
               <div>
                 <label class="syswin-label">Neon Glow Strength</label>
                 <select class="syswin-select" id="sysSelGlow">
@@ -6061,8 +6140,12 @@
                 </select>
               </div>
               <div>
-                <label class="syswin-label">Cinema Hold Duration (seconds)</label>
-                <input type="number" class="syswin-input" id="sysInpHoldSec" min="0.5" max="15" step="0.1" value="1.9">
+                <label class="syswin-label">Delay Before (sec)</label>
+                <input type="number" class="syswin-input" id="sysInpPreDelaySec" min="0" max="60" step="0.1" value="0">
+              </div>
+              <div>
+                <label class="syswin-label">Stay / Hold (sec)</label>
+                <input type="number" class="syswin-input" id="sysInpHoldSec" min="0.3" max="60" step="0.1" value="3.6">
               </div>
             </div>
           </div>
@@ -6173,6 +6256,7 @@
     setVal('sysSelAnimation', builderDraft.animation || 'hologram');
     setVal('sysSelSfx', builderDraft.sfx !== undefined ? builderDraft.sfx : 'scifi');
     setVal('sysSelGlow', builderDraft.glowIntensity || 'high');
+    setVal('sysInpPreDelaySec', (builderPreDelayMs / 1000).toFixed(1));
     setVal('sysInpHoldSec', (builderHoldMs / 1000).toFixed(1));
     setVal('sysInpCardBgImage', builderDraft.cardBgImage && String(builderDraft.cardBgImage).startsWith('data:') ? '(Uploaded Background Attached)' : (builderDraft.cardBgImage || ''));
     setVal('sysInpCardBgOpacity', builderDraft.cardBgOpacity ?? 1);
@@ -6971,12 +7055,26 @@
           <div><label class="syswin-label">FAIL Button # (1=2nd)</label><input type="number" class="syswin-input" min="0" max="5" data-rpg-link="failBtnIndex" value="${link.failBtnIndex}"></div>
           <label class="syswin-chip-btn" style="margin-top:14px;"><input type="checkbox" data-rpg-link-chk="timerExpirePenalty" ${link.timerExpirePenalty ? 'checked' : ''}> 00:00 = FAIL</label>
         </div>
+        <div style="display:grid; grid-template-columns:1fr 110px; gap:6px; align-items:center;">
+          <div>
+            <label class="syswin-label">Cinema Auto-Action (if viewer doesn't tap)</label>
+            <select class="syswin-select" data-rpg-link-sel="autoAction">
+              <option value="pass" ${link.autoAction === 'pass' ? 'selected' : ''}>✔ Auto-Tap PASS Button</option>
+              <option value="fail" ${link.autoAction === 'fail' ? 'selected' : ''}>💀 Auto-Trigger FAIL / PENALTY</option>
+              <option value="none" ${link.autoAction === 'none' ? 'selected' : ''}>🖐 Manual Only (No Auto-Tap)</option>
+            </select>
+          </div>
+          <div>
+            <label class="syswin-label">Auto-Wait (sec)</label>
+            <input type="number" class="syswin-input" min="1" max="30" step="0.5" data-rpg-link-num="autoWaitSec" value="${link.autoWaitSec || 4}">
+          </div>
+        </div>
         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
           <label class="syswin-chip-btn" style="flex:1; min-width:195px;" title="Hold stamp briefly after Accept/Reject or 00:00, then fade out Prompt and display Result card">
             <input type="checkbox" data-rpg-link-chk="autoHideAfterResolve" ${link.autoHideAfterResolve ? 'checked' : ''}> ⏳ Auto-Hide Prompt & Show Result after
           </label>
           <div style="display:flex; align-items:center; gap:4px;">
-            <input type="number" class="syswin-input" style="width:62px;" min="0.3" max="10" step="0.1" data-rpg-link-num="autoHideDelaySec" value="${link.autoHideDelaySec}">
+            <input type="number" class="syswin-input" style="width:62px;" min="0.3" max="30" step="0.1" data-rpg-link-num="autoHideDelaySec" value="${link.autoHideDelaySec}">
             <span style="font-size:10.5px; color:#94a3b8;">sec</span>
           </div>
         </div>
@@ -7084,9 +7182,19 @@
         builderDraft.rpgLink[chk.dataset.rpgLinkChk] = Boolean(chk.checked);
       });
     });
+    panel.querySelectorAll('[data-rpg-link-sel]').forEach(sel => {
+      sel.addEventListener('change', () => {
+        builderDraft.rpgLink[sel.dataset.rpgLinkSel] = sel.value;
+      });
+    });
     panel.querySelectorAll('[data-rpg-link-num]').forEach(inp => {
       inp.addEventListener('input', () => {
-        builderDraft.rpgLink[inp.dataset.rpgLinkNum] = clampNum(inp.value, 0.3, 10, 1.8);
+        const key = inp.dataset.rpgLinkNum;
+        if (key === 'autoWaitSec') {
+          builderDraft.rpgLink[key] = clampNum(inp.value, 1, 30, 4);
+        } else {
+          builderDraft.rpgLink[key] = clampNum(inp.value, 0.3, 30, 1.8);
+        }
       });
     });
     panel.querySelectorAll('[data-rpg-pass]').forEach(inp => {
@@ -7295,10 +7403,18 @@
       });
     }
 
+    const preDelayEl = document.getElementById('sysInpPreDelaySec');
+    if (preDelayEl) {
+      preDelayEl.addEventListener('input', () => {
+        const v = parseFloat(preDelayEl.value);
+        builderPreDelayMs = (!isNaN(v) && v > 0) ? Math.max(0, Math.min(60000, Math.round(v * 1000))) : 0;
+      });
+    }
     const holdEl = document.getElementById('sysInpHoldSec');
     if (holdEl) {
       holdEl.addEventListener('input', () => {
-        builderHoldMs = Math.max(500, Math.min(15000, Math.round((parseFloat(holdEl.value) || 1.9) * 1000)));
+        const v = parseFloat(holdEl.value);
+        builderHoldMs = (!isNaN(v) && v >= 0.3) ? Math.max(300, Math.min(60000, Math.round(v * 1000))) : 3600;
       });
     }
 
@@ -7429,14 +7545,16 @@
       const existing = api().getMessages().find(m => m.id === editMsgId);
       if (existing) {
         builderDraft = normalizeConfig(existing);
-        builderHoldMs = existing.delayMs || 1900;
+        builderPreDelayMs = Number(existing.preDelayMs) > 0 ? Number(existing.preDelayMs) : 0;
+        builderHoldMs = existing.delayMs || estimateSystemWindowHoldMs(builderDraft);
         if (titleEl) titleEl.textContent = '✏️ Edit System Window';
         if (saveBtn) saveBtn.textContent = '💾 Update Window';
         if (delBtn) delBtn.style.display = 'inline-flex';
       }
     } else {
       builderDraft = getDefaultConfig();
-      builderHoldMs = 1900;
+      builderPreDelayMs = 0;
+      builderHoldMs = 3600;
       if (titleEl) titleEl.textContent = '🖥️ Manhwa System Studio';
       if (saveBtn) saveBtn.textContent = '✨ Insert System Window';
       if (delBtn) delBtn.style.display = 'none';
@@ -7477,7 +7595,9 @@
       title: cleanCfg.headerTitle || firstCanvasText || 'SYSTEM WINDOW',
       text: firstCanvasText || cleanCfg.bodyText || cleanCfg.subtitle || cleanCfg.levelTransition || cleanCfg.headerTitle,
       systemConfig: cleanCfg,
-      delayMs: builderHoldMs
+      preDelayMs: builderPreDelayMs,
+      delayMs: builderHoldMs,
+      customHold: true
     });
     playSfxForConfig(cleanCfg);
     closeSystemWindowBuilder();

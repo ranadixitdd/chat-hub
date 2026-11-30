@@ -60,9 +60,10 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<link rel="stylesheet" href="style.css?v=3.4.7">
+<link rel="stylesheet" href="style.css?v=3.4.8">
 <link rel="stylesheet" href="marketplace.css?v=1.1">
 <link rel="stylesheet" href="system-windows.css?v=1.0">
+<link rel="stylesheet" href="stage-scene.css?v=2.0">
 
 <!-- Prevent and remove any Netlify badge / HUD iframe -->
 <style>
@@ -103,6 +104,7 @@
 <input type="file" id="hiddenSoundInput" accept="audio/*" style="display:none" onchange="handleSoundUpload(event)">
 <input type="file" id="hiddenDirectAttachInput" multiple accept="image/*,video/*,audio/*" style="display:none" onchange="handleDirectAttachmentUpload(event)">
 
+<div class="app-stage-shell" id="appStageShell">
 <div class="phone-wrapper ratio-9-16 app-whatsapp" id="phoneWrapper">
 
   <!-- Authentic Mobile OS App-Switcher Transition Overlay -->
@@ -289,7 +291,8 @@
     <div style="padding:6px 12px 2px 12px; font-size:10px; font-weight:800; color:#94a3b8; text-transform:uppercase; letter-spacing:0.5px; display:flex; align-items:center; gap:5px;">
       <span>📱</span><span>Active App Interface</span>
     </div>
-    <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:5px; padding:2px 10px 6px 10px;">
+    <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:4px; padding:2px 10px 6px 10px;">
+      <button type="button" class="btn-app-quick-chip" id="quickChipStage" onclick="switchAppMode('stage'); closeDropdownMenu();">🎭 Stage</button>
       <button type="button" class="btn-app-quick-chip" id="quickChipWa" onclick="switchAppMode('whatsapp'); closeDropdownMenu();">💬 WA</button>
       <button type="button" class="btn-app-quick-chip" id="quickChipGpt" onclick="switchAppMode('chatgpt'); closeDropdownMenu();">🤖 GPT</button>
       <button type="button" class="btn-app-quick-chip" id="quickChipGemini" onclick="switchAppMode('gemini'); closeDropdownMenu();">✨ Gemini</button>
@@ -320,6 +323,149 @@
     <div class="dropdown-item" onclick="exportBackupJson(); closeDropdownMenu();">💾 Export Story JSON</div>
     <div class="dropdown-item" id="menuMultiSelectItem" onclick="toggleMessageSelectMode(); closeDropdownMenu();">☑️ Select Multiple Messages</div>
     <div class="dropdown-item danger" onclick="confirmClearChat(); closeDropdownMenu();">🗑️ Clear All Messages</div>
+  </div>
+
+  <!-- === FULL-SCREEN ROOM / VN STAGE SCENE ([SCENE: stage]) === -->
+  <div class="stage-scene-root" id="stageSceneRoot" onclick="closeDropdownMenu()">
+    <div class="stage-bg-layer" id="stageBgLayer"></div>
+    <div class="stage-bg-tint mood-midnight_blue" id="stageBgTint"></div>
+    <div class="stage-ground-shadow"></div>
+
+    <div class="stage-pov-overlay" id="stagePovOverlay">
+      <span class="stage-pov-corner tl"></span>
+      <span class="stage-pov-corner tr"></span>
+      <span class="stage-pov-corner bl"></span>
+      <span class="stage-pov-corner br"></span>
+      <span class="stage-pov-tag">👁️ HOST POV • OPTICAL SYNC</span>
+    </div>
+
+    <div class="stage-quick-bar" id="stageQuickToolbar">
+      <div class="stage-quick-group">
+        <button type="button" class="stage-chip-btn is-active" id="stageDockToggleBtn" style="background:#0c4a6e; border-color:#38bdf8; color:#e0f2fe;" onclick="window.ChatHubStage && window.ChatHubStage.toggleBgStudio()" title="Toggle Canva-Style Stage Studio (Room, Full-Body Cast, Comic Bubbles & Timing)">🎨 Studio</button>
+        <button type="button" class="stage-chip-btn" onclick="window.ChatHubStage && window.ChatHubStage.toggleMultiBubbleMode()" id="stageQuickMultiBtn" title="Keep 2-3 comic bubbles & SFX visible together in frame like Canva">💬 Multi</button>
+      </div>
+      <div class="stage-quick-group">
+        <button type="button" class="stage-chip-btn" onclick="openCastModal()" title="Manage Cast Portraits & Full-Body Sprites">👥 Cast</button>
+        <button type="button" class="stage-chip-btn" style="background:#059669; border-color:#34d399; color:#fff;" onclick="startCinemaPlayback()" title="Play Episode / Stage Scene">▶ Play</button>
+        <button type="button" class="stage-chip-btn" onclick="toggleDropdownMenu(event)" title="Studio Menu">⋮</button>
+      </div>
+    </div>
+
+    <div class="stage-chars-layer" id="stageCharsContainer">
+      <div class="stage-char-slot slot-left" id="stageSlotLeft" data-slot="left">
+        <img class="stage-char-img" src="" alt="Left Character">
+        <div class="stage-char-placeholder" id="stagePlaceholderLeft">
+          <div class="stage-ph-title" id="stagePhNameLeft">Left Character</div>
+          <div class="stage-ph-spec">Full-Body PNG (2:3)<br>Fixed standing height</div>
+          <button type="button" class="stage-ph-btn primary" onclick="event.stopPropagation(); window.ChatHubStage && window.ChatHubStage.openCutoutForSlot('left')">✂️ Upload Cutout</button>
+          <button type="button" class="stage-ph-btn" onclick="event.stopPropagation(); window.ChatHubStage && window.ChatHubStage.assignStarterPose('left', 'girl')">✨ Starter Girl</button>
+        </div>
+        <div class="stage-char-fx-pop"></div>
+        <div class="stage-canva-char-hud">
+          <span id="stageCharHudLabelLeft">LEFT</span>
+          <button type="button" onclick="event.stopPropagation(); window.ChatHubStage && window.ChatHubStage.flipSlot('left')" title="Flip Horizontal">↔</button>
+          <button type="button" onclick="event.stopPropagation(); window.ChatHubStage && window.ChatHubStage.resetSlotTransform('left')" title="Reset Pos/Size">↺</button>
+        </div>
+      </div>
+      <div class="stage-char-slot slot-center" id="stageSlotCenter" data-slot="center">
+        <img class="stage-char-img" src="" alt="Center Character">
+        <div class="stage-char-placeholder" id="stagePlaceholderCenter">
+          <div class="stage-ph-title" id="stagePhNameCenter">Center Character</div>
+          <div class="stage-ph-spec">Full-Body PNG (2:3)</div>
+          <button type="button" class="stage-ph-btn primary" onclick="event.stopPropagation(); window.ChatHubStage && window.ChatHubStage.openCutoutForSlot('center')">✂️ Upload Cutout</button>
+          <button type="button" class="stage-ph-btn" onclick="event.stopPropagation(); window.ChatHubStage && window.ChatHubStage.assignStarterPose('center', 'boy')">✨ Starter Boy</button>
+        </div>
+        <div class="stage-char-fx-pop"></div>
+        <div class="stage-canva-char-hud">
+          <span id="stageCharHudLabelCenter">CENTER</span>
+          <button type="button" onclick="event.stopPropagation(); window.ChatHubStage && window.ChatHubStage.flipSlot('center')" title="Flip Horizontal">↔</button>
+          <button type="button" onclick="event.stopPropagation(); window.ChatHubStage && window.ChatHubStage.resetSlotTransform('center')" title="Reset Pos/Size">↺</button>
+        </div>
+      </div>
+      <div class="stage-char-slot slot-right" id="stageSlotRight" data-slot="right">
+        <img class="stage-char-img" src="" alt="Right Character">
+        <div class="stage-char-placeholder" id="stagePlaceholderRight">
+          <div class="stage-ph-title" id="stagePhNameRight">Right Character</div>
+          <div class="stage-ph-spec">Full-Body PNG (2:3)<br>Fixed standing height</div>
+          <button type="button" class="stage-ph-btn primary" onclick="event.stopPropagation(); window.ChatHubStage && window.ChatHubStage.openCutoutForSlot('right')">✂️ Upload Cutout</button>
+          <button type="button" class="stage-ph-btn" onclick="event.stopPropagation(); window.ChatHubStage && window.ChatHubStage.assignStarterPose('right', 'boy')">✨ Starter Boy</button>
+        </div>
+        <div class="stage-char-fx-pop"></div>
+        <div class="stage-canva-char-hud">
+          <span id="stageCharHudLabelRight">RIGHT</span>
+          <button type="button" onclick="event.stopPropagation(); window.ChatHubStage && window.ChatHubStage.flipSlot('right')" title="Flip Horizontal">↔</button>
+          <button type="button" onclick="event.stopPropagation(); window.ChatHubStage && window.ChatHubStage.resetSlotTransform('right')" title="Reset Pos/Size">↺</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="stage-empty-hint" id="stageEmptyHint" style="display:none;">
+      <div style="font-size:13.5px; font-weight:900; color:#f8fafc; margin-bottom:4px;">🎨 Canva-Style Comic Stage</div>
+      <div style="font-size:11px; color:#cbd5e1; margin-bottom:8px;">Characters stand in fixed Left/Right slots so clean overhead comic bubbles appear automatically.</div>
+      <div style="display:flex; gap:6px; justify-content:center; flex-wrap:wrap;">
+        <button type="button" class="stage-chip-btn" style="background:#0284c7; border-color:#38bdf8; color:#fff;" onclick="window.ChatHubStage && window.ChatHubStage.loadStarterStageDemo()">✨ Load Starter Pose Duo</button>
+        <button type="button" class="stage-chip-btn" onclick="window.ChatHubStage && window.ChatHubStage.toggleBgStudio(true, 'cast')">✂️ Full-Body Guide</button>
+      </div>
+    </div>
+
+    <div class="stage-banner-backdrop" id="stageBannerBackdrop"></div>
+    <div class="stage-manga-banner" id="stageMangaBanner">
+      <div class="stage-manga-banner-kicker" id="stageMangaBannerKicker">◈ SYSTEM ACTIVATED</div>
+      <div class="stage-manga-banner-text" id="stageMangaBannerText"></div>
+    </div>
+
+    <div class="stage-multi-bubbles-layer" id="stageMultiBubblesLayer"></div>
+
+    <div class="stage-bubble-wrap" id="stageBubbleWrap">
+      <div class="stage-bubble-action-pill" id="stageBubbleActionPill" onclick="event.stopPropagation()">
+        <button type="button" onclick="window.ChatHubStage && window.ChatHubStage.editCurrentStageMessage()" title="Edit text & exact delay seconds">✏️</button>
+        <button type="button" id="stagePillLockBtn" onclick="window.ChatHubStage && window.ChatHubStage.toggleLockActiveBubble()" title="Lock / Unlock position & size">🔓</button>
+        <button type="button" id="stagePillPinBtn" onclick="window.ChatHubStage && window.ChatHubStage.togglePinActiveBubble()" title="Pin bubble to stay visible on this comic frame">📌</button>
+        <button type="button" onclick="window.ChatHubStage && window.ChatHubStage.resetActiveBubblePos()" title="Reset position & size">↺</button>
+        <button type="button" style="color:#fca5a5;" onclick="window.ChatHubStage && window.ChatHubStage.deleteActiveBubble()" title="Delete this line / bubble">🗑️</button>
+      </div>
+      <div class="stage-bubble-box" id="stageBubbleBox" title="Drag anywhere to move (unlock first) • Drag ↘ to resize">
+        <div class="stage-bubble-svg-bg" id="stageBubbleSvgBg" aria-hidden="true"></div>
+        <div class="stage-bubble-content">
+          <div class="stage-bubble-header" id="stageBubbleHeader">
+            <div class="stage-bubble-meta-left">
+              <span class="stage-speaker-pill" id="stageSpeakerPill">Speaker</span>
+              <span class="stage-expr-chip" id="stageExprChip"></span>
+            </div>
+            <span class="stage-part-chip" id="stagePartChip">1/2</span>
+          </div>
+          <div class="stage-bubble-text" id="stageBubbleText"></div>
+        </div>
+        <button type="button" class="stage-bubble-resize-handle" id="stageBubbleResizeHandle" title="Drag ↘ to resize bubble">↘</button>
+      </div>
+    </div>
+
+    <!-- Edit Mode Line Stepper Pill -->
+    <div class="stage-preview-stepper" id="stagePreviewStepper">
+      <button type="button" onclick="window.ChatHubStage && window.ChatHubStage.stepPreviewLine(-1)" title="Previous Stage Line">◀</button>
+      <span id="stageStepperLabel">0 / 0</span>
+      <button type="button" onclick="window.ChatHubStage && window.ChatHubStage.stepPreviewLine(1)" title="Next Stage Line">▶</button>
+      <button type="button" onclick="window.ChatHubStage && window.ChatHubStage.editCurrentStageMessage()" title="Edit text, style & exact delay seconds">✏️</button>
+    </div>
+
+    <div class="stage-evidence-overlay" id="stageEvidenceOverlay">
+      <div class="stage-evidence-frame">
+        <img id="stageEvidenceImg" src="" alt="Stage Scene Media">
+      </div>
+    </div>
+
+    <div class="stage-spotlight-overlay" id="stageSpotlightOverlay">
+      <div class="stage-spotlight-inner-center">
+        <div class="stage-spotlight-slot" id="stageSpotlightSlot"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shared System Impact Spotlight Backdrop for Chat Scenes -->
+  <div class="chat-spotlight-backdrop" id="chatSpotlightBackdrop">
+    <div class="stage-spotlight-inner-center">
+      <div class="stage-spotlight-slot" id="chatSpotlightSlot"></div>
+    </div>
   </div>
 
   <!-- === SCROLLABLE CHAT STREAM === -->
@@ -530,6 +676,274 @@
 </div> <!-- /phoneWrapper -->
 
 <!-- ===================================================================== -->
+<!-- CANVA-STYLE STAGE STUDIO SIDE PANEL (DESKTOP) / BOTTOM SHEET (MOBILE) -->
+<!-- ===================================================================== -->
+<aside class="stage-studio-dock" id="stageStudioDock" aria-label="Canva Stage Studio">
+  <div class="stage-dock-header">
+    <div style="display:flex; align-items:center; gap:7px;">
+      <span style="font-size:15px;">🎨</span>
+      <div>
+        <div style="font-size:12.5px; font-weight:900; color:#f8fafc;">Comic Stage Studio</div>
+        <div style="font-size:10px; color:#94a3b8;">Auto-places lines &bull; Drag &amp; resize like Canva</div>
+      </div>
+    </div>
+    <button type="button" class="stage-chip-btn" onclick="window.ChatHubStage && window.ChatHubStage.closeBgStudio()" title="Hide Studio Panel">✕</button>
+  </div>
+
+  <div class="stage-dock-tabs">
+    <button type="button" class="stage-dock-tab active" data-dock-tab="room" onclick="window.ChatHubStage && window.ChatHubStage.switchStudioTab('room')">1. 🏠 Room</button>
+    <button type="button" class="stage-dock-tab" data-dock-tab="cast" onclick="window.ChatHubStage && window.ChatHubStage.switchStudioTab('cast')">2. 🧍 Cast</button>
+    <button type="button" class="stage-dock-tab" data-dock-tab="bubble" onclick="window.ChatHubStage && window.ChatHubStage.switchStudioTab('bubble')">3. 💬 Bubbles</button>
+  </div>
+
+  <div class="stage-dock-body">
+    <!-- TAB 1: ROOM BACKGROUND & AMBIENCE -->
+    <div class="stage-dock-panel active" id="stageDockPanel_room">
+      <div class="stage-dock-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:5px;">
+          <span class="stage-studio-sec-lbl" style="margin:0;">🖼️ Scene Background</span>
+          <button type="button" class="stage-chip-btn" onclick="window.ChatHubStage && window.ChatHubStage.resetRoomBg()" title="Clear custom BG back to Dark Room">↺ Default BG</button>
+        </div>
+        <div style="display:flex; gap:6px; margin-bottom:7px;">
+          <button type="button" class="stage-chip-btn" style="background:#0284c7; border-color:#38bdf8; color:#fff; padding:6px 10px;" onclick="document.getElementById('hiddenStageBgUpload').click()">⬆ Upload BG</button>
+          <input type="text" class="form-input" placeholder="Paste BG image URL..." style="flex:1; font-size:11px; padding:5px 8px;" onchange="window.ChatHubStage && window.ChatHubStage.setCustomBgUrl(this.value)">
+          <input type="file" id="hiddenStageBgUpload" accept="image/*" style="display:none;" onchange="window.ChatHubStage && window.ChatHubStage.handleCustomBgUpload(this)">
+        </div>
+        <div id="stageCustomBgList" style="display:none; gap:5px; flex-wrap:wrap; margin-bottom:6px;"></div>
+        <div class="stage-studio-preset-grid">
+          <button type="button" class="stage-chip-btn" onclick="window.ChatHubStage && window.ChatHubStage.selectPresetRoom('dark_room')">🌙 Dark Room</button>
+          <button type="button" class="stage-chip-btn" onclick="window.ChatHubStage && window.ChatHubStage.selectPresetRoom('rainy_alley')">🌧️ Rainy Alley</button>
+          <button type="button" class="stage-chip-btn" onclick="window.ChatHubStage && window.ChatHubStage.selectPresetRoom('penthouse')">🏙️ Boardroom</button>
+          <button type="button" class="stage-chip-btn" onclick="window.ChatHubStage && window.ChatHubStage.selectPresetRoom('biolab')">🧬 Bio-Lab</button>
+          <button type="button" class="stage-chip-btn" onclick="window.ChatHubStage && window.ChatHubStage.selectPresetRoom('archive')">👁️ 99-Archive</button>
+          <button type="button" class="stage-chip-btn" onclick="window.ChatHubStage && window.ChatHubStage.selectPresetRoom('system_blue')">⚡ Void Blue</button>
+        </div>
+      </div>
+
+      <div class="stage-dock-card">
+        <div class="stage-studio-sec-lbl">✨ Lighting, Blur &amp; Color Mood</div>
+        <div class="stage-studio-slider-row">
+          <span>Blur:</span>
+          <input type="range" id="stageStudioBlurSlider" min="0" max="16" step="1" value="2" oninput="window.ChatHubStage && window.ChatHubStage.setBgBlur(this.value)">
+          <span id="stageStudioBlurVal">2px</span>
+        </div>
+        <div class="stage-studio-slider-row">
+          <span>Dark/Bright:</span>
+          <input type="range" id="stageStudioDarkSlider" min="20" max="110" step="2" value="62" oninput="window.ChatHubStage && window.ChatHubStage.setBgBrightness(this.value / 100)">
+          <span id="stageStudioDarkVal">62%</span>
+        </div>
+        <div class="stage-studio-pill-row" style="margin-top:6px;">
+          <button type="button" class="stage-chip-btn" data-stage-mood="midnight_blue" onclick="window.ChatHubStage && window.ChatHubStage.setMood('midnight_blue')">🌙 Blue</button>
+          <button type="button" class="stage-chip-btn" data-stage-mood="shadow_violet" onclick="window.ChatHubStage && window.ChatHubStage.setMood('shadow_violet')">💜 Violet</button>
+          <button type="button" class="stage-chip-btn" data-stage-mood="crimson_danger" onclick="window.ChatHubStage && window.ChatHubStage.setMood('crimson_danger')">🩸 Red</button>
+          <button type="button" class="stage-chip-btn" data-stage-mood="biolab_cyan" onclick="window.ChatHubStage && window.ChatHubStage.setMood('biolab_cyan')">🧬 Cyan</button>
+          <button type="button" class="stage-chip-btn" data-stage-mood="warm_room" onclick="window.ChatHubStage && window.ChatHubStage.setMood('warm_room')">🕯️ Warm</button>
+        </div>
+      </div>
+
+      <div class="stage-dock-card">
+        <div class="stage-studio-sec-lbl">🖥️ System Spotlight Card Scale</div>
+        <div class="stage-studio-slider-row">
+          <span>Window Size:</span>
+          <input type="range" id="stageStudioSysScaleSlider" min="70" max="106" step="2" value="88" oninput="window.ChatHubStage && window.ChatHubStage.adjustSysSpotlightScale(this.value / 100, true)">
+          <span id="stageStudioSysScaleVal">88%</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: FULL-BODY CHARACTERS, ADD/SWAP/REMOVE & GUIDE -->
+    <div class="stage-dock-panel" id="stageDockPanel_cast">
+      <div class="stage-dock-card">
+        <div class="stage-studio-sec-lbl">➕ Add New Character to Stage</div>
+        <div style="display:flex; gap:5px; align-items:center;">
+          <input type="text" class="form-input" id="stageNewCharName" placeholder="Character name (e.g. Akira)" style="flex:1; font-size:11px; padding:5px 8px;">
+          <select class="form-select" id="stageNewCharSide" style="width:74px; font-size:10.5px; padding:5px;">
+            <option value="left">Left</option>
+            <option value="right">Right</option>
+          </select>
+          <button type="button" class="stage-chip-btn" style="background:#059669; border-color:#34d399; color:#fff; padding:5px 9px;" onclick="window.ChatHubStage && window.ChatHubStage.createAndAddStageCharacter()" title="Create new character and open Body Cutout">➕ Add</button>
+        </div>
+      </div>
+
+      <div class="stage-dock-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:4px;">
+          <span class="stage-studio-sec-lbl" style="margin:0;">🎭 Place &amp; Edit Body in Slot</span>
+          <div style="display:flex; gap:4px;">
+            <button type="button" class="stage-chip-btn" onclick="window.ChatHubStage && window.ChatHubStage.swapLeftRightSlots()" title="Swap Left and Right characters">🔄 L↔R</button>
+            <button type="button" class="stage-chip-btn" onclick="window.ChatHubStage && window.ChatHubStage.loadStarterStageDemo()" title="Load starter anime Boy + Girl full-body cutouts">✨ Starter</button>
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:5px; margin-bottom:6px;">
+          <button type="button" class="stage-chip-btn" data-select-slot="left" onclick="window.ChatHubStage && window.ChatHubStage.selectSlotForEdit('left')">⬅️ Left</button>
+          <button type="button" class="stage-chip-btn" data-select-slot="center" onclick="window.ChatHubStage && window.ChatHubStage.selectSlotForEdit('center')">⬇️ Center</button>
+          <button type="button" class="stage-chip-btn" data-select-slot="right" onclick="window.ChatHubStage && window.ChatHubStage.selectSlotForEdit('right')">➡️ Right</button>
+        </div>
+        <div style="display:grid; grid-template-columns:1.35fr 1fr; gap:5px; margin-bottom:4px;">
+          <select class="form-select" id="stageSlotCharSelect" style="font-size:11px; padding:5px 7px;" onchange="window.ChatHubStage && window.ChatHubStage.setSlotCharacter(this.value)" title="Choose which character stands in this slot"></select>
+          <select class="form-select" id="stageSlotPoseSelect" style="font-size:11px; padding:5px 7px;" onchange="window.ChatHubStage && window.ChatHubStage.setSlotPose(this.value)" title="Switch character body pose / expression">
+            <option value="normal">🙂 Normal</option>
+            <option value="shock">😱 Shock</option>
+            <option value="angry">😡 Angry</option>
+            <option value="smirk">😏 Smirk</option>
+            <option value="love">😍 Love</option>
+            <option value="cry">😭 Cry</option>
+            <option value="shadow">🌑 Shadow</option>
+          </select>
+        </div>
+        <div id="stageSlotEditorBody" style="display:flex; flex-direction:column; gap:6px;">
+          <div style="font-size:10.5px; color:#94a3b8;" id="stageActiveSlotInfo">Pick a character above or tap directly on Stage.</div>
+          <div style="display:flex; gap:5px; flex-wrap:wrap;">
+            <button type="button" class="stage-chip-btn" style="background:#0284c7; border-color:#38bdf8; color:#fff; flex:1;" onclick="window.ChatHubStage && window.ChatHubStage.openCutoutForActiveSlot()">✂️ Edit Body / Cutout</button>
+            <button type="button" class="stage-chip-btn" onclick="window.ChatHubStage && window.ChatHubStage.flipActiveSlot()">↔ Flip</button>
+            <button type="button" class="stage-chip-btn" onclick="window.ChatHubStage && window.ChatHubStage.resetActiveSlotTransform()">↺</button>
+          </div>
+          <div style="display:flex; gap:5px; flex-wrap:wrap;">
+            <button type="button" class="stage-chip-btn" style="flex:1; font-size:10px;" onclick="window.ChatHubStage && window.ChatHubStage.removeSlotCharacter()">🚫 Clear Slot</button>
+            <button type="button" class="stage-chip-btn" style="flex:1; font-size:10px; color:#fca5a5;" onclick="window.ChatHubStage && window.ChatHubStage.deleteActiveSlotCutout()">🗑️ Del Cutout</button>
+            <button type="button" class="stage-chip-btn" style="flex:1; font-size:10px; border-color:#991b1b; color:#fca5a5;" onclick="window.ChatHubStage && window.ChatHubStage.deleteCharacterFromCast()">🗑️ Del Char</button>
+          </div>
+          <div class="stage-studio-slider-row">
+            <span>Global Height:</span>
+            <input type="range" id="stageStudioCharScaleSlider" min="75" max="125" step="1" value="100" oninput="window.ChatHubStage && window.ChatHubStage.adjustCharScale(this.value / 100, true)">
+            <span id="stageStudioCharScaleVal">100%</span>
+          </div>
+          <div class="stage-studio-slider-row">
+            <span>Slot Height:</span>
+            <input type="range" id="stageSlotScaleSlider" min="70" max="135" step="1" value="100" oninput="window.ChatHubStage && window.ChatHubStage.setActiveSlotScale(this.value / 100)">
+            <span id="stageSlotScaleVal">100%</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="stage-dock-guide">
+        <strong>📐 Body PNG Guide:</strong>
+        <span>Use <b>transparent 2:3 PNG</b> (~500&times;900px) OR click <b>✂️ Edit Body / Cutout</b> to remove white/black BG in 1 tap!</span>
+      </div>
+
+      <div class="stage-dock-card">
+        <div class="stage-studio-sec-lbl">👁️ Camera &amp; Visibility</div>
+        <div class="stage-studio-pill-row">
+          <button type="button" class="stage-chip-btn" onclick="window.ChatHubStage && window.ChatHubStage.quickToggleStageCharacters()">🧍 Quick Show / Hide</button>
+          <button type="button" class="stage-chip-btn" id="stageQuickPovBtn" onclick="window.ChatHubStage && window.ChatHubStage.setPovMode(!window.ChatHubStage.state.povMode)">👁️ MC First-Person POV</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: AUTHENTIC MANGA BUBBLES, LOCK, PIN & TIMING -->
+    <div class="stage-dock-panel" id="stageDockPanel_bubble">
+      <div class="stage-dock-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:5px;">
+          <span class="stage-studio-sec-lbl" style="margin:0;">💬 Manga &amp; Manhwa Bubble Types</span>
+          <div style="display:flex; align-items:center; gap:4px;">
+            <span style="font-size:10px; color:#94a3b8;" id="stageBubbleTargetLabel">Editing Default</span>
+            <button type="button" class="stage-chip-btn" style="padding:2px 6px; border-color:#991b1b; color:#fca5a5;" onclick="window.ChatHubStage && window.ChatHubStage.deleteActiveBubble()" title="Delete selected bubble / line">🗑️</button>
+          </div>
+        </div>
+        <div class="stage-studio-pill-row">
+          <button type="button" class="stage-chip-btn" data-stage-bstyle="manga_round" onclick="window.ChatHubStage && window.ChatHubStage.applyBubbleStyleAction('manga_round')">💬 Manga Pill</button>
+          <button type="button" class="stage-chip-btn" data-stage-bstyle="comic_oval" onclick="window.ChatHubStage && window.ChatHubStage.applyBubbleStyleAction('comic_oval')">🥚 Manga Oval</button>
+          <button type="button" class="stage-chip-btn" data-stage-bstyle="think_cloud" onclick="window.ChatHubStage && window.ChatHubStage.applyBubbleStyleAction('think_cloud')">💭 Cloud Thought</button>
+          <button type="button" class="stage-chip-btn" data-stage-bstyle="sfx_burst" onclick="window.ChatHubStage && window.ChatHubStage.applyBubbleStyleAction('sfx_burst')">💥 Scream Burst</button>
+          <button type="button" class="stage-chip-btn" data-stage-bstyle="tremble_bubble" onclick="window.ChatHubStage && window.ChatHubStage.applyBubbleStyleAction('tremble_bubble')">❄️ Tremble Shock</button>
+          <button type="button" class="stage-chip-btn" data-stage-bstyle="flash_spikes" onclick="window.ChatHubStage && window.ChatHubStage.applyBubbleStyleAction('flash_spikes')">⚡ Speed Flash</button>
+          <button type="button" class="stage-chip-btn" data-stage-bstyle="dark_whisper" onclick="window.ChatHubStage && window.ChatHubStage.applyBubbleStyleAction('dark_whisper')">🌑 Villain Aura</button>
+          <button type="button" class="stage-chip-btn" data-stage-bstyle="manga_box" onclick="window.ChatHubStage && window.ChatHubStage.applyBubbleStyleAction('manga_box')">📜 Narrator Box</button>
+          <button type="button" class="stage-chip-btn" data-stage-bstyle="soft_halo" onclick="window.ChatHubStage && window.ChatHubStage.applyBubbleStyleAction('soft_halo')">🌀 Soft Dream</button>
+          <button type="button" class="stage-chip-btn" data-stage-bstyle="vn_glass" onclick="window.ChatHubStage && window.ChatHubStage.applyBubbleStyleAction('vn_glass')">🪟 Glass</button>
+          <button type="button" class="stage-chip-btn" data-stage-bstyle="cyber_hud" onclick="window.ChatHubStage && window.ChatHubStage.applyBubbleStyleAction('cyber_hud')">💠 HUD</button>
+        </div>
+      </div>
+
+      <div class="stage-dock-card">
+        <div class="stage-studio-sec-lbl">🎨 Fill, Text &amp; Ink Border Color</div>
+        <div style="display:flex; gap:5px; flex-wrap:wrap; margin-bottom:7px;">
+          <button type="button" class="stage-swatch-btn" style="background:#ffffff; color:#0f172a;" onclick="window.ChatHubStage && window.ChatHubStage.applyBubbleColors('#ffffff', '#0f172a', '#090d16')">White</button>
+          <button type="button" class="stage-swatch-btn" style="background:#fef08a; color:#0f172a;" onclick="window.ChatHubStage && window.ChatHubStage.applyBubbleColors('#fef08a', '#0f172a', '#090d16')">Yellow</button>
+          <button type="button" class="stage-swatch-btn" style="background:#0f172a; color:#f8fafc;" onclick="window.ChatHubStage && window.ChatHubStage.applyBubbleColors('#0f172a', '#f8fafc', '#38bdf8')">Dark</button>
+          <button type="button" class="stage-swatch-btn" style="background:#ffe4e6; color:#881337;" onclick="window.ChatHubStage && window.ChatHubStage.applyBubbleColors('#ffe4e6', '#881337', '#be123c')">Pink</button>
+          <button type="button" class="stage-swatch-btn" style="background:#cffafe; color:#0c4a6e;" onclick="window.ChatHubStage && window.ChatHubStage.applyBubbleColors('#cffafe', '#0c4a6e', '#0284c7')">Cyan</button>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px; align-items:center;">
+          <label style="font-size:10px; color:#94a3b8; display:flex; align-items:center; gap:4px;">Fill <input type="color" id="stageBubbleFillColor" value="#ffffff" onchange="window.ChatHubStage && window.ChatHubStage.applyCustomColorProp('fill', this.value)"></label>
+          <label style="font-size:10px; color:#94a3b8; display:flex; align-items:center; gap:4px;">Text <input type="color" id="stageBubbleTextColor" value="#0f172a" onchange="window.ChatHubStage && window.ChatHubStage.applyCustomColorProp('text', this.value)"></label>
+          <label style="font-size:10px; color:#94a3b8; display:flex; align-items:center; gap:4px;">Ink <input type="color" id="stageBubbleBorderColor" value="#090d16" onchange="window.ChatHubStage && window.ChatHubStage.applyCustomColorProp('border', this.value)"></label>
+        </div>
+      </div>
+
+      <div class="stage-dock-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+          <span class="stage-studio-sec-lbl" style="margin:0;">🔒 Lock, Resize &amp; Fine Nudge</span>
+          <div style="display:flex; gap:4px;">
+            <button type="button" class="stage-chip-btn" id="stageDockLockBtn" onclick="window.ChatHubStage && window.ChatHubStage.toggleLockActiveBubble()">🔓 Unlock</button>
+            <button type="button" class="stage-chip-btn" onclick="window.ChatHubStage && window.ChatHubStage.resetActiveBubblePos()" title="Snap back to smart overhead zone">↺ Snap</button>
+          </div>
+        </div>
+        <div class="stage-studio-slider-row">
+          <span>Box Scale:</span>
+          <input type="range" id="stageStudioBubbleScaleSlider" min="70" max="130" step="2" value="100" oninput="window.ChatHubStage && window.ChatHubStage.adjustBubbleScale(this.value / 100, true)">
+          <span id="stageStudioBubbleScaleVal">100%</span>
+        </div>
+        <div class="stage-studio-slider-row">
+          <span>Bubble Width:</span>
+          <input type="range" id="stageDockBubbleWidthSlider" min="110" max="320" step="4" value="200" oninput="window.ChatHubStage && window.ChatHubStage.setActiveBubbleWidth(this.value)">
+          <span id="stageDockBubbleWidthVal">Auto</span>
+        </div>
+        <div class="stage-studio-slider-row">
+          <span>Text Size:</span>
+          <input type="range" id="stageDockBubbleFontSlider" min="10" max="24" step="1" value="14" oninput="window.ChatHubStage && window.ChatHubStage.setActiveBubbleFontPx(this.value)">
+          <span id="stageDockBubbleFontVal">Auto</span>
+        </div>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-top:2px;">
+          <span style="font-size:10px; color:#94a3b8;">Fine Move:</span>
+          <div style="display:flex; gap:4px;">
+            <button type="button" class="stage-chip-btn" onclick="window.ChatHubStage && window.ChatHubStage.nudgeActiveBubble(-2, 0)">⬅️</button>
+            <button type="button" class="stage-chip-btn" onclick="window.ChatHubStage && window.ChatHubStage.nudgeActiveBubble(0, -2)">⬆️</button>
+            <button type="button" class="stage-chip-btn" onclick="window.ChatHubStage && window.ChatHubStage.nudgeActiveBubble(0, 2)">⬇️</button>
+            <button type="button" class="stage-chip-btn" onclick="window.ChatHubStage && window.ChatHubStage.nudgeActiveBubble(2, 0)">➡️</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="stage-dock-card">
+        <div class="stage-studio-sec-lbl">📌 Frame Isolation &amp; Rules</div>
+        <div style="display:flex; gap:5px; flex-wrap:wrap;">
+          <button type="button" class="stage-chip-btn" id="stageDockPinBtn" onclick="window.ChatHubStage && window.ChatHubStage.togglePinActiveBubble()">📌 Pin Bubble to Frame</button>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:5px; margin-top:5px;">
+          <label style="display:flex; align-items:center; gap:6px; font-size:11px; color:#cbd5e1; cursor:pointer;">
+            <input type="checkbox" id="stageStudioShowSpeakerChk" onchange="window.ChatHubStage && window.ChatHubStage.toggleShowSpeakerBadge(this.checked)">
+            <span>🏷️ Show Character Name Pill inside bubble</span>
+          </label>
+          <label style="display:flex; align-items:center; gap:6px; font-size:11px; color:#cbd5e1; cursor:pointer;">
+            <input type="checkbox" id="stageStudioAutoSplitChk" checked onchange="window.ChatHubStage && window.ChatHubStage.toggleAutoSplitLong(this.checked)">
+            <span>✂️ Auto-split long lines into clean comic parts</span>
+          </label>
+          <label style="display:flex; align-items:center; gap:6px; font-size:11px; color:#cbd5e1; cursor:pointer;">
+            <input type="checkbox" id="stageStudioMultiBubbleChk" onchange="window.ChatHubStage && window.ChatHubStage.toggleMultiBubbleMode(this.checked)">
+            <span>💥 Dual-Slot Multi Frame (1L + 1R + SFX or Pinned)</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="stage-dock-card">
+        <div class="stage-studio-sec-lbl">⏱️ Selected Line Timing (Seconds)</div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+          <div>
+            <div style="font-size:10px; color:#94a3b8; margin-bottom:2px;">Delay Before (sec)</div>
+            <input type="number" class="form-input" id="stageDockPreDelayInp" min="0" max="60" step="0.1" placeholder="Auto" style="padding:5px 8px; font-size:11.5px;" onchange="window.ChatHubStage && window.ChatHubStage.setActiveBubbleTiming()">
+          </div>
+          <div>
+            <div style="font-size:10px; color:#94a3b8; margin-bottom:2px;">Hold / Stay (sec)</div>
+            <input type="number" class="form-input" id="stageDockHoldDelayInp" min="0" max="60" step="0.1" placeholder="Auto" style="padding:5px 8px; font-size:11.5px;" onchange="window.ChatHubStage && window.ChatHubStage.setActiveBubbleTiming()">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</aside>
+</div> <!-- /appStageShell -->
+
+<!-- ===================================================================== -->
 <!-- TOP-LEVEL FULL-VIEWPORT OVERLAY MODALS & STUDIOS                       -->
 <!-- ===================================================================== -->
 
@@ -629,6 +1043,14 @@
           <span style="font-size:11px; font-weight:800; color:#38bdf8; background:rgba(56,189,248,0.12); padding:5px 12px; border-radius:8px; border:1px solid rgba(56,189,248,0.25);">Click card to switch scene</span>
         </div>
         <div class="global-app-grid">
+          <button type="button" class="global-app-card" id="globalCardStage" onclick="switchAppMode('stage'); closeGlobalSettingsModal();">
+            <span class="global-app-icon">🎭</span>
+            <div class="global-app-info">
+              <span class="global-app-title">Story Stage / Room</span>
+              <span class="global-app-desc" id="stageSceneStats">Full-screen anime room, full-body sprites &amp; POV transitions</span>
+            </div>
+            <span class="global-app-badge" id="globalBadgeStage">SWITCH</span>
+          </button>
           <button type="button" class="global-app-card" id="globalCardWa" onclick="switchAppMode('whatsapp'); closeGlobalSettingsModal();">
             <span class="global-app-icon">📱</span>
             <div class="global-app-info">
@@ -1063,11 +1485,16 @@
     </div>
     
     <div class="modal-body" style="display:flex; flex-direction:column; gap:14px; padding:18px 22px; overflow-y:auto;">
-      <div style="background:#090d16; border:1px solid #334155; border-radius:12px; padding:10px 14px;">
-        <p style="font-size:12px; color:#cbd5e1; margin:0; line-height:1.5;">
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="btn-primary-comic" id="wardrobeTabExprBtn" style="flex:1; padding:7px 10px; font-size:11.5px;" onclick="switchCharWardrobeTab('expr')">😊 Face Portraits</button>
+        <button type="button" class="btn-secondary-comic" id="wardrobeTabStageBtn" style="flex:1; padding:7px 10px; font-size:11.5px; background:#0f172a; border:1px solid #38bdf8; color:#bae6fd; border-radius:10px; font-weight:800; cursor:pointer;" onclick="switchCharWardrobeTab('stage')">🧍 Full-Body Stage Sprites</button>
+      </div>
+      <div id="wardrobeHelpBanner" style="background:#090d16; border:1px solid #334155; border-radius:12px; padding:10px 14px;">
+        <p id="wardrobeHelpText" style="font-size:12px; color:#cbd5e1; margin:0; line-height:1.5;">
           Upload custom face photos or anime drawings for each emotion below. In scripts and chat, messages with matching emotion tags (e.g. <code style="color:#facc15; font-weight:800;">[Nobita:cry]</code>, <code style="color:#facc15; font-weight:800;">[Doraemon:angry]</code>, <code style="color:#facc15; font-weight:800;">[Nobita:shock]</code>) will <strong>automatically display that exact face</strong>!
         </p>
       </div>
+      <input type="file" id="hiddenStageSpriteInput" accept="image/png,image/webp,image/*" style="display:none;">
 
       <!-- EXPRESSIONS GRID -->
       <div id="charExpressionGrid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(130px, 1fr)); gap:12px;"></div>
@@ -1167,69 +1594,105 @@
       <button type="button" class="script-tab-btn active" id="tabBtnScriptText" onclick="switchScriptStudioTab('text')">
         <span>📜</span> <span>Dialogue Script</span>
       </button>
+      <button type="button" class="script-tab-btn" id="tabBtnScriptPrompt" onclick="switchScriptStudioTab('prompt')">
+        <span>🤖</span> <span>AI Master Prompt</span>
+      </button>
       <button type="button" class="script-tab-btn" id="tabBtnScriptJson" onclick="switchScriptStudioTab('json')">
         <span>📦</span> <span>JSON Studio</span>
       </button>
       <button type="button" class="script-tab-btn" id="tabBtnScriptLibrary" onclick="switchScriptStudioTab('library')">
-        <span>📚</span> <span>Story Library (6 Presets)</span>
+        <span>📚</span> <span>Story Library (6)</span>
       </button>
     </div>
 
-    <div class="modal-body" style="padding:14px 16px; display:flex; flex-direction:column; gap:10px;">
+    <div class="modal-body" style="padding:12px 16px; display:flex; flex-direction:column; gap:10px;">
       
       <!-- TAB PANEL 1: SCRIPT TEXT -->
       <div class="script-tab-panel active" id="scriptPanelText">
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
-          <div class="script-format-tags">
-            <span class="script-tag-pill" onclick="insertScriptTag('[Nobita:normal]: Hello!')" title="Click to insert dialogue with emotion">[Name:emotion]: text</span>
-            <span class="script-tag-pill" onclick="insertScriptTag('/delay 1.5sec')" title="Click to insert typing delay">/delay 1.5sec</span>
-            <span class="script-tag-pill" onclick="insertScriptTag('[PAUSE: 2s]')" title="Click to insert suspense pause">[PAUSE: 2s]</span>
-            <span class="script-tag-pill" onclick="insertScriptTag('[SCENE: chatgpt]')" title="Click to switch scene to ChatGPT">[SCENE: chatgpt]</span>
-            <span class="script-tag-pill" onclick="insertScriptTag('[SCENE: gemini]')" title="Click to switch scene to Gemini">[SCENE: gemini]</span>
-            <span class="script-tag-pill" onclick="insertScriptTag('[SCENE: whatsapp]')" title="Click to switch scene to WhatsApp">[SCENE: whatsapp]</span>
-            <span class="script-tag-pill" onclick="insertScriptTag('[CHAT: private: Shizuka]')" title="Click to switch to 1-on-1 private DM">[CHAT: private: Name]</span>
-            <span class="script-tag-pill" onclick="insertScriptTag('[CHAT: group]')" title="Click to switch to squad group chat">[CHAT: group]</span>
-            <span class="script-tag-pill" onclick="insertScriptTag('[CHAT: global]')" title="Click to switch to global community channel">[CHAT: global]</span>
-            <span class="script-tag-pill" onclick="insertScriptTag('[QUEST: ⚠️ URGENT QUEST: Enter mission objective here]')" title="Click to insert Solo Leveling quest alert">[QUEST: text]</span>
-            <span class="script-tag-pill" onclick="insertScriptTag('[SYS_STATUS: Kaito | S-RANK | HP:100 | MP:85 | STR:142, AGI:168]')" title="Click to insert Manhwa RPG Status Window" style="border-color:#00f0ff; color:#00f0ff;">[SYS_STATUS: ...]</span>
-            <span class="script-tag-pill" onclick="insertScriptTag('[SYS_LEVELUP: LV. 12 -> LV. 13 | NEW SKILL: Shadow Extraction | STR +15, AGI +12, ATK +20%, CRIT +10%]')" title="Click to insert Level-Up & Stat Gain Window" style="border-color:#4ade80; color:#4ade80;">[SYS_LEVELUP: ...]</span>
-            <span class="script-tag-pill" onclick="insertScriptTag('[SYS_INVENTORY: 125,400 G | Kasaka Fang (MYTHIC, EQUIPPED), Elixir of Life (EPIC, x3), Mana Crystal (RARE, x14), Monarch Key (MYTHIC, LOCKED)]')" title="Click to insert Solo Leveling Grid Inventory" style="border-color:#38bdf8; color:#7dd3fc;">[SYS_INVENTORY: ...]</span>
-            <span class="script-tag-pill" onclick="insertScriptTag('[SYS_SHOP: SYSTEM COIN SHOP | 120,000 G | Demon Daggers (80,000 G, LEGENDARY), Full Potion (5,000 G, EPIC), Abyss Crown (LOCKED LV.50, MYTHIC)]')" title="Click to insert System Coin Shop" style="border-color:#facc15; color:#fde047;">[SYS_SHOP: ...]</span>
-            <span class="script-tag-pill" onclick="insertScriptTag('[SYS_TIMER: 10s | PENALTY: SURVIVE | Failure triggers Penalty Zone when countdown hits 00:00!]')" title="Click to insert Dynamic Penalty Countdown Timer" style="border-color:#ef4444; color:#fca5a5;">[SYS_TIMER: 10s...]</span>
-            <span class="script-tag-pill" onclick="insertScriptTag('[SYS_QUESTBOARD: DAILY QUEST: TRAIN TO POWER | 🔥 7-DAY STREAK | Push-ups 100/100, Squats 100/100, 10km Run 8/10]')" title="Click to insert Guild / Daily Quest Board" style="border-color:#00f0ff; color:#a5f3fc;">[SYS_QUESTBOARD: ...]</span>
-            <span class="script-tag-pill" onclick="insertScriptTag('[SYS_SHADOWARMY: SHADOW SOLDIER ROSTER | 🌑 3/20 SLOTS | Igris (LEGENDARY, EQUIPPED), Beru (MYTHIC, EQUIPPED), Tank (EPIC)]')" title="Click to insert Shadow Army Roster" style="border-color:#a855f7; color:#d8b4fe;">[SYS_SHADOWARMY: ...]</span>
-            <span class="script-tag-pill" onclick="insertScriptTag('[SYS_ITEM: Shadow Fang | S-RANK | ATK:+185, Crit:+35% | Bleed effect on hit]')" title="Click to insert Item / Artifact Card" style="border-color:#a855f7; color:#d8b4fe;">[SYS_ITEM: ...]</span>
-            <span class="script-tag-pill" onclick="insertScriptTag('[SYS_LOADING: SYSTEM AWAKENING... | 100 | Synchronizing Monarch authority...]')" title="Click to insert Animated Loading Window" style="border-color:#10b981; color:#6ee7b7;">[SYS_LOADING: ...]</span>
-            <span class="script-tag-pill" onclick="insertScriptTag('[SYS_AFFECTION: Hana | 40->78 | Caught completely off-guard!]')" title="Click to insert Otome Affection Meter" style="border-color:#ec4899; color:#f9a8d4;">[SYS_AFFECTION: ...]</span>
-            <span class="script-tag-pill" onclick="insertScriptTag('[SYS_CONSTELLATION: Abyssal Flame Dragon | +500 Coins | Cheers at your comeback!]')" title="Click to insert Constellation Sponsor Alert" style="border-color:#facc15; color:#fde047;">[SYS_CONSTELLATION: ...]</span>
-            <span class="script-tag-pill" onclick="insertScriptTag('[SYS_RELIC: DEVOUR | UNIQUE ABILITY OF THE SPEAR OF LIFE | WHEN ALL VITALITY IS LOST, IT INDISCRIMINATELY ABSORBS ALL SURROUNDING AURA. | icon=demonic_eye]')" title="Click to insert Ornate Thorn Relic / Unique Ability Card" style="border-color:#f43f5e; color:#fde047;">[SYS_RELIC: ...]</span>
-            <span class="script-tag-pill" onclick="insertScriptTag('[SYS_CODEX: [INTERVERSE MONEY EXCHANGE] | - ALL THE WORLDS USE GOLD.\\n- EXCHANGE GOLD FOR CASH BY PAYING A FEE.\\n- ADULTS ONLY AFTER AGE CHECK. | icon=gold_exchange]')" title="Click to insert Blueprint System Codex / World Rule Card" style="border-color:#38bdf8; color:#bae6fd;">[SYS_CODEX: ...]</span>
-            <span class="script-tag-pill" onclick="insertScriptTag('[SYSTEM: 🎬 EPISODE 1: TITLE]')" title="Click to insert episode or scene banner">[SYSTEM: text]</span>
-            <span class="script-tag-pill" onclick="insertScriptTag('[Nobita:shock:vineboom]: NANI?!')" title="Click to insert dialogue with face and sound effect">[Name:shock:vineboom]: text</span>
-            <span class="script-tag-pill" onclick="insertScriptTag('[Nobita:sfx]: 💥 BAM!!')" title="Click to insert animated Manga SFX Burst (BAM!!, NANI?!, BRUH..., ARISE!!)" style="border-color:#facc15; color:#facc15;">[Name:sfx]: 💥 BAM!!</span>
-            <span class="script-tag-pill" onclick="insertScriptTag('[Nobita:STICKER]: DEAD')" title="Click to trigger reaction sticker">[Name:STICKER]: label</span>
-            <span class="script-tag-pill" onclick="insertScriptTag('[CHOICE: Choose reply | Option A -> Nobita: Reply A | Option B -> Doraemon: Reply B]')" title="Click to insert interactive branching choice dilemma" style="border-color:#ec4899; color:#f472b6;">[CHOICE: Option A | Option B]</span>
+        <!-- Clean Primary Toolbar -->
+        <div class="script-toolbar-row">
+          <div class="script-toolbar-group">
+            <select class="script-demo-select" id="demoScriptSelect" onchange="if(this.value){loadDemoScriptIntoModal(Number(this.value)); this.value='';}" title="Load a sample script into the editor">
+              <option value="">⚡ Load Sample...</option>
+              <option value="6">🌟 Master Showcase (All Features)</option>
+              <option value="1">⚡ 1: System Quest Comedy</option>
+              <option value="2">💖 2: Rom-Com Private DM</option>
+              <option value="3">🌙 3: 2:47 AM Mystery</option>
+              <option value="4">🤖 4: Multiverse AI (WA→GPT→Gem)</option>
+              <option value="5">🔥 5: High-Retention Hook</option>
+            </select>
+            <button type="button" class="icon-btn" style="background:#1e293b; border:1px solid #334155; color:#e2e8f0; font-size:11px; padding:4px 8px;" onclick="openAssetManagerModal('scriptModal')" title="Open Studio Asset Manager">📦 Assets</button>
+            <button type="button" class="icon-btn" style="background:#064e3b; border:1px solid #059669; color:#a7f3d0; font-size:11px; padding:4px 8px;" onclick="openMarketplaceModal('scriptModal')" title="Browse free story scripts or publish your own">🏪 Market</button>
+            <button type="button" class="icon-btn" style="background:#0f172a; border:1px solid #334155; color:#38bdf8; font-size:11px; padding:4px 8px;" onclick="loadCurrentChatIntoScriptEditor()" title="Convert current chat into screenplay dialogue script">💬 Chat ➔ Script</button>
+            <button type="button" class="icon-btn" style="background:#3b0764; border:1px solid #7e22ce; color:#e9d5ff; font-size:11px; padding:4px 8px;" onclick="convertScriptToJsonView()" title="Convert script into JSON">🔄 To JSON</button>
           </div>
-          <div style="display:flex; gap:6px; margin-left:auto; flex-wrap:wrap; align-items:center;">
-            <button type="button" class="icon-btn" style="background:linear-gradient(135deg,#10b981 0%,#059669 100%); color:#fff; font-size:11px; padding:4px 9px;" onclick="openMarketplaceModal('scriptModal')" title="Browse free story scripts or publish your own">🏪 Marketplace</button>
-            <button type="button" class="icon-btn" style="background:#6366f1; color:#fff; font-size:11px; padding:4px 9px;" onclick="openAssetManagerModal('scriptModal')" title="Open Studio Asset Manager">📦 Assets</button>
-            <button type="button" class="icon-btn" style="background:#10b981; color:#fff; font-size:11px; padding:4px 9px;" onclick="loadCurrentChatIntoScriptEditor()" title="Convert current chat into screenplay dialogue script">💬 Chat to Script</button>
-            <button type="button" class="icon-btn" style="background:#1e293b; color:#cbd5e1; border:1px solid #475569; font-size:11px; font-weight:700; padding:4px 10px;" onclick="copyRawStudioAssetList()" title="Option 1: Copy clean raw studio assets list (characters, faces, photos, stickers, SFX, songs)">📋 1. Copy Assets List</button>
-            <button type="button" class="icon-btn" style="background:linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); color:#fff; font-size:11px; font-weight:800; padding:4px 12px; box-shadow:0 2px 10px rgba(59,130,246,0.4);" onclick="copyMasterAiPrompt()" title="Option 2: Copy the ultimate all-in-one Master AI Screenplay Prompt with all genres & full story examples">🎬 2. Copy Master AI Prompt</button>
-            <button type="button" class="icon-btn" style="background:#8b5cf6; color:#fff; font-size:11px; padding:4px 9px;" onclick="convertScriptToJsonView()" title="Convert script into JSON">🔄 To JSON</button>
-            <div style="display:inline-flex; gap:3px; flex-wrap:wrap; align-items:center;">
-              <button type="button" class="icon-btn" style="background:linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color:#fff; font-size:11px; padding:4px 9px; font-weight:900; box-shadow:0 2px 8px rgba(245,158,11,0.35);" onclick="loadDemoScriptIntoModal(6)" title="Sample 6: Ultimate All-In-One Master Showcase (Every Single Feature in 1 Script)">🌟 Master Showcase</button>
-              <button type="button" class="icon-btn" style="background:#f59e0b; color:#0f172a; font-size:11px; padding:4px 7px; font-weight:700;" onclick="loadDemoScriptIntoModal(1)" title="Sample 1: System Quest (Comedy & Action)">⚡ Quest</button>
-              <button type="button" class="icon-btn" style="background:#ec4899; color:#fff; font-size:11px; padding:4px 7px; font-weight:700;" onclick="loadDemoScriptIntoModal(2)" title="Sample 2: Rom-Com Dilemma (Romance & Banter)">⚡ Romance</button>
-              <button type="button" class="icon-btn" style="background:#0284c7; color:#fff; font-size:11px; padding:4px 7px; font-weight:700;" onclick="loadDemoScriptIntoModal(3)" title="Sample 3: Midnight Mystery (Suspense & Thriller)">⚡ Mystery</button>
-              <button type="button" class="icon-btn" style="background:#8b5cf6; color:#fff; font-size:11px; padding:4px 7px; font-weight:700;" onclick="loadDemoScriptIntoModal(4)" title="Sample 4: Multiverse AI (WhatsApp ➔ ChatGPT ➔ Gemini)">⚡ Multiverse</button>
-              <button type="button" class="icon-btn" style="background:#ef4444; color:#fff; font-size:11px; padding:4px 7px; font-weight:700;" onclick="loadDemoScriptIntoModal(5)" title="Sample 5: Viral Hook (High-Retention Reels/Shorts Opener)">🔥 Hook</button>
+          <div class="script-toolbar-group">
+            <button type="button" class="icon-btn" style="background:linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); color:#fff; font-size:11px; font-weight:800; padding:5px 11px; box-shadow:0 2px 10px rgba(59,130,246,0.35);" onclick="switchScriptStudioTab('prompt')" title="Open the dedicated AI Master Prompt studio, live preview & clipboard copy">🤖 AI Master Prompt ➔</button>
+          </div>
+        </div>
+
+        <!-- Categorized Single-Row Quick Tag Strip -->
+        <div class="script-tag-bar-box">
+          <div class="script-tag-cat-row">
+            <div class="script-tag-cats">
+              <span style="font-size:10px; font-weight:900; color:#64748b; text-transform:uppercase; margin-right:2px;">Insert Tag:</span>
+              <button type="button" class="script-tag-cat-btn active" id="scriptTagCatBtn_core" onclick="switchScriptTagCategory('core')">💬 Core & Scenes</button>
+              <button type="button" class="script-tag-cat-btn" id="scriptTagCatBtn_sys" onclick="switchScriptTagCategory('sys')">💠 Manhwa [SYS_*]</button>
+              <button type="button" class="script-tag-cat-btn" id="scriptTagCatBtn_fx" onclick="switchScriptTagCategory('fx')">💥 FX, Media & Choice</button>
+            </div>
+            <button type="button" class="script-tag-cat-btn" id="toggleQuickTagsBtn" onclick="toggleQuickTagsStrip()" style="border-style:dashed;">Hide ▴</button>
+          </div>
+
+          <div id="scriptQuickTagsRows">
+            <div class="script-format-tags active" id="scriptTagGroup_core">
+              <span class="script-tag-pill" onclick="insertScriptTag('[Nobita:normal]: Hello!')" title="Insert dialogue with expression">[Name:expr]: text</span>
+              <span class="script-tag-pill" onclick="insertScriptTag('/delay 1.5sec')" title="Insert typing/reading delay">/delay 1.5sec</span>
+              <span class="script-tag-pill" onclick="insertScriptTag('[PAUSE: 2s]')" title="Insert dramatic suspense pause">[PAUSE: 2s]</span>
+              <span class="script-tag-pill" onclick="insertScriptTag('[SPEED: 1.25x]')" title="Adjust playback speed mid-story">[SPEED: 1.25x]</span>
+              <span class="script-tag-pill" onclick="insertScriptTag('[SCENE: stage]')" title="Switch to Full-Screen Room Stage">[SCENE: stage]</span>
+              <span class="script-tag-pill" onclick="insertScriptTag('[STAGE_BG: dark_room]')" title="Change Stage room background">[STAGE_BG: dark_room]</span>
+              <span class="script-tag-pill" onclick="insertScriptTag('[STAGE_ENTER: Sera | left | slide-left]')" title="Slide character onto Stage">[STAGE_ENTER: ...]</span>
+              <span class="script-tag-pill" onclick="insertScriptTag('[STAGE_POV: on]')" title="Switch Stage to first-person MC POV">[STAGE_POV: on]</span>
+              <span class="script-tag-pill" onclick="insertScriptTag('[MC:think]: Wait... what is this glowing blue screen?!')" title="Stage Thinking Cloud Bubble">[Name:think]: thought</span>
+              <span class="script-tag-pill" onclick="insertScriptTag('[STAGE_BUBBLE: manga_round]')" title="Set Stage Bubble Style (manga_round|vn_glass|think_cloud|cyber_hud|wa_card)">[STAGE_BUBBLE: ...]</span>
+              <span class="script-tag-pill" onclick="insertScriptTag('[SCENE: chatgpt]')" title="Switch phone interface to ChatGPT">[SCENE: chatgpt]</span>
+              <span class="script-tag-pill" onclick="insertScriptTag('[SCENE: gemini]')" title="Switch phone interface to Gemini">[SCENE: gemini]</span>
+              <span class="script-tag-pill" onclick="insertScriptTag('[SCENE: whatsapp]')" title="Switch phone interface back to WhatsApp">[SCENE: whatsapp]</span>
+              <span class="script-tag-pill" onclick="insertScriptTag('[CHAT: private: Shizuka]')" title="Switch to 1-on-1 private DM">[CHAT: private: Name]</span>
+              <span class="script-tag-pill" onclick="insertScriptTag('[CHAT: group]')" title="Switch to squad group chat">[CHAT: group]</span>
+              <span class="script-tag-pill" onclick="insertScriptTag('[CHAT: global]')" title="Switch to global broadcast channel">[CHAT: global]</span>
+              <span class="script-tag-pill" onclick="insertScriptTag('[SYSTEM: 🎬 EPISODE 1: TITLE]')" title="Insert centered episode/scene banner">[SYSTEM: text]</span>
+            </div>
+
+            <div class="script-format-tags" id="scriptTagGroup_sys">
+              <span class="script-tag-pill" onclick="insertScriptTag('[SYS_STATUS: Nobita | S-RANK | HP:100 | MP:85 | STR:142, AGI:168]')" title="Manhwa Player Status Window" style="border-color:#00f0ff; color:#00f0ff;">[SYS_STATUS: ...]</span>
+              <span class="script-tag-pill" onclick="insertScriptTag('[SYS_QUEST: TRIAL OF COURAGE | Accept contract before 00:00? | reward=500 G | penalty=-30 HP | pass=+500G,+50EXP,ITEM:Key | fail=-30HP | timer=10s]')" title="Interactive RPG Quest with timer & rewards" style="border-color:#38bdf8; color:#bae6fd;">[SYS_QUEST: ...]</span>
+              <span class="script-tag-pill" onclick="insertScriptTag('[SYS_LEVELUP: LV. 12 -> LV. 13 | NEW SKILL: Shadow Extraction | STR +15, AGI +12, ATK +20%]')" title="Level-Up & Stat Gain Window" style="border-color:#4ade80; color:#4ade80;">[SYS_LEVELUP: ...]</span>
+              <span class="script-tag-pill" onclick="insertScriptTag('[SYS_INVENTORY: 125,400 G | Kasaka Fang (MYTHIC, EQUIPPED), Elixir of Life (EPIC, x3), Monarch Key (MYTHIC, LOCKED)]')" title="Grid Inventory Vault" style="border-color:#38bdf8; color:#7dd3fc;">[SYS_INVENTORY: ...]</span>
+              <span class="script-tag-pill" onclick="insertScriptTag('[SYS_SHOP: SYSTEM COIN SHOP | 120,000 G | Demon King\'s Daggers (80,000 G, LEGENDARY, ATK +240), Full Recovery Potion (5,000 G, EPIC, Instant 100% HP & Mana), Crown of Abyss (LOCKED LV.50, MYTHIC, ATK +500)]')" title="Interactive Coin Shop" style="border-color:#facc15; color:#fde047;">[SYS_SHOP: ...]</span>
+              <span class="script-tag-pill" onclick="insertScriptTag('[SYS_TIMER: 10s | PENALTY: SURVIVE | Failure triggers Penalty Zone at 00:00!]')" title="Dynamic Penalty Countdown" style="border-color:#ef4444; color:#fca5a5;">[SYS_TIMER: 10s...]</span>
+              <span class="script-tag-pill" onclick="insertScriptTag('[SYS_QUESTBOARD: DAILY QUEST: TRAIN | 🔥 7-DAY STREAK | Push-ups 100/100, 10km Run 8/10]')" title="Guild / Daily Quest Board" style="border-color:#00f0ff; color:#a5f3fc;">[SYS_QUESTBOARD: ...]</span>
+              <span class="script-tag-pill" onclick="insertScriptTag('[SYS_SHADOWARMY: SHADOW ROSTER | 🌑 3/20 SLOTS | Igris (LEGENDARY, EQUIPPED), Beru (MYTHIC), Tank (EPIC)]')" title="Shadow Army Roster" style="border-color:#a855f7; color:#d8b4fe;">[SYS_SHADOWARMY: ...]</span>
+              <span class="script-tag-pill" onclick="insertScriptTag('[SYS_ITEM: Shadow Fang | S-RANK | ATK:+185, Crit:+35% | Bleed on hit]')" title="Item / Artifact Drop Card" style="border-color:#a855f7; color:#d8b4fe;">[SYS_ITEM: ...]</span>
+              <span class="script-tag-pill" onclick="insertScriptTag('[SYS_LOADING: SYSTEM AWAKENING... | 100% | Synchronizing Monarch authority...]')" title="Animated Loading Bar" style="border-color:#10b981; color:#6ee7b7;">[SYS_LOADING: ...]</span>
+              <span class="script-tag-pill" onclick="insertScriptTag('[SYS_AFFECTION: Shizuka | 40->78 | Caught completely off-guard!]')" title="Otome Affection Meter" style="border-color:#ec4899; color:#f9a8d4;">[SYS_AFFECTION: ...]</span>
+              <span class="script-tag-pill" onclick="insertScriptTag('[SYS_CONSTELLATION: Watcher of the Pocket | +500 Coins | Cheers at your comeback!]')" title="Constellation Sponsor Alert" style="border-color:#facc15; color:#fde047;">[SYS_CONSTELLATION: ...]</span>
+              <span class="script-tag-pill" onclick="insertScriptTag('[SYS_RELIC: DEVOUR | UNIQUE ABILITY | ABSORBS ALL SURROUNDING AURA. | icon=demonic_eye | frame=demonic_thorn]')" title="Ornate Relic / Unique Ability Card" style="border-color:#f43f5e; color:#fde047;">[SYS_RELIC: ...]</span>
+              <span class="script-tag-pill" onclick="insertScriptTag('[SYS_CODEX: [INTERVERSE EXCHANGE] | - ALL WORLDS USE GOLD.; - EXCHANGE AT FEE. | icon=gold_exchange]')" title="System Codex / World Rules" style="border-color:#38bdf8; color:#bae6fd;">[SYS_CODEX: ...]</span>
+            </div>
+
+            <div class="script-format-tags" id="scriptTagGroup_fx">
+              <span class="script-tag-pill" onclick="insertScriptTag('[Nobita:shock:vineboom]: NANI?!')" title="Dialogue bubble with expression + SFX sound">[Name:shock:vineboom]: text</span>
+              <span class="script-tag-pill" onclick="insertScriptTag('[Nobita:sfx]: 💥 BAM!!')" title="Animated Manga SFX Burst card" style="border-color:#facc15; color:#facc15;">[Name:sfx]: 💥 BAM!!</span>
+              <span class="script-tag-pill" onclick="insertScriptTag('[Nobita:STICKER]: DEAD')" title="Trigger built-in or Vault reaction sticker">[Name:STICKER]: label</span>
+              <span class="script-tag-pill" onclick="insertScriptTag('[QUEST: ⚠️ URGENT QUEST: Enter mission objective here]')" title="Simple Solo Leveling quest alert">[QUEST: text]</span>
+              <span class="script-tag-pill" onclick="insertScriptTag('[CHOICE: Choose reply | Option A -> [Nobita:shock]: Reply A | Option B -> [Doraemon:angry]: Reply B]')" title="Interactive branching choice card" style="border-color:#ec4899; color:#f472b6;">[CHOICE: A | B]</span>
             </div>
           </div>
         </div>
 
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin:4px 0 2px 0; flex-wrap:wrap;">
-          <span style="font-size:11px; font-weight:800; color:#94a3b8; text-transform:uppercase;">Dialogue Script Editor</span>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-top:2px; flex-wrap:wrap;">
+          <span style="font-size:11px; font-weight:800; color:#94a3b8; text-transform:uppercase; letter-spacing:0.4px;">Dialogue Script Editor</span>
           <div style="display:flex; gap:5px;">
             <button type="button" class="icon-btn" style="background:#1e293b; border:1px solid #334155; font-size:11px; padding:3px 9px;" onclick="copyScriptInputText()" title="Copy script to clipboard">📋 Copy</button>
             <button type="button" class="icon-btn" style="background:#1e293b; border:1px solid #334155; font-size:11px; padding:3px 9px;" onclick="pasteScriptInputText()" title="Paste text from clipboard">📥 Paste</button>
@@ -1237,34 +1700,67 @@
           </div>
         </div>
 
-        <textarea class="form-textarea" id="scriptInputBox" rows="8" placeholder="[SYSTEM: EPISODE 1: GIAN'S REVENGE]
-/delay 1.5sec
-[Nobita:cry]: Doraemon!! Help me! Gian is waiting outside my house!
-[Nobita:SFX]: 😭 WAAAHH!!
+        <textarea class="form-textarea" id="scriptInputBox" rows="10" placeholder="[SYSTEM: EPISODE 1: THE MISSING DORAYAKI]
+[CHAT: group]
+/delay 1.2sec
+[Nobita:cry]: Doraemon!! Help me! Somebody leaked our secret squad chat!!
+[Nobita:sfx]: 😭 WAAAHH!!
+/delay 1.6sec
+[Doraemon:angry:punch]: DID YOU CLICK ANOTHER SUSPICIOUS LINK?!
+[Doraemon:laugh:STICKER]: CLOWN
 /delay 2sec
-[Doraemon:angry]: Again?! What did you do to anger him this time?!
-[Nobita]: I accidentally stepped on his prized baseball card...
-[Gian:SFX]: 👊 POW!!
-[Gian]: NOBITAAA! COME OUT HERE RIGHT NOW!
-[QUEST: SURVIVAL QUEST: Evade Gian for 5 minutes without using any 4D gadgets!]
-[Nobita:shock]: A System Quest appeared?! Since when do we have manhwa quests?!
-[Doraemon:laugh]: Bwahaha! Looks like you have to face him like a man!
-[PAUSE: 1.5s]
 [SCENE: chatgpt]
-[Nobita]: ChatGPT, give me a quick escape strategy against an angry baseball kid!
-[ChatGPT]: 1. Distract with a shiny baseball. 2. Apologize with snacks. 3. Run at top speed!
-[PAUSE: 1.5s]
+[Nobita]: ChatGPT, analyze who inside our group chat is the snitch!
+[ChatGPT]: 98.4% probability: Whoever stopped texting to eat snacks.
+/delay 2sec
 [SCENE: whatsapp]
-[Nobita:bliss]: That's actually brilliant! Doraemon, lend me a snack!
-[Doraemon:love]: Only if it's NOT my Dorayaki!
-[Nobita:SFX]: 💨 NIGERUNDAYO!!"></textarea>
+[CHOICE: Who do you accuse? | 🔥 Blame Doraemon -> [Nobita:angry:vineboom]: CONFESS NOW!! | 👀 Check Shizuka -> [Shizuka:laugh:boing]: Oops... wrong chat?]"></textarea>
       </div>
 
-      <!-- TAB PANEL 2: JSON STUDIO -->
+      <!-- TAB PANEL 2: AI MASTER PROMPT STUDIO (DEDICATED COPY & PREVIEW AREA) -->
+      <div class="script-tab-panel" id="scriptPanelPrompt">
+        <div class="script-prompt-hero">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+            <div>
+              <div style="font-size:13px; font-weight:900; color:#f8fafc;">🤖 Compact Master AI Prompt (Clipboard-Ready)</div>
+              <div style="font-size:11px; color:#94a3b8; margin-top:1px;">Audited prompt synced with your active Cast, 32 Stickers, 36 SVG Icons &amp; 13 [SYS_*] tags.</div>
+            </div>
+            <span class="script-prompt-badge" id="aiMasterPromptMeta">Calculating size...</span>
+          </div>
+
+          <div class="script-prompt-controls">
+            <select class="form-select" id="aiPromptGenreSelect" onchange="renderMasterAiPromptPreview()" style="padding:6px 8px; font-size:11.5px; font-weight:700;">
+              <option value="all">🎭 Genre: Auto (All 6 Blueprints)</option>
+              <option value="comedy">🤣 Focus: Anime Comedy</option>
+              <option value="romance">💖 Focus: Rom-Com Private DM</option>
+              <option value="horror">👻 Focus: 3 AM Analog Horror</option>
+              <option value="quest">🟦 Focus: Solo Leveling RPG</option>
+              <option value="multiverse">🤖 Focus: Multiverse AI</option>
+              <option value="hook">🔥 Focus: 3-Sec Viral Hook</option>
+            </select>
+            <input type="text" class="form-input" id="aiPromptTopicInput" placeholder="Optional 1-line story premise to append for ChatGPT / Claude / Gemini..." oninput="renderMasterAiPromptPreview()" style="padding:6px 10px; font-size:11.5px;">
+          </div>
+
+          <div style="display:flex; gap:7px; flex-wrap:wrap;">
+            <button type="button" class="btn-primary-comic" style="flex:2; min-width:170px; padding:8px 10px; font-size:12px; white-space:nowrap; background:linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);" onclick="copyMasterAiPrompt()">🎬 2. Copy Master AI Prompt</button>
+            <button type="button" class="btn-secondary-comic" style="flex:1; min-width:140px; padding:8px 10px; font-size:11.5px; white-space:nowrap;" onclick="copyRawStudioAssetList()">📋 1. Copy Assets</button>
+            <button type="button" class="icon-btn" style="background:linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color:#0f172a; font-weight:900; padding:8px 11px; font-size:11.5px; white-space:nowrap;" onclick="loadDemoScriptIntoModal(6)">🌟 Load Showcase</button>
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+          <span style="font-size:10.5px; font-weight:800; color:#94a3b8; text-transform:uppercase;">Live Prompt Preview (Generated From Current Studio State)</span>
+          <span style="font-size:10.5px; color:#38bdf8;">Full Reference &amp; Guide: <code>SCREENPLAY_MASTER_SPEC.md</code></span>
+        </div>
+
+        <textarea class="form-textarea" id="aiMasterPromptPreviewBox" readonly rows="10" style="font-family:monospace; font-size:10.8px; line-height:1.45; background:#090d16; color:#cbd5e1; white-space:pre-wrap; word-break:break-word; overflow-x:hidden;"></textarea>
+      </div>
+
+      <!-- TAB PANEL 3: JSON STUDIO -->
       <div class="script-tab-panel" id="scriptPanelJson">
         <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
           <p style="font-size:11px; color:#cbd5e1; margin:0;">
-            Paste full story JSON or convert your current script to inspect automatic timings & sound attributes.
+            Paste full story JSON or convert your current script to inspect automatic timings &amp; sound attributes.
           </p>
           <div style="display:flex; gap:5px; flex-wrap:wrap;">
             <button type="button" class="icon-btn" style="background:#1e293b; border:1px solid #334155; font-size:11px; padding:3px 9px;" onclick="copyScriptJsonText()" title="Copy JSON to clipboard">📋 Copy</button>
@@ -1276,27 +1772,27 @@
           </div>
         </div>
 
-        <textarea class="form-textarea" id="scriptJsonBox" rows="8" style="font-family:monospace; font-size:11px; background:#090d16; color:#38bdf8;" placeholder='{
-  "title": "Episode 1: Gian&apos;s Revenge",
+        <textarea class="form-textarea" id="scriptJsonBox" rows="10" style="font-family:monospace; font-size:11px; background:#090d16; color:#38bdf8;" placeholder='{
+  "title": "Episode 1: The Missing Dorayaki",
   "characters": [ ... ],
   "messages": [ ... ]
 }'></textarea>
       </div>
 
-      <!-- TAB PANEL 3: STORY & SCRIPT LIBRARY -->
+      <!-- TAB PANEL 4: STORY & SCRIPT LIBRARY -->
       <div class="script-tab-panel" id="scriptPanelLibrary">
         <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; margin-bottom:2px;">
-          <span style="font-size:12px; font-weight:800; color:#f8fafc;">Curated Anime & Manhwa Episode Presets</span>
+          <span style="font-size:12px; font-weight:800; color:#f8fafc;">Curated Anime &amp; Manhwa Episode Presets</span>
           <button type="button" class="icon-btn" style="background:#00a884; color:#fff; font-size:11px; padding:4px 10px;" onclick="saveCurrentStoryAsTemplate()">💾 Save Current Chat as Template</button>
         </div>
         <div class="script-library-grid" id="scriptLibraryList"></div>
       </div>
 
-      <!-- BOTTOM ACTIONS ROW -->
-      <div style="display:flex; gap:8px; margin-top:4px; flex-wrap:wrap;">
+      <!-- BOTTOM ACTIONS ROW (FOR SCRIPT & JSON TABS) -->
+      <div id="scriptBottomImportFooter" style="display:flex; gap:8px; margin-top:2px; flex-wrap:wrap;">
         <button type="button" class="btn-secondary-comic" style="flex:1; min-width:110px; font-size:12.5px; padding:9px 12px;" onclick="handleScriptStudioImport(false, false)">➕ Append to Chat</button>
         <button type="button" class="btn-secondary-comic" style="flex:1; min-width:110px; font-size:12.5px; padding:9px 12px; background:#334155;" onclick="handleScriptStudioImport(true, false)">🔄 Replace Story</button>
-        <button type="button" class="btn-primary-comic" style="flex:2; min-width:180px; font-size:13px; padding:9px 14px; background:linear-gradient(135deg, #f43f5e 0%, #e11d48 100%);" onclick="handleScriptStudioImport(true, true)">🎬 Auto-Direct & Play (Cinema Mode)</button>
+        <button type="button" class="btn-primary-comic" style="flex:2; min-width:180px; font-size:13px; padding:9px 14px; background:linear-gradient(135deg, #f43f5e 0%, #e11d48 100%);" onclick="handleScriptStudioImport(true, true)">🎬 Auto-Direct &amp; Play (Cinema Mode)</button>
       </div>
 
     </div>
@@ -1362,7 +1858,7 @@
         </div>
       </div>
 
-      <div class="form-group">
+      <div class="form-group" id="msgEditContentGroup">
         <label class="form-label" id="msgEditContentLabel">Dialogue / Text Content</label>
         <textarea class="form-textarea" id="msgEditTextarea" rows="3"></textarea>
       </div>
@@ -1370,6 +1866,66 @@
       <div class="form-group" id="msgEditTimeGroup">
         <label class="form-label">Story Timestamp (Comic Time)</label>
         <input type="text" class="form-input" id="msgEditTimeInput" placeholder="e.g. 4:15 PM" style="padding:7px 10px; font-weight:700;">
+      </div>
+
+      <div class="form-group" id="msgEditTimingGroup" style="background:rgba(15,23,42,0.82); border:1px solid rgba(56,189,248,0.32); border-radius:10px; padding:8px 10px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:6px;">
+          <label class="form-label" style="margin:0; color:#7dd3fc;">⏱️ Playback Timing (Seconds)</label>
+          <button type="button" class="stage-chip-btn" onclick="resetEditingMsgTiming()" title="Clear manual delays and use automatic reading speed">↺ Auto Speed</button>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <div>
+            <div style="font-size:10px; font-weight:800; color:#94a3b8; margin-bottom:3px;">Delay Before (sec)</div>
+            <input type="number" class="form-input" id="msgEditPreDelaySec" min="0" max="60" step="0.1" placeholder="0 (Auto)" style="padding:5px 8px; font-size:12px; font-weight:700;">
+          </div>
+          <div>
+            <div style="font-size:10px; font-weight:800; color:#94a3b8; margin-bottom:3px;">Hold / Stay (sec)</div>
+            <input type="number" class="form-input" id="msgEditHoldDelaySec" min="0" max="60" step="0.1" placeholder="Auto" style="padding:5px 8px; font-size:12px; font-weight:700;">
+          </div>
+        </div>
+        <div style="display:flex; gap:4px; flex-wrap:wrap; margin-top:6px;">
+          <button type="button" class="stage-chip-btn" onclick="setMsgEditQuickHold(0.8)">0.8s Fast</button>
+          <button type="button" class="stage-chip-btn" onclick="setMsgEditQuickHold(1.8)">1.8s Normal</button>
+          <button type="button" class="stage-chip-btn" onclick="setMsgEditQuickHold(3.0)">3.0s Dramatic</button>
+          <button type="button" class="stage-chip-btn" onclick="setMsgEditQuickHold(5.0)">5.0s Long</button>
+        </div>
+      </div>
+
+      <div class="form-group" id="msgEditStageGroup" style="background:rgba(15,23,42,0.8); border:1px solid rgba(56,189,248,0.3); border-radius:10px; padding:8px 10px;">
+        <label class="form-label" style="color:#7dd3fc;">🎭 Stage Bubble Look &amp; Position</label>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:6px;">
+          <select class="form-select" id="msgEditStageStyle" style="font-size:11px; padding:5px 8px;">
+            <option value="">Style: Auto Default</option>
+            <option value="manga_round">💬 Manga Pill</option>
+            <option value="comic_oval">🥚 Manga Oval</option>
+            <option value="think_cloud">💭 Cloud Thought</option>
+            <option value="sfx_burst">💥 Scream Burst</option>
+            <option value="tremble_bubble">❄️ Tremble Shock</option>
+            <option value="flash_spikes">⚡ Speed Flash</option>
+            <option value="dark_whisper">🌑 Villain Aura</option>
+            <option value="manga_box">📜 Narrator Box</option>
+            <option value="soft_halo">🌀 Soft Dream</option>
+            <option value="vn_glass">🪟 VN Dark Glass</option>
+            <option value="cyber_hud">💠 Cyber System HUD</option>
+            <option value="wa_card">📱 WA Card Pill</option>
+          </select>
+          <select class="form-select" id="msgEditStageAnchor" style="font-size:11px; padding:5px 8px;">
+            <option value="auto">Pos: Auto Clear</option>
+            <option value="top-left">↖️ Top Left</option>
+            <option value="top-right">↗️ Top Right</option>
+            <option value="mid-left">⬅️ Mid Left</option>
+            <option value="mid-right">➡️ Mid Right</option>
+            <option value="center">🔼 Overhead Center</option>
+            <option value="bottom">⬇️ Bottom Bar</option>
+          </select>
+        </div>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+          <label style="display:flex; align-items:center; gap:5px; font-size:11px; color:#cbd5e1; cursor:pointer;">
+            <input type="checkbox" id="msgEditStageThoughtChk">
+            <span>💭 Thinking Bubble</span>
+          </label>
+          <button type="button" class="stage-chip-btn" onclick="resetEditingMsgStagePos()" title="Clear custom dragged X/Y coordinates">↺ Reset Drag XY</button>
+        </div>
       </div>
 
       <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(78px, 1fr)); gap:6px;">
@@ -1774,15 +2330,15 @@
               <div class="syntax-desc">Automatically swaps Nobita's avatar to his shock face sprite for this line.</div>
             </div>
             <div class="syntax-card">
-              <div class="syntax-code">[Doraemon:laugh]: [STICKER: Dorayaki Feast]</div>
-              <div class="syntax-desc">Sends the paired reaction sticker with synchronized anime pop/fanfare audio!</div>
+              <div class="syntax-code">[Doraemon:laugh:STICKER]: ROFL</div>
+              <div class="syntax-desc">Sends a built-in or custom reaction sticker with Doraemon's laughing avatar and synchronized SFX!</div>
             </div>
             <div class="syntax-card">
               <div class="syntax-code">[SCENE: chatgpt] or [SCENE: whatsapp]</div>
               <div class="syntax-desc">Seamlessly auto-switches interfaces mid-playback when cinema reaches this line!</div>
             </div>
             <div class="syntax-card">
-              <div class="syntax-code">[BANNER: CHAPTER 2: ENTER THE DUNGEON]</div>
+              <div class="syntax-code">[SYSTEM: CHAPTER 2: ENTER THE DUNGEON]</div>
               <div class="syntax-desc">Inserts a centered anime chapter title divider across the chat stream.</div>
             </div>
             <div class="syntax-card">
@@ -2309,10 +2865,108 @@
   </div>
 </div>
 
+<!-- ===================================================================== -->
+<!-- MODAL: GUIDED FULL-BODY CUTOUT & BACKGROUND REMOVER STUDIO            -->
+<!-- ===================================================================== -->
+<div class="modal-backdrop" id="fullBodyCutoutModal" style="z-index:10032;">
+  <div class="modal-window studio-modal-wide" style="max-width:740px;">
+    <div class="modal-header" style="background:linear-gradient(135deg,#0f172a 0%,#1e1b4b 100%); border-bottom:1px solid #334155;">
+      <div style="display:flex; align-items:center; gap:8px;">
+        <span class="modal-title" style="color:#f8fafc;">✂️ Full-Body Stage Sprite Studio</span>
+        <span class="cast-role-tag" id="cutoutTargetCharTag" style="font-size:10.5px;">Character</span>
+      </div>
+      <button type="button" class="modal-close-btn" onclick="window.ChatHubCutout && window.ChatHubCutout.closeModal()">✕</button>
+    </div>
+
+    <div class="modal-body" style="padding:14px 16px; overflow-y:auto; display:flex; flex-direction:column; gap:12px;">
+      <!-- Beginner Spec Guide -->
+      <div style="background:rgba(14,165,233,0.12); border:1px solid rgba(56,189,248,0.4); border-radius:10px; padding:9px 12px; font-size:11.5px; color:#e0f2fe; line-height:1.45;">
+        <strong>📐 What Image Works Best?</strong> Vertical full-body photo or anime art (<strong>2:3 ratio</strong>, e.g. <code>500&times;900 px</code> PNG/WebP). Place head inside the <b>Top Head Guide</b> and feet near the <b>Bottom Floor Line</b>. If your image has a white/black background, click <b>🪄 Magic Cutout</b> below!
+      </div>
+
+      <div class="cutout-studio-grid">
+        <!-- Left: Live Checkerboard Frame Preview + Head/Feet Overlay -->
+        <div class="cutout-canvas-stage">
+          <div class="cutout-canvas-box" id="cutoutCanvasBox">
+            <canvas id="cutoutPreviewCanvas" width="320" height="480"></canvas>
+            <div class="cutout-frame-guides" id="cutoutFrameGuides">
+              <div class="cutout-guide-line top"><span>HEAD TOP</span></div>
+              <div class="cutout-guide-line bottom"><span>FEET ON FLOOR</span></div>
+            </div>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; width:100%; font-size:10.5px; color:#94a3b8; margin-top:5px;">
+            <label style="display:flex; align-items:center; gap:5px; cursor:pointer;"><input type="checkbox" id="cutoutGuidesChk" checked onchange="document.getElementById('cutoutFrameGuides').style.display=this.checked?'block':'none'"> Show Height Guides</label>
+            <span id="cutoutImgInfoLbl">No image loaded</span>
+          </div>
+        </div>
+
+        <!-- Right: Step-by-Step Controls -->
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <div class="stage-dock-card">
+            <div class="stage-studio-sec-lbl">1️⃣ Choose Full-Body Image &amp; Pose</div>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <input type="file" id="cutoutFileInput" accept="image/png,image/webp,image/jpeg,image/*" style="display:none;">
+              <button type="button" class="stage-chip-btn" style="background:#0284c7; border-color:#38bdf8; color:#fff; flex:1; padding:7px;" onclick="document.getElementById('cutoutFileInput').click()">📁 Pick Image From Device</button>
+              <select class="form-select" id="cutoutPoseSelect" style="width:130px; font-size:11px; padding:6px;">
+                <option value="normal">🙂 Normal Pose</option>
+                <option value="shock">😱 Shock</option>
+                <option value="angry">😡 Angry</option>
+                <option value="smirk">😏 Smirk</option>
+                <option value="love">😍 Love</option>
+                <option value="cry">😭 Cry</option>
+                <option value="shadow">🌑 Shadow</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="stage-dock-card">
+            <div class="stage-studio-sec-lbl">2️⃣ Background Remover (1-Click Cutout)</div>
+            <div style="display:flex; gap:5px; flex-wrap:wrap; margin-bottom:7px;">
+              <button type="button" class="stage-chip-btn" style="background:#4338ca; border-color:#818cf8; color:#fff;" onclick="window.ChatHubCutout && window.ChatHubCutout.autoRemoveBg('auto')">🪄 Magic Auto</button>
+              <button type="button" class="stage-chip-btn" onclick="window.ChatHubCutout && window.ChatHubCutout.autoRemoveBg('white')">⬜ White BG</button>
+              <button type="button" class="stage-chip-btn" onclick="window.ChatHubCutout && window.ChatHubCutout.autoRemoveBg('black')">⬛ Black BG</button>
+              <button type="button" class="stage-chip-btn" onclick="window.ChatHubCutout && window.ChatHubCutout.autoRemoveBg('green')">🟩 Green BG</button>
+              <button type="button" class="stage-chip-btn" id="cutoutSampleBtn" onclick="window.ChatHubCutout && window.ChatHubCutout.toggleSampleMode()" title="Click background pixel on preview to erase">🧪 Tap Color</button>
+              <button type="button" class="stage-chip-btn" onclick="window.ChatHubCutout && window.ChatHubCutout.resetCutout()">↺ Restore BG</button>
+            </div>
+            <div class="stage-studio-slider-row">
+              <span>Cutout Strength:</span>
+              <input type="range" id="cutoutTolSlider" min="6" max="90" step="2" value="30" oninput="window.ChatHubCutout && window.ChatHubCutout.setTolerance(this.value)">
+              <span id="cutoutTolVal">30</span>
+            </div>
+          </div>
+
+          <div class="stage-dock-card">
+            <div class="stage-studio-sec-lbl">3️⃣ Size, Drag &amp; Floor Alignment</div>
+            <div style="font-size:10.5px; color:#94a3b8; margin-bottom:5px;">Drag character inside the preview to align head &amp; feet inside the guide lines.</div>
+            <div class="stage-studio-slider-row">
+              <span>Zoom Size:</span>
+              <input type="range" id="cutoutScaleSlider" min="40" max="180" step="2" value="100" oninput="window.ChatHubCutout && window.ChatHubCutout.setScale(this.value / 100)">
+              <span id="cutoutScaleVal">100%</span>
+            </div>
+            <div style="display:flex; gap:6px; margin-top:7px;">
+              <button type="button" class="stage-chip-btn" style="flex:1;" onclick="window.ChatHubCutout && window.ChatHubCutout.fitFloor()">⬇ Snap Feet to Floor</button>
+              <button type="button" class="stage-chip-btn" onclick="window.ChatHubCutout && window.ChatHubCutout.flipHorizontal()">↔ Flip</button>
+              <button type="button" class="stage-chip-btn" onclick="window.ChatHubCutout && window.ChatHubCutout.centerFraming()">⌖ Center</button>
+            </div>
+          </div>
+
+          <div style="display:flex; gap:8px; margin-top:auto;">
+            <button type="button" class="btn-secondary-comic" style="flex:1;" onclick="window.ChatHubCutout && window.ChatHubCutout.closeModal()">Cancel</button>
+            <button type="button" class="btn-primary-comic" style="flex:1.5; background:linear-gradient(135deg,#0284c7 0%,#4f46e5 100%);" onclick="window.ChatHubCutout && window.ChatHubCutout.saveCutoutToChar()">💾 Save Full-Body Sprite</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script src="storage.js?v=1.3"></script>
 <script src="sakuga-vfx/core.js?v=1.6"></script>
 <script src="system-windows.js?v=1.0"></script>
-<script src="app.js?v=3.4.7"></script>
+<script src="stage-cutout.js?v=1.0"></script>
+<script src="stage-scene.js?v=2.0"></script>
+<script src="app.js?v=3.4.8"></script>
 <script src="sakuga-vfx/sakuga-studio.js?v=1.5"></script>
 <script src="sakuga-vfx/chathub-vfx.js?v=1.7"></script>
 <script src="marketplace-catalog.js?v=1.1"></script>

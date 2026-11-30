@@ -24,16 +24,17 @@
 
 ## 📜 Screenplay Format (For AI & ChatGPT Script Importers)
 
-You can copy and paste scripts directly into the **AI Script Importer** modal using this standardized format:
+You can copy and paste scripts directly into the **AI Script Importer** modal using this standardized format (see full documentation in [SCREENPLAY_MASTER_SPEC.md](SCREENPLAY_MASTER_SPEC.md)):
 
 ```text
-[SCENE: WhatsApp Group]
+[SYSTEM: EPISODE 1: THE 4D POCKET CRISIS]
+[CHAT: group]
 [Doraemon:normal]: Hey Nobita, did you finish your homework?
 [Nobita:cry]: Doraemon! Gian is chasing me again!!
 [QUEST: ⚡ URGENT SURVIVAL MISSION: Evade Gian for 5 minutes without gadgets!]
-[Nobita:shock]: What?! A System Quest appeared on my phone?!
-[Doraemon:laugh]: [STICKER: Dorayaki Feast]
-[Doraemon:smug]: Good luck, Hunter Nobita!
+[Nobita:shock:vineboom]: What?! A System Quest appeared on my phone?!
+[Doraemon:laugh:STICKER]: ROFL
+[Doraemon:smirk]: Good luck, Hunter Nobita!
 ```
 
 ---

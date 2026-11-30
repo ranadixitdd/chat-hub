@@ -32,14 +32,17 @@
 AI models (ChatGPT, Claude, Gemini) can format scripts for Manhwa Chat Hub using this syntax:
 
 ```text
-[SCENE: WhatsApp Group]
+[SYSTEM: EPISODE 1: THE 4D POCKET CRISIS]
+[CHAT: group]
 [Doraemon:normal]: Hey Nobita, what are you doing right now?
 [Nobita:cry]: Doraemon! Gian is chasing me again!!
 [QUEST: ⚡ URGENT SURVIVAL MISSION: Evade Gian for 5 minutes without 4D gadgets!]
-[Nobita:shock]: What?! A System Quest just appeared on my phone?!
-[Doraemon:laugh]: [STICKER: Dorayaki Feast]
-[Doraemon:smug]: Looks like you are on your own, Nobita!
+[Nobita:shock:vineboom]: What?! A System Quest just appeared on my phone?!
+[Doraemon:laugh:STICKER]: ROFL
+[Doraemon:smirk]: Looks like you are on your own, Nobita!
 ```
+
+See [SCREENPLAY_MASTER_SPEC.md](SCREENPLAY_MASTER_SPEC.md) for the full screenplay engine specification, verified feature reference, beginner guide, and showcase episode.
 
 ---
 
