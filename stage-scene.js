@@ -989,7 +989,15 @@
     }
   }
 
+  function resetStageContainerScroll() {
+    const pw = getEl('phoneWrapper');
+    const root = getEl('stageSceneRoot');
+    if (pw && pw.scrollTop) pw.scrollTop = 0;
+    if (root && root.scrollTop) root.scrollTop = 0;
+  }
+
   function renderPreviewSnapshot(msgList = [], targetIdx = null) {
+    resetStageContainerScroll();
     clearStage();
     const allList = Array.isArray(msgList) ? msgList : [];
     const steppables = allList.filter(m => ['text', 'divider', 'system', 'quest', 'sfx'].includes(m.type));
@@ -1086,6 +1094,7 @@
     if (targetTab) switchStudioTab(targetTab);
     syncDockBodyState();
     syncStudioControlsUI();
+    resetStageContainerScroll();
   }
 
   function closeBgStudio() { toggleBgStudio(false); }

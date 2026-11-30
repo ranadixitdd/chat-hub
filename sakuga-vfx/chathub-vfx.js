@@ -179,14 +179,17 @@
     if (chatBoundsCache.now === fx.now && chatBoundsCache.rect) return chatBoundsCache.rect;
     const wrapper = document.getElementById('phoneWrapper');
     const stream = document.getElementById('chatStream');
-    const target = stream || wrapper;
-    if (!target || !target.isConnected) {
-      chatBoundsCache = { now: fx.now, rect: null };
-      return null;
+    let chosenRect = null;
+    if (stream && stream.isConnected) {
+      const sr = fx.rectOf ? fx.rectOf(stream) : stream.getBoundingClientRect();
+      if (sr && sr.width > 0 && sr.height > 0) chosenRect = sr;
     }
-    const r = fx.rectOf ? fx.rectOf(target) : target.getBoundingClientRect();
-    chatBoundsCache = { now: fx.now, rect: (r && r.width > 0 && r.height > 0) ? r : null };
-    return chatBoundsCache.rect;
+    if (!chosenRect && wrapper && wrapper.isConnected) {
+      const wr = fx.rectOf ? fx.rectOf(wrapper) : wrapper.getBoundingClientRect();
+      if (wr && wr.width > 0 && wr.height > 0) chosenRect = wr;
+    }
+    chatBoundsCache = { now: fx.now, rect: chosenRect };
+    return chosenRect;
   }
 
   function clipToChatBounds() {
@@ -567,14 +570,12 @@
   }
 
   function clampChatStampX(x, halfW = 48) {
-    const stream = document.getElementById('chatStream');
-    const r = stream ? stream.getBoundingClientRect() : { left: 0, right: innerWidth };
+    const r = getChatBoundsRect() || { left: 0, right: innerWidth };
     return fx.clamp(x, r.left + window.scrollX + halfW, r.right + window.scrollX - halfW);
   }
 
   function clampChatStampY(y) {
-    const stream = document.getElementById('chatStream');
-    const r = stream ? stream.getBoundingClientRect() : { top: 0, bottom: innerHeight };
+    const r = getChatBoundsRect() || { top: 0, bottom: innerHeight };
     return fx.clamp(y, r.top + window.scrollY + 22, r.bottom + window.scrollY - 22);
   }
 

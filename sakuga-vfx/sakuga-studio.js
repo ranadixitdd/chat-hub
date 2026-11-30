@@ -791,13 +791,21 @@
     el.style.translate = '';
     el.style.scale = '';
 
-    const sx = new fx.Spring(fx.calm ? 0 : -220, 290, 18);
-    if (!fx.calm) sx.v = 960;
-    sx.to = 0;
-    const ss = new fx.Spring(1, 440, 25);
+    const sy = new fx.Spring(fx.calm ? 0 : -14, 380, 20);
+    if (!fx.calm) sy.v = 180;
+    sy.to = 0;
+    const ss = new fx.Spring(fx.calm ? 1 : 0.86, 440, 24);
+    ss.to = 1;
     let state = fx.calm ? 2 : 1;
     let landedAt = fx.calm ? 0 : -1;
     let elapsed = 0;
+
+    function clampXInPhone(rawX, pad = 22) {
+      const pw = document.getElementById('phoneWrapper');
+      if (!pw) return rawX;
+      const r = pw.getBoundingClientRect();
+      return fx.clamp(rawX, r.left + window.scrollX + pad, r.right + window.scrollX - pad);
+    }
 
     toastStopFrame = fx.onFrame((dt) => {
       if (seq !== toastSession || !el.isConnected) {
@@ -805,32 +813,21 @@
         return;
       }
       elapsed += dt;
-      const x = sx.step(dt);
-      const sc = ss.step(dt);
-      const stretch = 1 + Math.min(0.65, Math.abs(sx.v) * 0.0012);
+      const y = sy.step(dt);
+      const sc = Math.max(0.01, ss.step(dt));
 
-      el.style.translate = `${x.toFixed(1)}px 0`;
-      el.style.scale = `${(stretch * sc).toFixed(4)} ${(sc / Math.sqrt(stretch)).toFixed(4)}`;
+      el.style.translate = `0 ${y.toFixed(1)}px`;
+      el.style.scale = `${sc.toFixed(4)}`;
 
       if (state === 1) {
-        const c = fx.at(el);
-        if (!fx.calm && c.w > 0 && Math.random() < 0.75) {
-          fx.lines(c.x - c.w / 2 - 4, c.y + fx.rnd(-10, 10), { n: 1, dir: Math.PI, len: 56, spread: 2, life: 0.2 });
-        }
-        if (x > -10) {
+        if (Math.abs(y) < 3 && Math.abs(sc - 1) < 0.08) {
           state = 2;
           landedAt = elapsed;
+          const c = fx.at(el);
           if (!fx.calm && c.w > 0) {
-            fx.lines(c.x - c.w / 2 - 4, c.y, { n: 7, dir: Math.PI, len: 56, spread: 14, life: 0.36 });
-            for (const u of [-0.42, -0.25]) {
-              fx.puff(c.x + c.w * u, c.y + c.h / 2 + 2, { size: fx.rnd(7, 10), n: 3, vx: -fx.rnd(10, 24), vy: -6, life: fx.rnd(0.6, 0.85) });
-            }
-            fx.puff(c.x + c.w / 2 + 6, c.y + 6, { size: 6, n: 3, vx: 16, life: 0.5 });
-            fx.shards(c.x - c.w / 2, c.y + 8, { n: 4, size: 3.5, dir: Math.PI + 0.5, arc: 1.5 });
-            fx.ticks(c.x + 20, c.y + c.h / 2 + 8, { dir: 0.5, n: 2, r: 4, len: 13 });
-            const pos = clampSfxPos(c.x - 20, c.y, c.h, 96);
-            fx.sfx('zuza', pos.x, pos.y, { size: pos.size, rot: -0.08, life: 0.78, ...fx.dotted() });
-            fx.wob(c.x + c.w / 2 + 6, c.y, { dir: 1, r: 10 });
+            fx.puff(clampXInPhone(c.x - c.w * 0.34, 18), c.y + c.h / 2 + 2, { size: 7, n: 2, vx: -14, vy: -6, life: 0.55 });
+            fx.puff(clampXInPhone(c.x + c.w * 0.34, 18), c.y + c.h / 2 + 2, { size: 7, n: 2, vx: 14, vy: -6, life: 0.55 });
+            fx.ticks(clampXInPhone(c.x + 18, 24), c.y + c.h / 2 + 6, { dir: 0.5, n: 2, r: 4, len: 11 });
           }
         }
       } else if (state === 2 && elapsed - landedAt > 2.2) {
@@ -839,7 +836,7 @@
         ss.k = 500;
         if (!fx.calm) {
           const c = fx.at(el);
-          if (c.w > 0) fx.puff(c.x, c.y, { size: 8, n: 4, life: 0.45 });
+          if (c.w > 0) fx.puff(clampXInPhone(c.x, 22), c.y, { size: 7, n: 3, life: 0.4 });
         }
       } else if (state === 3 && (sc < 0.04 || fx.calm)) {
         el.style.display = 'none';
