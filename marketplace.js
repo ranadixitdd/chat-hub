@@ -76,17 +76,37 @@
     userPacks: [],
     installedPackIds: [],
     installCounts: {},
-    ledger: [] // Tracks install / future simulated commission history
+    ledger: [], // Tracks install / future simulated commission history
+    gacha: {
+      coins: 120,
+      streak: 1,
+      lastCheckInDate: '',
+      lastFreeGateDate: '',
+      lastFreeSpinDate: '',
+      pityCount: 0
+    },
+    tierPalette: {
+      mythic: '#fbbf24',
+      rage: '#ef4444',
+      god: '#38bdf8',
+      mysterious: '#10b981'
+    },
+    packTierOverrides: {},
+    adminPin: '2026'
   };
 
-  let activeTab = 'browse'; // 'browse' | 'create' | 'myshop'
+  let activeTab = 'browse'; // 'browse' | 'gacha' | 'create' | 'myshop'
   let filterCategory = 'all';
+  let filterTier = 'all';
   let searchQuery = '';
   let sortMode = 'featured';
   let browseVisibleLimit = 24;
   const BROWSE_PAGE_STEP = 24;
   let previewPackId = null;
   let previewExpr = 'normal';
+  let isAdminUnlocked = false;
+  let wheelRotationDeg = 0;
+  let isSpinningWheel = false;
 
   // Draft builder state for "Create & Publish Pack"
   let draftState = {
@@ -112,7 +132,25 @@
             userPacks: Array.isArray(parsed.userPacks) ? parsed.userPacks : [],
             installedPackIds: Array.isArray(parsed.installedPackIds) ? parsed.installedPackIds : [],
             installCounts: (parsed.installCounts && typeof parsed.installCounts === 'object') ? parsed.installCounts : {},
-            ledger: Array.isArray(parsed.ledger) ? parsed.ledger : []
+            ledger: Array.isArray(parsed.ledger) ? parsed.ledger : [],
+            gacha: {
+              coins: 120,
+              streak: 1,
+              lastCheckInDate: '',
+              lastFreeGateDate: '',
+              lastFreeSpinDate: '',
+              pityCount: 0,
+              ...(parsed.gacha || {})
+            },
+            tierPalette: {
+              mythic: '#fbbf24',
+              rage: '#ef4444',
+              god: '#38bdf8',
+              mysterious: '#10b981',
+              ...(parsed.tierPalette || {})
+            },
+            packTierOverrides: (parsed.packTierOverrides && typeof parsed.packTierOverrides === 'object') ? parsed.packTierOverrides : {},
+            adminPin: parsed.adminPin ? String(parsed.adminPin) : '2026'
           };
         }
       }
@@ -202,7 +240,7 @@
 
   function switchMarketplaceTab(tabName) {
     activeTab = tabName || 'browse';
-    ['browse', 'create', 'myshop'].forEach(t => {
+    ['browse', 'gacha', 'create', 'myshop'].forEach(t => {
       const btn = document.getElementById(`mktTabBtn_${t}`);
       const panel = document.getElementById(`mktPanel_${t}`);
       if (btn) btn.classList.toggle('active', t === activeTab);
@@ -212,9 +250,92 @@
   }
 
   function renderAllMarketplaceViews() {
+    applyTierPaletteCss();
+    updateGachaHeaderUi();
+    if (isAdminUnlocked) renderAdminPanel();
     if (activeTab === 'browse') renderBrowseGrid();
+    else if (activeTab === 'gacha') renderGachaTab();
     else if (activeTab === 'create') renderCreateBuilder();
     else if (activeTab === 'myshop') renderMyShopDashboard();
+  }
+
+  function todayIsoDate() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  const TIER_META = {
+    mythic: { label: '👑 Mythic', short: 'MYTHIC' },
+    rage: { label: '🔥 Rage', short: 'RAGE' },
+    god: { label: '⚡ God-Lvl', short: 'GOD-LVL' },
+    mysterious: { label: '🌀 Mysterious', short: 'MYSTERIOUS' }
+  };
+
+  function getPackTier(pack) {
+    if (!pack) return 'mysterious';
+    if (state.packTierOverrides && state.packTierOverrides[pack.id]) {
+      const ov = state.packTierOverrides[pack.id];
+      if (TIER_META[ov]) return ov;
+    }
+    const text = `${pack.id || ''} ${pack.title || ''} ${(pack.tags || []).join(' ')}`.toLowerCase();
+    if (/monarch|shadow|god|awakened|system|aura/.test(text)) return 'god';
+    if (/rage|berserk|combat|demon|villain|blood|angry/.test(text)) return 'rage';
+    if (/mythic|royal|noble|legend|vip|angel|crown/.test(text)) return 'mythic';
+    const sum = String(pack.id || pack.title || 'a').split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+    const keys = ['mythic', 'rage', 'god', 'mysterious'];
+    return keys[sum % keys.length];
+  }
+
+  function applyTierPaletteCss() {
+    if (typeof document === 'undefined' || !document.documentElement) return;
+    const pal = state.tierPalette || {};
+    document.documentElement.style.setProperty('--tier-mythic', pal.mythic || '#fbbf24');
+    document.documentElement.style.setProperty('--tier-rage', pal.rage || '#ef4444');
+    document.documentElement.style.setProperty('--tier-god', pal.god || '#38bdf8');
+    document.documentElement.style.setProperty('--tier-mysterious', pal.mysterious || '#10b981');
+  }
+
+  function updateGachaHeaderUi() {
+    const g = state.gacha || {};
+    const today = todayIsoDate();
+    const coinEl = document.getElementById('mktCoinBal');
+    const streakEl = document.getElementById('mktStreakBal');
+    const checkinBtn = document.getElementById('mktCheckinBtn');
+    const pityEl = document.getElementById('mktPityCounterBadge');
+    const freeGateBtn = document.getElementById('mktFreeGateBtn');
+    const freeSpinBtn = document.getElementById('mktFreeSpinBtn');
+    const freeSpinBadge = document.getElementById('mktFreeSpinBadge');
+
+    if (coinEl) coinEl.textContent = String(g.coins ?? 120);
+    if (streakEl) streakEl.textContent = String(g.streak ?? 1);
+    if (checkinBtn) {
+      const claimed = g.lastCheckInDate === today;
+      checkinBtn.textContent = claimed ? `✅ Checked In (Day ${g.streak || 1})` : '📅 Check-In +50 🪙';
+      checkinBtn.disabled = claimed;
+    }
+    if (pityEl) pityEl.textContent = `🎯 Pity: ${g.pityCount || 0} / 10`;
+    if (freeGateBtn) {
+      const gateUsed = g.lastFreeGateDate === today;
+      freeGateBtn.textContent = gateUsed ? '⏳ Daily Gate Used' : '🌀 Free Daily Gate';
+      freeGateBtn.disabled = gateUsed;
+    }
+    if (freeSpinBtn) {
+      const spinUsed = g.lastFreeSpinDate === today;
+      freeSpinBtn.textContent = spinUsed ? '⏳ Daily Spin Used' : '🎡 Free Daily Spin';
+      freeSpinBtn.disabled = spinUsed;
+    }
+    if (freeSpinBadge) {
+      freeSpinBadge.textContent = (g.lastFreeSpinDate === today) ? 'USED TODAY' : '1 FREE SPIN';
+    }
+  }
+
+  function setMarketplaceTierFilter(tier) {
+    filterTier = tier || 'all';
+    browseVisibleLimit = BROWSE_PAGE_STEP;
+    document.querySelectorAll('.mkt-tier-pill').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.tier === filterTier);
+    });
+    renderBrowseGrid();
   }
 
   /* --------------------------------------------------------------------------
@@ -290,6 +411,7 @@
       } else if (filterCategory !== 'all') {
         if (pack.category !== filterCategory) return false;
       }
+      if (filterTier !== 'all' && getPackTier(pack) !== filterTier) return false;
       if (!searchQuery) return true;
       const hay = `${pack.title} ${pack.description} ${pack.author} ${(pack.tags || []).join(' ')}`.toLowerCase();
       return hay.includes(searchQuery);
@@ -321,16 +443,19 @@
     const visibleList = list.slice(0, browseVisibleLimit);
     grid.innerHTML = visibleList.map(pack => {
       const installed = isPackInstalled(pack.id);
+      const tier = getPackTier(pack);
+      const tierMeta = TIER_META[tier] || TIER_META.mysterious;
       const coverUrl = sanitizeUrl(pack.coverImage, makeStickerSvgDataUri(pack.title, 'PACK', '#1e293b', '#0f172a', '#38bdf8'));
       const installs = getInstallCount(pack);
       const planned = Number(pack.plannedPriceUsd || 0);
       const tagsHtml = (pack.tags || []).slice(0, 3).map(t => `<span class="mkt-tag-chip">#${esc(t)}</span>`).join('');
 
       return `
-        <div class="mkt-pack-card ${installed ? 'installed' : ''}">
+        <div class="mkt-pack-card tier-${esc(tier)} ${installed ? 'installed' : ''}">
           <div class="mkt-pack-cover" onclick="openMarketplacePreview('${esc(pack.id)}')" title="Click to preview pack">
             <span class="mkt-pack-badge-tl">${categoryLabel(pack.category)}</span>
             <span class="mkt-pack-badge-tr ${pack.isOfficial ? '' : 'user-made'}">${pack.isOfficial ? '★ Official' : '✨ Creator'}</span>
+            <span class="mkt-tier-badge tier-${esc(tier)}">${esc(tierMeta.label)}</span>
             <img src="${esc(coverUrl)}" alt="${esc(pack.title)}" loading="lazy" decoding="async">
           </div>
           <div class="mkt-pack-body">
@@ -1370,6 +1495,292 @@
   }
 
   /* --------------------------------------------------------------------------
+     DAILY MYSTERY GATE, LUCKY WHEEL, FLASH VAULT & CREATOR ADMIN PIN
+     -------------------------------------------------------------------------- */
+  function renderGachaTab() {
+    updateGachaHeaderUi();
+    const timerEl = document.getElementById('mktFlashTimer');
+    if (timerEl) {
+      const now = new Date();
+      const remSec = (23 - now.getHours()) * 3600 + (59 - now.getMinutes()) * 60 + (59 - now.getSeconds());
+      const hh = String(Math.floor(remSec / 3600)).padStart(2, '0');
+      const mm = String(Math.floor((remSec % 3600) / 60)).padStart(2, '0');
+      const ss = String(remSec % 60).padStart(2, '0');
+      timerEl.textContent = `⏳ ${hh}:${mm}:${ss}`;
+    }
+    const flashGrid = document.getElementById('mktFlashVaultGrid');
+    if (flashGrid) {
+      const highTier = getAllPacks().filter(p => ['god', 'mythic', 'rage'].includes(getPackTier(p))).slice(0, 3);
+      flashGrid.innerHTML = highTier.map(pack => {
+        const tier = getPackTier(pack);
+        const tierMeta = TIER_META[tier] || TIER_META.mythic;
+        const coverUrl = sanitizeUrl(pack.coverImage, makeStickerSvgDataUri(pack.title, 'FLASH', '#1e293b', '#090d16', '#fbbf24'));
+        const installed = isPackInstalled(pack.id);
+        return `
+          <div class="mkt-pack-card tier-${esc(tier)} ${installed ? 'installed' : ''}">
+            <div class="mkt-pack-cover" onclick="openMarketplacePreview('${esc(pack.id)}')">
+              <span class="mkt-pack-badge-tl">⚡ FLASH DROP</span>
+              <span class="mkt-tier-badge tier-${esc(tier)}">${esc(tierMeta.label)}</span>
+              <img src="${esc(coverUrl)}" alt="${esc(pack.title)}">
+            </div>
+            <div class="mkt-pack-body">
+              <div class="mkt-pack-title">${esc(pack.title)}</div>
+              <div class="mkt-pack-footer">
+                <span class="mkt-price-free">${installed ? 'UNLOCKED' : 'LIMITED'}</span>
+                <button type="button" class="icon-btn" style="padding:5px 10px; font-size:11px; background:${installed ? '#065f46' : '#0284c7'}; color:#fff;" onclick="installMarketplacePack('${esc(pack.id)}')">${installed ? '✓ Sync' : '+ Claim Free'}</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+  }
+
+  function claimMarketplaceDailyCheckin() {
+    const g = state.gacha || (state.gacha = { coins: 120, streak: 1, pityCount: 0 });
+    const today = todayIsoDate();
+    if (g.lastCheckInDate === today) {
+      toast('✅ Already checked in today!');
+      return;
+    }
+    const prev = g.lastCheckInDate;
+    const yesterday = new Date(Date.now() - 86400000);
+    const yIso = `${yesterday.getFullYear()}-${String(yesterday.getMonth() + 1).padStart(2, '0')}-${String(yesterday.getDate()).padStart(2, '0')}`;
+    g.streak = (prev === yIso) ? Math.min(30, (g.streak || 1) + 1) : 1;
+    g.lastCheckInDate = today;
+    const reward = 50 + Math.min(50, (g.streak - 1) * 10);
+    g.coins = (g.coins || 0) + reward;
+    saveMarketplaceStorage();
+    updateGachaHeaderUi();
+    toast(`🔥 Day ${g.streak} Check-In! +${reward} Studio Coins!`);
+  }
+
+  function summonMarketplaceGate(mode = 'daily') {
+    const g = state.gacha || (state.gacha = { coins: 120, streak: 1, pityCount: 0 });
+    const today = todayIsoDate();
+    if (mode === 'daily') {
+      if (g.lastFreeGateDate === today) {
+        toast('⏳ Free Daily Gate already opened! Use 60 🪙 for extra summon.');
+        return;
+      }
+      g.lastFreeGateDate = today;
+    } else {
+      if ((g.coins || 0) < 60) {
+        toast('🪙 Need 60 Coins! Claim Daily Check-In or use Creator +500 🪙.');
+        return;
+      }
+      g.coins -= 60;
+    }
+
+    g.pityCount = (g.pityCount || 0) + 1;
+    const portal = document.getElementById('mktGatePortalVisual');
+    if (portal) {
+      portal.classList.remove('is-summoning');
+      void portal.offsetWidth;
+      portal.classList.add('is-summoning');
+      setTimeout(() => portal.classList.remove('is-summoning'), 900);
+    }
+
+    const allPacks = getAllPacks();
+    const guaranteedTop = g.pityCount >= 10;
+    const targetTier = guaranteedTop
+      ? (Math.random() < 0.5 ? 'god' : 'mythic')
+      : ['mysterious', 'rage', 'mythic', 'god'][Math.floor(Math.random() * 4)];
+    if (guaranteedTop || targetTier === 'god' || targetTier === 'mythic') g.pityCount = 0;
+
+    const pool = allPacks.filter(p => getPackTier(p) === targetTier);
+    const chosen = (pool.length ? pool : allPacks)[Math.floor(Math.random() * (pool.length || allPacks.length))];
+    const bonusCoins = targetTier === 'god' ? 40 : (targetTier === 'mythic' ? 30 : 15);
+    g.coins = (g.coins || 0) + bonusCoins;
+
+    if (chosen && !isPackInstalled(chosen.id)) {
+      installMarketplacePack(chosen.id);
+    }
+    saveMarketplaceStorage();
+    updateGachaHeaderUi();
+
+    const box = document.getElementById('mktGateResultBox');
+    const tierMeta = TIER_META[targetTier] || TIER_META.mythic;
+    if (box) {
+      box.innerHTML = `<span style="color:var(--tier-${targetTier}); font-weight:900;">${esc(tierMeta.label)} SUMMON!</span> Unlocked <b>${esc(chosen ? chosen.title : 'Mystery Vault')}</b> + <b>${bonusCoins} 🪙</b>!`;
+    }
+    toast(`🌀 ${tierMeta.short} Gate Summon: ${chosen ? chosen.title : 'Reward'} (+${bonusCoins} 🪙)!`);
+  }
+
+  function spinMarketplaceWheel(mode = 'daily') {
+    if (isSpinningWheel) return;
+    const g = state.gacha || (state.gacha = { coins: 120, streak: 1, pityCount: 0 });
+    const today = todayIsoDate();
+    if (mode === 'daily') {
+      if (g.lastFreeSpinDate === today) {
+        toast('⏳ Free Daily Spin already used! Spin for 40 🪙.');
+        return;
+      }
+      g.lastFreeSpinDate = today;
+    } else {
+      if ((g.coins || 0) < 40) {
+        toast('🪙 Need 40 Coins to spin!');
+        return;
+      }
+      g.coins -= 40;
+    }
+
+    const slices = [
+      { label: '👑 +150 Coins Jackpot!', coins: 150, tier: null },
+      { label: '🔥 Rage Pack Drop!', coins: 20, tier: 'rage' },
+      { label: '⚡ God-Lvl Pack Drop!', coins: 25, tier: 'god' },
+      { label: '🪙 +80 Studio Coins!', coins: 80, tier: null },
+      { label: '👑 Mythic Pack Drop!', coins: 25, tier: 'mythic' },
+      { label: '🌀 Mystery +45 Coins!', coins: 45, tier: 'mysterious' }
+    ];
+    const pickIdx = Math.floor(Math.random() * slices.length);
+    const reward = slices[pickIdx];
+    wheelRotationDeg += 1080 + (pickIdx * 60) + 18;
+    const wheelEl = document.getElementById('mktSpinWheelEl');
+    if (wheelEl) wheelEl.style.transform = `rotate(${wheelRotationDeg}deg)`;
+    isSpinningWheel = true;
+
+    setTimeout(() => {
+      isSpinningWheel = false;
+      g.coins = (g.coins || 0) + reward.coins;
+      let packTitle = '';
+      if (reward.tier) {
+        const allPacks = getAllPacks();
+        const pool = allPacks.filter(p => getPackTier(p) === reward.tier);
+        const pack = (pool.length ? pool : allPacks)[Math.floor(Math.random() * (pool.length || allPacks.length))];
+        if (pack) {
+          packTitle = pack.title;
+          if (!isPackInstalled(pack.id)) installMarketplacePack(pack.id);
+        }
+      }
+      saveMarketplaceStorage();
+      updateGachaHeaderUi();
+      const box = document.getElementById('mktWheelResultBox');
+      if (box) {
+        box.innerHTML = `🎡 <b>${esc(reward.label)}</b>${packTitle ? ` Unlocked <b>${esc(packTitle)}</b>!` : ''}`;
+      }
+      toast(`🎡 ${reward.label}${packTitle ? ` (${packTitle})` : ''}`);
+    }, 650);
+  }
+
+  function toggleMarketplaceAdminPin(force) {
+    if (isAdminUnlocked) {
+      const panel = document.getElementById('mktAdminPanel');
+      if (panel) panel.style.display = (force === false || panel.style.display !== 'none') ? 'none' : 'flex';
+      return;
+    }
+    const bar = document.getElementById('mktAdminPinBar');
+    if (!bar) return;
+    const show = force !== undefined ? Boolean(force) : (bar.style.display === 'none');
+    bar.style.display = show ? 'flex' : 'none';
+    if (show) {
+      const inp = document.getElementById('mktAdminPinInput');
+      if (inp) { inp.value = ''; inp.focus(); }
+    }
+  }
+
+  function submitMarketplaceAdminPin() {
+    const inp = document.getElementById('mktAdminPinInput');
+    const entered = String((inp && inp.value) || '').trim();
+    const expected = String(state.adminPin || '2026');
+    if (entered !== expected) {
+      toast('❌ Wrong Creator PIN (default: 2026)');
+      return;
+    }
+    isAdminUnlocked = true;
+    const bar = document.getElementById('mktAdminPinBar');
+    const btn = document.getElementById('mktAdminLockBtn');
+    const lbl = document.getElementById('mktAdminBtnLbl');
+    if (bar) bar.style.display = 'none';
+    if (btn) btn.classList.add('unlocked');
+    if (lbl) lbl.textContent = 'Admin ON';
+    renderAdminPanel();
+    toast('👑 Creator Admin Mode Unlocked!');
+  }
+
+  function lockMarketplaceAdmin() {
+    isAdminUnlocked = false;
+    const panel = document.getElementById('mktAdminPanel');
+    const btn = document.getElementById('mktAdminLockBtn');
+    const lbl = document.getElementById('mktAdminBtnLbl');
+    if (panel) panel.style.display = 'none';
+    if (btn) btn.classList.remove('unlocked');
+    if (lbl) lbl.textContent = 'Admin';
+    toast('🔒 Creator Admin Mode Locked');
+  }
+
+  function renderAdminPanel() {
+    const panel = document.getElementById('mktAdminPanel');
+    if (!panel) return;
+    panel.style.display = isAdminUnlocked ? 'flex' : 'none';
+    const colorsRow = document.getElementById('mktAdminColorsRow');
+    const pal = state.tierPalette || {};
+    if (colorsRow) {
+      colorsRow.innerHTML = Object.keys(TIER_META).map(k => `
+        <label class="mkt-admin-color-chip">
+          <span>${esc(TIER_META[k].label)}</span>
+          <input type="color" value="${esc(pal[k] || '#fbbf24')}" onchange="setMarketplaceTierColor('${esc(k)}', this.value)" style="width:24px;height:20px;border:none;background:transparent;cursor:pointer;">
+        </label>
+      `).join('');
+    }
+    const packSel = document.getElementById('mktAdminPackSel');
+    if (packSel) {
+      packSel.innerHTML = getAllPacks().map(p => `<option value="${esc(p.id)}">${esc(p.title)} (${esc(getPackTier(p).toUpperCase())})</option>`).join('');
+    }
+  }
+
+  function setMarketplaceTierColor(tierKey, hexVal) {
+    if (!isAdminUnlocked || !TIER_META[tierKey]) return;
+    state.tierPalette = state.tierPalette || {};
+    state.tierPalette[tierKey] = hexVal;
+    applyTierPaletteCss();
+    saveMarketplaceStorage();
+  }
+
+  function resetMarketplaceTierColors() {
+    if (!isAdminUnlocked) return;
+    state.tierPalette = { mythic: '#fbbf24', rage: '#ef4444', god: '#38bdf8', mysterious: '#10b981' };
+    applyTierPaletteCss();
+    saveMarketplaceStorage();
+    renderAdminPanel();
+    toast('↺ Reset Tier Palette to Default!');
+  }
+
+  function applyMarketplacePackTierOverride() {
+    if (!isAdminUnlocked) return;
+    const packId = document.getElementById('mktAdminPackSel')?.value;
+    const tierVal = document.getElementById('mktAdminTierSel')?.value;
+    if (!packId) return;
+    state.packTierOverrides = state.packTierOverrides || {};
+    if (tierVal === 'auto') delete state.packTierOverrides[packId];
+    else state.packTierOverrides[packId] = tierVal;
+    saveMarketplaceStorage();
+    renderAllMarketplaceViews();
+    toast(`✅ Updated pack tier to ${String(tierVal).toUpperCase()}!`);
+  }
+
+  function grantMarketplaceAdminCoins(amount = 500) {
+    if (!isAdminUnlocked) return;
+    state.gacha = state.gacha || { coins: 120, streak: 1, pityCount: 0 };
+    state.gacha.coins = (state.gacha.coins || 0) + Number(amount || 500);
+    saveMarketplaceStorage();
+    updateGachaHeaderUi();
+    toast(`🪙 Granted +${amount} Studio Coins!`);
+  }
+
+  function updateMarketplaceAdminPin() {
+    if (!isAdminUnlocked) return;
+    const next = String(document.getElementById('mktAdminNewPinInp')?.value || '').trim();
+    if (next.length < 3) {
+      toast('⚠️ PIN must be at least 3 characters');
+      return;
+    }
+    state.adminPin = next;
+    saveMarketplaceStorage();
+    toast('🔐 Creator Admin PIN updated!');
+  }
+
+  /* --------------------------------------------------------------------------
      GLOBAL EXPORTS
      -------------------------------------------------------------------------- */
   window.ChatHubMarketplace = {
@@ -1418,4 +1829,16 @@
   window.handleMarketplacePackFileImport = handleMarketplacePackFileImport;
   window.saveMarketplaceShopProfile = saveCreatorProfileFromShop;
   window.deleteMarketplaceUserPack = deleteUserPublishedPack;
+  window.setMarketplaceTierFilter = setMarketplaceTierFilter;
+  window.claimMarketplaceDailyCheckin = claimMarketplaceDailyCheckin;
+  window.summonMarketplaceGate = summonMarketplaceGate;
+  window.spinMarketplaceWheel = spinMarketplaceWheel;
+  window.toggleMarketplaceAdminPin = toggleMarketplaceAdminPin;
+  window.submitMarketplaceAdminPin = submitMarketplaceAdminPin;
+  window.lockMarketplaceAdmin = lockMarketplaceAdmin;
+  window.setMarketplaceTierColor = setMarketplaceTierColor;
+  window.resetMarketplaceTierColors = resetMarketplaceTierColors;
+  window.applyMarketplacePackTierOverride = applyMarketplacePackTierOverride;
+  window.grantMarketplaceAdminCoins = grantMarketplaceAdminCoins;
+  window.updateMarketplaceAdminPin = updateMarketplaceAdminPin;
 })();

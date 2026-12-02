@@ -1,0 +1,155 @@
+/* ============================================================================
+   CHAT HUB — MODERN MOTION & VIRTUAL RECORDING CHOREOGRAPHY STYLES
+   Houdini @property shimmer, virtual tap cursor ring, neon Accept/Reject states
+   ============================================================================ */
+
+@property --chm-shimmer-angle {
+  syntax: '<angle>';
+  initial-value: 110deg;
+  inherits: false;
+}
+
+.chm-particle-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 10090;
+}
+
+/* Virtual Auto-Play Tap Cursor & Ripple Ring */
+.chm-virtual-cursor {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 34px;
+  height: 34px;
+  margin-left: -17px;
+  margin-top: -17px;
+  pointer-events: none;
+  z-index: 10095;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 2.5px solid #38bdf8;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.92) 0%, rgba(56, 189, 248, 0.45) 45%, transparent 72%);
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.75), 0 4px 14px rgba(0, 0, 0, 0.5);
+  transform: translate3d(0, 0, 0) scale(0.85);
+}
+
+.chm-virtual-cursor.variant-accept {
+  border-color: #4ade80;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 0%, rgba(34, 197, 94, 0.55) 48%, transparent 74%);
+  box-shadow: 0 0 22px rgba(34, 197, 94, 0.9), 0 4px 16px rgba(0, 0, 0, 0.55);
+}
+
+.chm-virtual-cursor.variant-reject {
+  border-color: #f87171;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 0%, rgba(239, 68, 68, 0.58) 48%, transparent 74%);
+  box-shadow: 0 0 22px rgba(239, 68, 68, 0.9), 0 4px 16px rgba(0, 0, 0, 0.55);
+}
+
+.chm-virtual-cursor.variant-shop {
+  border-color: #fde047;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 0%, rgba(250, 204, 21, 0.58) 48%, transparent 74%);
+  box-shadow: 0 0 22px rgba(250, 204, 21, 0.9), 0 4px 16px rgba(0, 0, 0, 0.55);
+}
+
+.chm-virtual-ripple {
+  position: fixed;
+  width: 28px;
+  height: 28px;
+  margin-left: -14px;
+  margin-top: -14px;
+  border-radius: 50%;
+  border: 2.5px solid #38bdf8;
+  pointer-events: none;
+  z-index: 10094;
+}
+
+/* Enhanced Auto-Demo Focus & Press Feedback */
+.msw-action-btn.chm-demo-hover,
+.choice-option-btn.chm-demo-hover,
+.msw-shop-buy-btn.chm-demo-hover {
+  transform: scale(1.045) translateY(-1px) !important;
+  filter: brightness(1.16);
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.65) !important;
+}
+
+.msw-action-btn.chm-demo-hover.is-pass-hint,
+.choice-option-btn.chm-demo-hover.chm-hint-accept {
+  background: linear-gradient(135deg, rgba(22, 163, 74, 0.45), rgba(16, 185, 129, 0.35)) !important;
+  border-color: #4ade80 !important;
+  color: #ecfdf5 !important;
+  box-shadow: 0 0 22px rgba(34, 197, 94, 0.8) !important;
+}
+
+.msw-action-btn.chm-demo-hover.is-fail-hint,
+.choice-option-btn.chm-demo-hover.chm-hint-reject {
+  background: linear-gradient(135deg, rgba(220, 38, 38, 0.48), rgba(185, 28, 28, 0.38)) !important;
+  border-color: #f87171 !important;
+  color: #fef2f2 !important;
+  box-shadow: 0 0 22px rgba(239, 68, 68, 0.85) !important;
+}
+
+.msw-shop-buy-btn.chm-demo-hover {
+  background: linear-gradient(135deg, #f59e0b, #eab308) !important;
+  color: #090d16 !important;
+  border-color: #fef08a !important;
+  box-shadow: 0 0 22px rgba(250, 204, 21, 0.85) !important;
+}
+
+.msw-shop-row.chm-shop-focus,
+.msw-shop-tile.chm-shop-focus {
+  border-color: #facc15 !important;
+  box-shadow: 0 0 18px rgba(250, 204, 21, 0.42) !important;
+  transform: scale(1.015);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.choice-option-btn.selected {
+  box-shadow: 0 0 20px rgba(34, 197, 94, 0.65) !important;
+}
+.choice-option-btn.selected.is-choice-fail {
+  box-shadow: 0 0 20px rgba(239, 68, 68, 0.68) !important;
+}
+
+/* Canva & Chibi Motion FX Engine (User-Configurable X/Y Distance, Speed & Tilt) */
+@keyframes chmElFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(calc(-1 * var(--chm-dy, 10px))); }
+}
+@keyframes chmElSway {
+  0%, 100% { transform: translateX(calc(-1 * var(--chm-dx, 16px))) rotate(calc(-0.5 * var(--chm-rot, 3deg))); }
+  50% { transform: translateX(var(--chm-dx, 16px)) rotate(calc(0.5 * var(--chm-rot, 3deg))); }
+}
+@keyframes chmElPatrol {
+  0% { transform: translate(0px, 0px) rotate(0deg); }
+  25% { transform: translate(var(--chm-dx, 18px), calc(-1 * var(--chm-dy, 12px))) rotate(var(--chm-rot, 5deg)); }
+  50% { transform: translate(0px, calc(-0.5 * var(--chm-dy, 12px))) rotate(0deg); }
+  75% { transform: translate(calc(-1 * var(--chm-dx, 18px)), calc(-1 * var(--chm-dy, 12px))) rotate(calc(-1 * var(--chm-rot, 5deg))); }
+  100% { transform: translate(0px, 0px) rotate(0deg); }
+}
+@keyframes chmElPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.09); }
+}
+@keyframes chmElShake {
+  0%, 100% { transform: translateX(0) rotate(0deg); }
+  25% { transform: translateX(calc(-0.35 * var(--chm-dx, 10px))) rotate(calc(-1 * var(--chm-rot, 5deg))); }
+  75% { transform: translateX(calc(0.35 * var(--chm-dx, 10px))) rotate(var(--chm-rot, 5deg)); }
+}
+@keyframes chmElBounce {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  40% { transform: translateY(calc(-1 * var(--chm-dy, 14px))) scale(0.97, 1.05); }
+  72% { transform: translateY(2px) scale(1.04, 0.95); }
+}
+
+.chm-el-anim-float { animation: chmElFloat var(--chm-spd, 2.2s) ease-in-out infinite; }
+.chm-el-anim-sway { animation: chmElSway var(--chm-spd, 2.4s) ease-in-out infinite; }
+.chm-el-anim-patrol { animation: chmElPatrol var(--chm-spd, 2.8s) ease-in-out infinite; }
+.chm-el-anim-pulse { animation: chmElPulse var(--chm-spd, 1.5s) ease-in-out infinite; }
+.chm-el-anim-shake { animation: chmElShake var(--chm-spd, 0.55s) ease-in-out infinite; }
+.chm-el-anim-bounce { animation: chmElBounce var(--chm-spd, 1.35s) ease-in-out infinite; }

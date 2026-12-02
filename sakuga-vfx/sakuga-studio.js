@@ -18,9 +18,10 @@
   function readSavedPref() {
     try {
       const val = localStorage.getItem(STORAGE_KEY);
-      return val !== 'false';
+      // Fast by default: Sakuga click explosions stay OFF until user explicitly enables them
+      return val === 'true';
     } catch (_) {
-      return true;
+      return false;
     }
   }
 
@@ -865,14 +866,22 @@
     return false;
   }
 
+  function isPerfMuted(el) {
+    if (!enabled) return true;
+    if (document.body && document.body.classList.contains('chathub-fast-mode')) return true;
+    if (el && el.closest && el.closest('.modal-backdrop, .stage-studio-dock, #cutoutPreviewCanvas, #slicerCellsGrid')) return true;
+    return false;
+  }
+
   document.addEventListener('pointerdown', (e) => {
-    if (!enabled) return;
     const target = e.target && e.target.closest ? e.target.closest(INTERACTIVE_SELECTOR) : null;
-    if (target) onControlPress(target, e.clientX, e.clientY);
+    if (!target || isPerfMuted(target)) return;
+    onControlPress(target, e.clientX, e.clientY);
   }, { capture: true, passive: true });
 
   for (const evt of ['pointerup', 'pointercancel']) {
     document.addEventListener(evt, (e) => {
+      if (!enabled) return;
       const target = e.target && e.target.closest ? e.target.closest(INTERACTIVE_SELECTOR) : null;
       if (target) releaseSpring(target);
     }, { capture: true, passive: true });
@@ -880,6 +889,7 @@
 
   for (const evt of ['pointerleave', 'blur']) {
     document.addEventListener(evt, (e) => {
+      if (!enabled) return;
       const target = e.target && e.target.closest ? e.target.closest(INTERACTIVE_SELECTOR) : null;
       if (target && (e.target === target || !target.contains(e.relatedTarget))) {
         releaseSpring(target);
@@ -888,20 +898,19 @@
   }
 
   document.addEventListener('click', (e) => {
-    if (!enabled) return;
     const target = e.target && e.target.closest ? e.target.closest(INTERACTIVE_SELECTOR) : null;
-    if (target) onControlClick(target, e);
+    if (!target || isPerfMuted(target)) return;
+    onControlClick(target, e);
   }, { capture: true });
 
   document.addEventListener('focusin', (e) => {
-    if (!enabled) return;
+    if (isPerfMuted(e.target)) return;
     if (isTextControl(e.target)) handleTextFocus(e.target);
   }, { capture: true });
 
   document.addEventListener('input', (e) => {
-    if (!enabled) return;
     const el = e.target;
-    if (!el) return;
+    if (!el || isPerfMuted(el)) return;
     if (el.tagName === 'INPUT' && el.type === 'range') {
       handleRangeInput(el);
     } else if (isTextControl(el)) {
@@ -910,8 +919,8 @@
   }, { capture: true });
 
   document.addEventListener('change', (e) => {
-    if (!enabled) return;
     const el = e.target;
+    if (!el || isPerfMuted(el)) return;
     if (el && el.tagName === 'INPUT' && el.type === 'range') {
       handleRangeChange(el);
     }
@@ -941,6 +950,10 @@
   function setSakugaVfxEnabled(val) {
     enabled = !!val;
     writeSavedPref(enabled);
+    if (!enabled) {
+      if (fx && typeof fx.clearAll === 'function') fx.clearAll();
+      document.querySelectorAll('.sakuga-impact-invert').forEach(el => el.classList.remove('sakuga-impact-invert'));
+    }
     updateSakugaVfxUiState();
   }
 

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'chathub-studio-v3.7.0';
+const CACHE_NAME = 'chathub-studio-v3.9.0';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -6,11 +6,17 @@ const SHELL_ASSETS = [
   './marketplace.css?v=1.1',
   './system-windows.css?v=1.0',
   './stage-scene.css?v=2.0',
+  './motion-engine.css?v=1.0',
+  './mobile-home.css?v=1.0',
   './storage.js?v=1.3',
+  './motion-engine.js?v=1.0',
+  './mobile-home.js?v=1.0',
   './sakuga-vfx/core.js?v=1.6',
   './app.js?v=3.4.8',
   './system-windows.js?v=1.0',
   './stage-cutout.js?v=1.0',
+  './canva-elements.js?v=1.0',
+  './sheet-slicer.js?v=1.0',
   './stage-scene.js?v=2.0',
   './sakuga-vfx/sakuga-studio.js?v=1.5',
   './sakuga-vfx/chathub-vfx.js?v=1.7',

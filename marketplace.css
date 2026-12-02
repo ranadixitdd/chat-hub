@@ -596,4 +596,245 @@
   .mkt-stats-strip {
     grid-template-columns: repeat(2, 1fr) !important;
   }
+  .mkt-gacha-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* ==========================================================================
+   GAMIFIED TIERS (MYTHIC / RAGE / GOD-LVL / MYSTERIOUS), GATE, WHEEL & ADMIN
+   ========================================================================== */
+:root {
+  --tier-mythic: #fbbf24;
+  --tier-rage: #ef4444;
+  --tier-god: #38bdf8;
+  --tier-mysterious: #10b981;
+}
+
+.mkt-wallet-pill, .mkt-streak-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 900;
+}
+.mkt-wallet-pill {
+  background: rgba(251, 191, 36, 0.16);
+  border: 1px solid rgba(251, 191, 36, 0.55);
+  color: #fde047;
+}
+.mkt-streak-pill {
+  background: rgba(239, 68, 68, 0.16);
+  border: 1px solid rgba(248, 113, 113, 0.55);
+  color: #fca5a5;
+}
+.mkt-admin-lock-btn {
+  padding: 5px 10px;
+  border-radius: 9px;
+  border: 1px solid #334155;
+  background: #0f172a;
+  color: #cbd5e1;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.mkt-admin-lock-btn.unlocked {
+  border-color: #fbbf24;
+  background: rgba(251, 191, 36, 0.16);
+  color: #fde047;
+}
+.mkt-admin-pin-bar, .mkt-admin-panel {
+  padding: 9px 16px;
+  background: linear-gradient(90deg, rgba(30, 27, 75, 0.96), rgba(15, 23, 42, 0.98));
+  border-bottom: 1px solid rgba(251, 191, 36, 0.4);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.mkt-admin-panel {
+  flex-direction: column;
+  align-items: stretch;
+}
+.mkt-admin-colors-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.mkt-admin-color-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: rgba(9, 13, 24, 0.85);
+  border: 1px solid #334155;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #f8fafc;
+}
+.mkt-tab-gacha {
+  border-color: rgba(168, 85, 247, 0.55) !important;
+  color: #f5d0fe !important;
+}
+.mkt-tab-gacha.active {
+  background: linear-gradient(135deg, #7c3aed 0%, #db2777 100%) !important;
+  border-color: #f472b6 !important;
+}
+.mkt-gacha-teaser {
+  background: linear-gradient(135deg, rgba(124, 58, 237, 0.24), rgba(14, 165, 233, 0.2)) !important;
+  border-color: rgba(168, 85, 247, 0.5) !important;
+}
+.mkt-tier-filter-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+.mkt-tier-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid #334155;
+  background: #090d16;
+  color: #cbd5e1;
+  font-size: 10.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.mkt-tier-pill.active {
+  border-color: #38bdf8;
+  background: rgba(56, 189, 248, 0.2);
+  color: #fff;
+}
+.mkt-pack-card.tier-mythic { border-color: var(--tier-mythic); box-shadow: 0 0 16px color-mix(in srgb, var(--tier-mythic) 28%, transparent); }
+.mkt-pack-card.tier-rage { border-color: var(--tier-rage); box-shadow: 0 0 16px color-mix(in srgb, var(--tier-rage) 28%, transparent); }
+.mkt-pack-card.tier-god { border-color: var(--tier-god); box-shadow: 0 0 18px color-mix(in srgb, var(--tier-god) 32%, transparent); }
+.mkt-pack-card.tier-mysterious { border-color: var(--tier-mysterious); box-shadow: 0 0 16px color-mix(in srgb, var(--tier-mysterious) 28%, transparent); }
+
+.mkt-tier-badge {
+  position: absolute;
+  bottom: 7px;
+  left: 8px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 9.5px;
+  font-weight: 900;
+  letter-spacing: 0.6px;
+  color: #090d16;
+  text-transform: uppercase;
+}
+.mkt-tier-badge.tier-mythic { background: var(--tier-mythic); }
+.mkt-tier-badge.tier-rage { background: var(--tier-rage); color: #fff; }
+.mkt-tier-badge.tier-god { background: var(--tier-god); }
+.mkt-tier-badge.tier-mysterious { background: var(--tier-mysterious); }
+
+.mkt-gacha-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.mkt-gacha-card {
+  background: linear-gradient(180deg, #0f172a 0%, #090d16 100%);
+  border: 1.5px solid rgba(56, 189, 248, 0.35);
+  border-radius: 16px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.mkt-pity-badge {
+  font-size: 10.5px;
+  font-weight: 900;
+  color: #fde047;
+  background: rgba(251, 191, 36, 0.14);
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+.mkt-gate-portal {
+  position: relative;
+  height: 124px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.mkt-gate-ring {
+  width: 102px;
+  height: 102px;
+  border-radius: 50%;
+  border: 4px dashed #38bdf8;
+  box-shadow: 0 0 26px rgba(56, 189, 248, 0.55), inset 0 0 24px rgba(124, 58, 237, 0.55);
+  animation: mktSpinSlow 8s linear infinite;
+}
+.mkt-gate-portal.is-summoning .mkt-gate-ring {
+  animation-duration: 0.4s;
+  border-color: #fde047;
+}
+.mkt-gate-core {
+  position: absolute;
+  font-size: 38px;
+}
+@keyframes mktSpinSlow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.mkt-wheel-stage {
+  position: relative;
+  height: 124px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.mkt-wheel-pointer {
+  position: absolute;
+  top: -2px;
+  z-index: 4;
+  font-size: 18px;
+  color: #fde047;
+  text-shadow: 0 2px 6px #000;
+}
+.mkt-spin-wheel {
+  width: 108px;
+  height: 108px;
+  border-radius: 50%;
+  border: 4px solid #f8fafc;
+  box-shadow: 0 0 22px rgba(219, 39, 119, 0.45);
+  background: conic-gradient(
+    #fbbf24 0deg 60deg,
+    #ef4444 60deg 120deg,
+    #38bdf8 120deg 180deg,
+    #10b981 180deg 240deg,
+    #a855f7 240deg 300deg,
+    #f97316 300deg 360deg
+  );
+  transition: transform 2.1s cubic-bezier(0.15, 0.85, 0.2, 1);
+}
+.mkt-gacha-result {
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid #334155;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #e2e8f0;
+  text-align: center;
+}
+.mkt-flash-section {
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  border-radius: 14px;
+  padding: 12px;
+}
+.mkt-flash-timer {
+  font-size: 11px;
+  font-weight: 900;
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.16);
+  padding: 2px 8px;
+  border-radius: 999px;
 }

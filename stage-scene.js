@@ -27,8 +27,72 @@
       shock: 'assets/story_24h/fullbody/mc_shock.png',
       angry: 'assets/story_24h/fullbody/mc_angry.png',
       shadow: 'assets/story_24h/fullbody/mc_shadow.png'
+    },
+    sylvie: {
+      normal: 'assets/characters/sylvie_normal.png',
+      love: 'assets/characters/sylvie_smile.png',
+      laugh: 'assets/characters/sylvie_giggle.png',
+      shock: 'assets/characters/sylvie_surprised.png'
+    },
+    eileen: {
+      normal: 'assets/characters/eileen_happy.png',
+      love: 'assets/characters/eileen_vhappy.png',
+      cry: 'assets/characters/eileen_concerned.png'
+    },
+    lucy: {
+      normal: 'assets/characters/lucy_happy.png',
+      laugh: 'assets/characters/lucy_happy.png',
+      angry: 'assets/characters/lucy_mad.png'
+    },
+    valerie: {
+      normal: 'assets/characters/valerie_smirk.png',
+      smirk: 'assets/characters/valerie_smirk.png',
+      love: 'assets/characters/valerie_sparkle.png',
+      angry: 'assets/characters/valerie_tantrum.png',
+      shadow: 'assets/characters/valerie_disdain.png'
+    },
+    ren: {
+      normal: 'assets/characters/ren_smirk.png',
+      smirk: 'assets/characters/ren_smirk.png',
+      laugh: 'assets/characters/ren_laugh.png',
+      love: 'assets/characters/ren_love.png',
+      shock: 'assets/characters/ren_shock.png',
+      shadow: 'assets/characters/ren_shadow.png'
+    },
+    kenji: {
+      normal: 'assets/characters/kenji_chibi_body.png',
+      happy: 'assets/characters/kenji_happy.png',
+      laugh: 'assets/characters/kenji_laugh.png',
+      shock: 'assets/characters/kenji_shock.png',
+      angry: 'assets/characters/kenji_angry.png',
+      cry: 'assets/characters/kenji_cry.png',
+      love: 'assets/characters/kenji_love.png',
+      sleepy: 'assets/characters/kenji_sleepy.png'
     }
   };
+
+  const DEFAULT_POSE_ICONS = {
+    normal: '🙂', shock: '😱', angry: '😡', smirk: '😏', love: '😍', cry: '😭', shadow: '🌑',
+    happy: '😊', laugh: '🤣', sleepy: '💤', blush: '😳', confused: '😵‍💫', whisper: '🤫', combat: '⚔️'
+  };
+
+  function getCharacterPoseEntries(ch) {
+    const keys = ['normal', 'shock', 'angry', 'smirk', 'love', 'cry', 'shadow'];
+    if (ch && ch.stageSprites && typeof ch.stageSprites === 'object') {
+      Object.keys(ch.stageSprites).forEach(k => { if (!keys.includes(k)) keys.push(k); });
+    }
+    if (ch && ch.exprLabels && typeof ch.exprLabels === 'object') {
+      Object.keys(ch.exprLabels).forEach(k => { if (!keys.includes(k)) keys.push(k); });
+    }
+    if (ch && ch.expressions && typeof ch.expressions === 'object') {
+      Object.keys(ch.expressions).forEach(k => { if (!keys.includes(k)) keys.push(k); });
+    }
+    return keys.map(k => {
+      const icon = (ch && ch.exprIcons && ch.exprIcons[k]) || DEFAULT_POSE_ICONS[k] || '✨';
+      const label = (ch && ch.exprLabels && ch.exprLabels[k]) || (k.charAt(0).toUpperCase() + k.slice(1).replace(/_/g, ' '));
+      return { key: k, icon, label };
+    });
+  }
 
   const STAGE_BUBBLE_STYLES = [
     'manga_round', 'comic_oval', 'think_cloud', 'sfx_burst',
@@ -37,7 +101,20 @@
   ];
   const STAGE_STATE_KEY = 'chathub_stage_state_v2';
 
-  const defaultTransform = () => ({ xPct: 0, yPct: 0, scale: 1.0, flip: false });
+  const defaultTransform = () => ({
+    xPct: 0, yPct: 0, scale: 1.0, flip: false,
+    motionAnim: 'none', motionDx: 16, motionDy: 10, motionSpd: 2.2
+  });
+  const defaultFxBox = (side) => ({
+    xPct: side === 'left' ? 31 : (side === 'right' ? 68 : 50),
+    yPct: side === 'center' ? 24 : 31,
+    scale: 1.0,
+    bubbleStyle: 'manga_oct',
+    showLabel: false,
+    fill: '#fffdf7',
+    border: '#0f172a',
+    persistMode: 'pin'
+  });
 
   const state = {
     bgUrl: STAGE_BG_PRESETS[0].url,
@@ -46,11 +123,20 @@
     mood: 'midnight_blue',
     customBgs: [],
     povMode: false,
+    povCharId: '',
+    povLabel: '',
+    povSubText: '👁️ OPTICAL SYNC • SYSTEM HUD',
+    povAccent: '#00f0ff',
+    povShowReticle: true,
+    povSysMsg: null,
+    povSysRemainingLines: 0,
     bubbleStyle: 'manga_round',
     autoBubbleStyle: true,
     autoSplitLong: true,
     showSpeakerBadge: false,
     multiBubbleMode: false,
+    autoClearFxOnNext: false,
+    dimInactiveListeners: true,
     sysScale: 0.88,
     sysX: 0,
     sysY: 0,
@@ -60,7 +146,13 @@
     activeStudioTab: 'room',
     selectedSlot: 'left',
     slotTransforms: { left: defaultTransform(), right: defaultTransform(), center: defaultTransform() },
+    fxSlotBoxes: { left: defaultFxBox('left'), right: defaultFxBox('right'), center: defaultFxBox('center') },
+    fxEditSide: 'left',
+    showFxGuides: false,
+    fxTimers: { left: null, right: null, center: null },
+    fxPinnedSides: { left: false, right: false, center: false },
     slots: { left: null, right: null, center: null },
+    pinnedSlots: { left: null, right: null, center: null },
     activeSpeakerSide: null,
     activePreviewMsgId: null,
     previewList: [],
@@ -73,6 +165,12 @@
     spotlightInterval: null
   };
 
+  function isKnownBubbleStyle(styleId) {
+    if (!styleId) return false;
+    if (STAGE_BUBBLE_STYLES.includes(styleId)) return true;
+    return Boolean(window.ChatHubCanva && typeof window.ChatHubCanva.isCustomOrBonusBubble === 'function' && window.ChatHubCanva.isCustomOrBonusBubble(styleId));
+  }
+
   function api() { return window.ChatHubStudioApi || null; }
   function getEl(id) { return typeof document !== 'undefined' ? document.getElementById(id) : null; }
 
@@ -84,6 +182,13 @@
   }
 
   function buildBubbleSvgMarkup(styleId, tailSide = 'none') {
+    if (window.ChatHubCanva && typeof window.ChatHubCanva.getBubbleRenderInfo === 'function') {
+      const customInfo = window.ChatHubCanva.getBubbleRenderInfo(styleId, tailSide);
+      if (customInfo) {
+        if (customInfo.imageUrl) return `<img src="${esc(customInfo.imageUrl)}" alt="Bubble">`;
+        if (customInfo.svgMarkup) return customInfo.svgMarkup;
+      }
+    }
     const tSide = ['left', 'right', 'center'].includes(tailSide) ? tailSide : 'none';
     if (styleId === 'manga_round') {
       if (tSide === 'none') return '';
@@ -240,6 +345,7 @@
     if (root) {
       root.classList.toggle('stage-pov-active', Boolean(state.povMode));
       root.classList.toggle('stage-multi-active', Boolean(state.multiBubbleMode));
+      root.classList.toggle('no-dim-listeners', state.dimInactiveListeners === false);
       root.style.setProperty('--stage-bubble-scale', String(state.bubbleScale || 1));
       root.style.setProperty('--stage-char-scale', String(state.charScale || 1));
     }
@@ -250,8 +356,19 @@
     }
     const sysOverlayLbl = getEl('stageSysOverlayScaleLbl');
     if (sysOverlayLbl) sysOverlayLbl.textContent = `${Math.round((state.sysScale || 0.88) * 100)}%`;
+    const povOv = getEl('stagePovOverlay');
+    if (povOv) {
+      povOv.style.setProperty('--pov-accent', state.povAccent || '#00f0ff');
+    }
+    const povReticle = getEl('stagePovHoloReticle');
+    if (povReticle) {
+      povReticle.style.display = state.povShowReticle === false ? 'none' : '';
+    }
     const povBtn = getEl('stageQuickPovBtn');
-    if (povBtn) povBtn.classList.toggle('is-active', Boolean(state.povMode));
+    if (povBtn) {
+      povBtn.classList.toggle('is-active', Boolean(state.povMode));
+      povBtn.textContent = state.povMode ? '👁️ POV Mode: ON' : '👁️ POV Mode: OFF';
+    }
     const multiBtn = getEl('stageQuickMultiBtn');
     if (multiBtn) multiBtn.classList.toggle('is-active', Boolean(state.multiBubbleMode));
     syncDockBodyState();
@@ -272,11 +389,142 @@
 
   function getPovCharacter() {
     const list = (api() && typeof api().getCharacters === 'function') ? (api().getCharacters() || []) : [];
+    if (state.povCharId) {
+      const chosen = list.find(c => c.id === state.povCharId || (c.name || '').toLowerCase() === String(state.povCharId).toLowerCase());
+      if (chosen) return chosen;
+    }
     return list.find(c => c.side === 'right') || list[0] || null;
   }
 
-  function setPovMode(enabled) {
+  function hasDockedPovSystem() {
+    const slot = getEl('stagePovSysSlot');
+    const root = getEl('stageSceneRoot');
+    return Boolean(state.povMode && root && root.classList.contains('stage-pov-has-sys') && slot && slot.children.length > 0);
+  }
+
+  function clearPovSysDock() {
+    const slot = getEl('stagePovSysSlot');
+    const root = getEl('stageSceneRoot');
+    if (slot) slot.innerHTML = '';
+    if (root) root.classList.remove('stage-pov-has-sys');
+    state.povSysMsg = null;
+    state.povSysRemainingLines = 0;
+  }
+
+  function dockSystemInPov(msg, cardEl = null, keepLines = null) {
+    if (!state.povMode || !msg) return false;
+    const cfg = (msg && msg.systemConfig) ? msg.systemConfig : {};
+    const resolvedKeep = keepLines !== null && keepLines !== undefined
+      ? Number(keepLines)
+      : (cfg.povKeepLines !== undefined && cfg.povKeepLines !== null && Number(cfg.povKeepLines) >= 0 ? Number(cfg.povKeepLines) : 2);
+    if (resolvedKeep === 0) {
+      clearPovSysDock();
+      return false;
+    }
+    const slot = getEl('stagePovSysSlot');
+    const root = getEl('stageSceneRoot');
+    if (!slot || !root) return false;
+
+    const targetCard = cardEl || (api() && typeof api().buildStageSpotlightCard === 'function' ? api().buildStageSpotlightCard(msg) : null);
+    if (!targetCard) return false;
+
+    slot.innerHTML = '';
+    slot.appendChild(targetCard);
+    root.classList.add('stage-pov-has-sys');
+    state.povSysMsg = msg;
+    state.povSysRemainingLines = resolvedKeep;
+    if (window.ChatHubSystemWindows && typeof window.ChatHubSystemWindows.animateBarsInElement === 'function') {
+      window.ChatHubSystemWindows.animateBarsInElement(targetCard);
+    }
+    if (window.ChatHubMotion && typeof window.ChatHubMotion.animateEntrance === 'function') {
+      window.ChatHubMotion.animateEntrance(targetCard, 'hologram');
+    }
+    return true;
+  }
+
+  function consumePovSysDialogueLine() {
+    if (!hasDockedPovSystem()) return;
+    if (state.povSysRemainingLines >= 99) return;
+    state.povSysRemainingLines = Math.max(0, (Number(state.povSysRemainingLines) || 0) - 1);
+    if (state.povSysRemainingLines <= 0) {
+      clearPovSysDock();
+    }
+  }
+
+  function togglePinCurrentSystemInPov() {
+    const msg = findActivePreviewMsg();
+    if (!msg || msg.type !== 'syswindow' || !msg.systemConfig) return;
+    const curKeep = Number(msg.systemConfig.povKeepLines ?? -1);
+    const nextKeep = curKeep >= 99 ? 0 : 99;
+    msg.systemConfig.povKeepLines = nextKeep;
+    if (api() && typeof api().updateMessageStageProps === 'function') {
+      api().updateMessageStageProps(msg.id, { systemConfig: msg.systemConfig });
+    }
+    const btn = getEl('stageSysPinPovBtn');
+    if (btn) btn.classList.toggle('is-active', nextKeep >= 99);
+    if (api() && typeof api().showToast === 'function') {
+      api().showToast(nextKeep >= 99 ? '📌 System Screen pinned in POV across lines!' : 'POV auto-pin turned off for this card');
+    }
+  }
+
+  function refreshPovIdentityDom() {
+    const povChar = getPovCharacter();
+    const povAv = getEl('stagePovAvatar');
+    const povName = getEl('stagePovName');
+    const povSub = getEl('stagePovSub');
+    if (povChar) {
+      const avUrl = (povChar.expressions && (povChar.expressions.normal || Object.values(povChar.expressions)[0])) || povChar.avatar || '';
+      if (povAv) {
+        if (avUrl) povAv.src = avUrl;
+        else povAv.removeAttribute('src');
+      }
+      if (povName) povName.textContent = (state.povLabel && state.povLabel.trim()) ? state.povLabel.trim() : `${povChar.name || 'MC'}'s POV`;
+    } else if (povName) {
+      povName.textContent = (state.povLabel && state.povLabel.trim()) ? state.povLabel.trim() : `MC's POV`;
+    }
+    if (povSub) povSub.textContent = state.povSubText || '👁️ OPTICAL SYNC • SYSTEM HUD';
+  }
+
+  function setPovCharacter(charOrName, opts = {}) {
+    const ch = resolveCharacter(charOrName);
+    if (ch) {
+      state.povCharId = ch.id;
+      if (state.povMode) {
+        ['left', 'right', 'center'].forEach(side => {
+          if (state.slots[side] && state.slots[side].charId === ch.id) {
+            exitCharacter(ch.id);
+          }
+        });
+      }
+    } else if (charOrName === '') {
+      state.povCharId = '';
+    }
+    if (opts.label !== undefined) state.povLabel = String(opts.label || '');
+    refreshPovIdentityDom();
+    applyBackgroundVisuals();
+    if (!opts.skipSave) saveStagePrefs();
+  }
+
+  function updatePovConfig(patch = {}) {
+    if (patch.label !== undefined) state.povLabel = String(patch.label || '');
+    if (patch.subText !== undefined) state.povSubText = String(patch.subText || '👁️ OPTICAL SYNC • SYSTEM HUD');
+    if (patch.accent !== undefined) state.povAccent = String(patch.accent || '#00f0ff');
+    if (patch.showReticle !== undefined) state.povShowReticle = Boolean(patch.showReticle);
+    refreshPovIdentityDom();
+    applyBackgroundVisuals();
+    saveStagePrefs();
+  }
+
+  function setPovMode(enabled, opts = {}) {
     state.povMode = Boolean(enabled);
+    if (opts.charId || opts.charName) {
+      const ch = resolveCharacter(opts.charId || opts.charName);
+      if (ch) state.povCharId = ch.id;
+    }
+    if (opts.label !== undefined) state.povLabel = String(opts.label || '');
+    if (opts.subText !== undefined) state.povSubText = String(opts.subText || '');
+    if (opts.accent !== undefined && /^#[0-9a-f]{3,8}$/i.test(opts.accent)) state.povAccent = opts.accent;
+
     const povChar = getPovCharacter();
     if (state.povMode && povChar) {
       ['left', 'right', 'center'].forEach(side => {
@@ -285,17 +533,14 @@
         }
       });
     }
-    const povAv = getEl('stagePovAvatar');
-    const povName = getEl('stagePovName');
-    if (povChar) {
-      const avUrl = (povChar.expressions && (povChar.expressions.normal || Object.values(povChar.expressions)[0])) || povChar.avatar || '';
-      if (povAv) {
-        if (avUrl) povAv.src = avUrl;
-        else povAv.removeAttribute('src');
-      }
-      if (povName) povName.textContent = `${povChar.name || 'MC'}'s POV`;
+    if (!state.povMode) {
+      clearPovSysDock();
     }
+    refreshPovIdentityDom();
     applyBackgroundVisuals();
+    if (!opts.skipPreviewRefresh && state.previewList.length > 0 && state.previewIdx >= 0 && !getEl('stageSceneRoot')?.classList.contains('is-cinema-playing')) {
+      syncCastInspectorLists();
+    }
   }
 
   function applySlotTransformStyles(slotEl, side) {
@@ -306,6 +551,14 @@
       const totalScale = (state.charScale || 1) * (tf.scale || 1);
       const sx = tf.flip ? -totalScale : totalScale;
       img.style.transform = `translate(${tf.xPct || 0}%, ${tf.yPct || 0}%) scale(${sx}, ${totalScale})`;
+    }
+    const motionWrap = slotEl.querySelector('.stage-char-motion');
+    if (motionWrap) {
+      const anim = tf.motionAnim && tf.motionAnim !== 'none' ? tf.motionAnim : 'none';
+      motionWrap.className = `stage-char-motion${anim !== 'none' ? ` chm-el-anim-${anim}` : ''}`;
+      motionWrap.style.setProperty('--chm-dx', `${Number(tf.motionDx ?? 16)}px`);
+      motionWrap.style.setProperty('--chm-dy', `${Number(tf.motionDy ?? 10)}px`);
+      motionWrap.style.setProperty('--chm-spd', `${Number(tf.motionSpd ?? 2.2)}s`);
     }
   }
 
@@ -318,7 +571,8 @@
 
     const info = state.slots[side];
     if (!info) {
-      slotEl.classList.remove('is-visible', 'is-speaking', 'is-listening', 'is-fullbody', 'is-bust', 'slot-missing-cutout', 'is-selected', 'stage-anim-enter-left', 'stage-anim-enter-right', 'stage-anim-enter-center', 'stage-anim-enter-fade');
+      slotEl.classList.remove('is-visible', 'is-speaking', 'is-listening', 'is-fullbody', 'is-bust', 'is-chibi-proportion', 'slot-missing-cutout', 'is-selected', 'stage-anim-enter-left', 'stage-anim-enter-right', 'stage-anim-enter-center', 'stage-anim-enter-fade');
+      slotEl.removeAttribute('data-stage-expr');
       const img = slotEl.querySelector('.stage-char-img');
       if (img) img.removeAttribute('src');
       return;
@@ -338,18 +592,34 @@
       slotEl.classList.add('is-fullbody');
       slotEl.classList.remove('is-bust');
       if (img) {
-        if (img.getAttribute('src') !== sprite.src) img.src = sprite.src;
+        const updatePropClass = () => {
+          const nw = img.naturalWidth || 0;
+          const nh = img.naturalHeight || 0;
+          if (nw > 0 && nh > 0) {
+            const isChibi = (ch.stageProportion === 'chibi') || (ch.stageProportion !== 'fullbody' && (nw / nh) >= 0.62);
+            slotEl.classList.toggle('is-chibi-proportion', isChibi);
+          }
+        };
+        img.onload = updatePropClass;
+        if (img.getAttribute('src') !== sprite.src) {
+          img.src = sprite.src;
+        }
         img.alt = ch.name || 'Character';
+        if (img.complete) updatePropClass();
       }
       applySlotTransformStyles(slotEl, side);
     } else {
       slotEl.classList.add('slot-missing-cutout');
-      slotEl.classList.remove('is-fullbody', 'is-bust');
+      slotEl.classList.remove('is-fullbody', 'is-bust', 'is-chibi-proportion');
       if (img) img.removeAttribute('src');
     }
 
     slotEl.classList.add('is-visible');
     slotEl.classList.toggle('is-selected', state.selectedSlot === side);
+    slotEl.dataset.stageExpr = String(info.expr || 'normal').toLowerCase();
+
+    const existingRibbon = slotEl.querySelector('.stage-canva-pose-ribbon');
+    if (existingRibbon) existingRibbon.remove();
 
     if (state.activeSpeakerSide) {
       slotEl.classList.toggle('is-speaking', state.activeSpeakerSide === side);
@@ -412,11 +682,16 @@
     state.activePreviewMsgId = null;
     state.povMode = false;
     state.frameBubbles = [];
+    clearCharacterFx();
+    clearPovSysDock();
     ['left', 'right', 'center'].forEach(renderSlot);
     hideBubble();
     hideBanner();
     hideEvidence();
     hideSpotlight();
+    if (window.ChatHubCanva && typeof window.ChatHubCanva.renderStageElements === 'function') {
+      window.ChatHubCanva.renderStageElements(null);
+    }
     applyBackgroundVisuals();
   }
 
@@ -467,11 +742,14 @@
   }
 
   function pickSmartBubbleStyle(msg, expr, isSfxMsg, isThought) {
-    if (msg && STAGE_BUBBLE_STYLES.includes(msg.stageBubbleStyle)) return msg.stageBubbleStyle;
+    if (msg && isKnownBubbleStyle(msg.stageBubbleStyle)) return msg.stageBubbleStyle;
     if (isSfxMsg) return 'sfx_burst';
     if (isThought) return 'think_cloud';
     if (state.povMode) {
-      return state.bubbleStyle === 'manga_box' ? 'manga_box' : (state.bubbleStyle === 'vn_glass' ? 'vn_glass' : 'cyber_hud');
+      if (isKnownBubbleStyle(state.bubbleStyle) && !['manga_round', 'comic_oval'].includes(state.bubbleStyle)) {
+        return state.bubbleStyle;
+      }
+      return 'cyber_hud';
     }
     if (state.autoBubbleStyle) {
       if (['angry', 'rage', 'furious', 'combat'].includes(expr)) {
@@ -513,16 +791,29 @@
 
     let posCls = slotSide && ['left', 'right', 'center'].includes(slotSide)
       ? 'pos-overhead'
-      : 'pos-center';
-    if (msg.stageAnchor && msg.stageAnchor !== 'auto') posCls = `pos-${msg.stageAnchor}`;
+      : (hasDockedPovSystem() ? 'pos-pov-top' : 'pos-center');
+    if (hasDockedPovSystem() && (!msg.stageAnchor || msg.stageAnchor === 'auto')) {
+      posCls = 'pos-pov-top';
+    } else if (msg.stageAnchor && msg.stageAnchor !== 'auto') {
+      posCls = `pos-${msg.stageAnchor}`;
+    }
+
+    const canvaInfo = (window.ChatHubCanva && typeof window.ChatHubCanva.getBubbleRenderInfo === 'function')
+      ? window.ChatHubCanva.getBubbleRenderInfo(chosenStyle, 'none')
+      : null;
 
     const colors = (msg.stageBubbleColors && typeof msg.stageBubbleColors === 'object') ? msg.stageBubbleColors : {};
     const defaultFill = isSfxMsg ? '#fef08a'
-      : (chosenStyle === 'dark_whisper' ? '#0f0e28'
-        : (chosenStyle === 'vn_glass' ? 'rgba(6,11,26,0.9)'
-          : (chosenStyle === 'cyber_hud' ? 'rgba(3,15,34,0.92)' : '#ffffff')));
-    const defaultText = (chosenStyle === 'vn_glass' || chosenStyle === 'cyber_hud' || chosenStyle === 'dark_whisper') ? '#f8fafc' : '#0f172a';
-    const defaultBorder = chosenStyle === 'cyber_hud' ? '#00f0ff' : (chosenStyle === 'dark_whisper' ? '#8b5cf6' : '#090d16');
+      : (canvaInfo && canvaInfo.fill ? canvaInfo.fill
+        : (chosenStyle === 'dark_whisper' ? '#0f0e28'
+          : (chosenStyle === 'vn_glass' ? 'rgba(6,11,26,0.9)'
+            : (chosenStyle === 'cyber_hud' ? 'rgba(3,15,34,0.92)' : '#ffffff'))));
+    const defaultText = (canvaInfo && canvaInfo.textColor)
+      ? canvaInfo.textColor
+      : ((chosenStyle === 'vn_glass' || chosenStyle === 'cyber_hud' || chosenStyle === 'dark_whisper') ? '#f8fafc' : '#0f172a');
+    const defaultBorder = (canvaInfo && canvaInfo.borderColor)
+      ? canvaInfo.borderColor
+      : (chosenStyle === 'cyber_hud' ? '#00f0ff' : (chosenStyle === 'dark_whisper' ? '#8b5cf6' : '#090d16'));
 
     return {
       ch,
@@ -530,6 +821,7 @@
       isSfxMsg,
       isThought,
       chosenStyle,
+      canvaInfo,
       posCls,
       fill: colors.fill || defaultFill,
       textColor: colors.text || defaultText,
@@ -600,13 +892,15 @@
       const speakerCls = pres.showSpeakerTag ? ' show-speaker-tag' : '';
       const tailSide = (item.slotSide && !state.povMode) ? item.slotSide : 'none';
       const svgBg = buildBubbleSvgMarkup(pres.chosenStyle, tailSide);
-      const hasSvgTailCls = (svgBg && ['manga_round', 'comic_oval', 'soft_halo'].includes(pres.chosenStyle)) ? ' has-svg-tail' : '';
+      const isCanvaBub = Boolean(pres.canvaInfo || (window.ChatHubCanva && window.ChatHubCanva.isCustomOrBonusBubble(pres.chosenStyle)));
+      const hasSvgTailCls = (svgBg && (isCanvaBub || ['manga_round', 'comic_oval', 'soft_halo'].includes(pres.chosenStyle))) ? ' has-svg-tail' : '';
+      const canvaBubCls = isCanvaBub ? ' is-custom-canva-bubble' : '';
       const styleAttr = [
         pres.widthPx > 90 ? `width:${pres.widthPx}px` : '',
         pres.fontPx > 0 ? `--bubble-font-px:${pres.fontPx}px` : ''
       ].filter(Boolean).join(';');
       w.innerHTML = `
-        <div class="stage-bubble-box bstyle-${pres.chosenStyle} style-${pres.expr}${pres.isThought ? ' is-thought' : ''}${speakerCls}${hasSvgTailCls}" ${styleAttr ? `style="${styleAttr}"` : ''}>
+        <div class="stage-bubble-box bstyle-${pres.chosenStyle} style-${pres.expr}${pres.isThought ? ' is-thought' : ''}${speakerCls}${hasSvgTailCls}${canvaBubCls}" ${styleAttr ? `style="${styleAttr}"` : ''}>
           <div class="stage-bubble-svg-bg">${svgBg}</div>
           <div class="stage-bubble-content">
             <div class="stage-bubble-header">
@@ -633,6 +927,8 @@
 
   function showDialogue(msg, opts = {}) {
     if (!msg) return;
+    hideSpotlight();
+    if (!msg.attachedImageUrl) hideEvidence();
     const ch = resolveCharacter(msg.charId) || resolveCharacter(null);
     if (!ch) return;
     const expr = (msg.expr || 'normal').toLowerCase();
@@ -673,9 +969,29 @@
       kept.push({ id: msg.id, msg, slotSide, slotKey, pin: Boolean(msg.stageFramePin) });
       state.frameBubbles = kept.slice(-3);
     } else {
-      const keptPins = state.frameBubbles.filter(b => b.pin && b.id !== msg.id);
+      const keptPins = state.frameBubbles.filter(b => b.pin && b.id !== msg.id && !String(b.id || '').includes('_co_'));
       keptPins.push({ id: msg.id, msg, slotSide, slotKey, pin: Boolean(msg.stageFramePin) });
       state.frameBubbles = keptPins.slice(-3);
+    }
+
+    if (Array.isArray(msg.stageCoLines) && msg.stageCoLines.length > 0) {
+      msg.stageCoLines.slice(-2).forEach((co, cIdx) => {
+        if (!co || !co.text) return;
+        const coCh = resolveCharacter(co.charId);
+        if (!coCh) return;
+        let coSide = ['left', 'right', 'center'].find(s => state.slots[s] && state.slots[s].charId === coCh.id);
+        if (!coSide) {
+          coSide = coCh.side === 'right' ? 'right' : (slotSide === 'left' ? 'right' : 'left');
+          enterCharacter(coCh.id, coSide, 'fade', co.expr || 'normal');
+        } else {
+          state.slots[coSide].expr = co.expr || 'normal';
+          renderSlot(coSide);
+        }
+        const coId = co.id || `${msg.id}_co_${cIdx}`;
+        const coMsg = { ...msg, id: coId, charId: coCh.id, text: co.text, expr: co.expr || 'normal' };
+        state.frameBubbles = state.frameBubbles.filter(b => b.id !== coId);
+        state.frameBubbles.push({ id: coId, msg: coMsg, slotSide: coSide, slotKey: coSide || 'center', pin: true });
+      });
     }
 
     const wrap = getEl('stageBubbleWrap');
@@ -715,9 +1031,11 @@
     const lockCls = pres.locked ? ' is-locked-canva' : ' is-selected-canva';
     const tailSide = (slotSide && !state.povMode) ? slotSide : 'none';
     const svgMarkup = buildBubbleSvgMarkup(pres.chosenStyle, tailSide);
-    const hasSvgTailCls = (svgMarkup && ['manga_round', 'comic_oval', 'soft_halo'].includes(pres.chosenStyle)) ? ' has-svg-tail' : '';
+    const isCanvaBub = Boolean(pres.canvaInfo || (window.ChatHubCanva && window.ChatHubCanva.isCustomOrBonusBubble(pres.chosenStyle)));
+    const hasSvgTailCls = (svgMarkup && (isCanvaBub || ['manga_round', 'comic_oval', 'soft_halo'].includes(pres.chosenStyle))) ? ' has-svg-tail' : '';
+    const canvaBubCls = isCanvaBub ? ' is-custom-canva-bubble' : '';
     wrap.className = `stage-bubble-wrap ${posCls} is-visible has-selection`;
-    box.className = `stage-bubble-box bstyle-${pres.chosenStyle} style-${expr}${pres.isThought ? ' is-thought' : ''}${speakerCls}${lockCls}${hasSvgTailCls}`;
+    box.className = `stage-bubble-box bstyle-${pres.chosenStyle} style-${expr}${pres.isThought ? ' is-thought' : ''}${speakerCls}${lockCls}${hasSvgTailCls}${canvaBubCls}`;
     box.dataset.stageMsgId = msg.id || '';
     if (svgBg) svgBg.innerHTML = svgMarkup;
 
@@ -754,7 +1072,7 @@
           headTopPx = Math.min(headTopPx, Math.round(ir.top - rr.top));
         }
       }
-      const topPx = Math.max(54, Math.min(rootH - 135, headTopPx - bubH - 18));
+      const topPx = Math.max(46, Math.min(rootH - 96, headTopPx - bubH - 12));
       wrap.style.left = `${anch.leftPct.toFixed(1)}%`;
       wrap.style.top = `${topPx}px`;
       wrap.style.right = 'auto';
@@ -763,6 +1081,12 @@
     }
 
     syncActiveBubbleInspectorUI(msg);
+    renderAttachedOverlays(msg, Boolean(opts.isPreview), opts.fxHoldMs, Boolean(opts.keepFx));
+
+    if (window.ChatHubCanva) {
+      if (typeof window.ChatHubCanva.renderStageElements === 'function') window.ChatHubCanva.renderStageElements(msg);
+      if (typeof window.ChatHubCanva.renderCustomDockPanels === 'function') window.ChatHubCanva.renderCustomDockPanels();
+    }
 
     if (window.ChatHubVfx && typeof window.ChatHubVfx.playBubbleVfx === 'function') {
       requestAnimationFrame(() => window.ChatHubVfx.playBubbleVfx(msg.type === 'sfx' ? 'sfx' : 'text', expr, box));
@@ -902,7 +1226,7 @@
           const dx = e.clientX - sx;
           const delta = (dx - dy * 0.5) / 180;
           const tf = state.slotTransforms[side] || defaultTransform();
-          tf.scale = Math.max(0.65, Math.min(1.40, Math.round((origScale + delta) * 100) / 100));
+          tf.scale = Math.max(0.45, Math.min(1.75, Math.round((origScale + delta) * 100) / 100));
           state.slotTransforms[side] = tf;
           applySlotTransformStyles(slotEl, side);
           syncSlotControlsUI();
@@ -961,6 +1285,8 @@
         if (movedSlot) saveStagePrefs();
       });
     });
+
+    initFxBoxInteractions(root);
 
     const sysSlot = getEl('stageSpotlightSlot');
     if (sysSlot && root) {
@@ -1022,44 +1348,529 @@
     if (root) root.classList.remove('stage-banner-active');
   }
 
-  function showCharacterFx(msg) {
+  function buildStickerBubbleSvg(styleId, tailSide = 'right', fill = '#fffdf7', border = '#0f172a') {
+    const f = fill || '#fffdf7';
+    const b = border || '#0f172a';
+    if (styleId === 'spark_burst') {
+      return `<svg viewBox="0 0 120 112" preserveAspectRatio="none"><polygon points="60,4 72,22 94,10 90,32 114,34 98,54 116,74 92,78 98,100 74,88 60,108 46,88 22,100 28,78 4,74 22,54 6,34 30,32 26,10 48,22" fill="${f}" stroke="${b}" stroke-width="3.2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`;
+    }
+    if (styleId === 'comic_round') {
+      const tail = tailSide === 'left'
+        ? 'L46,84 Q34,102 22,108 Q30,94 32,84'
+        : (tailSide === 'center' ? 'L68,84 L60,108 L52,84' : 'L88,84 Q90,94 98,108 Q86,102 74,84');
+      return `<svg viewBox="0 0 120 114" preserveAspectRatio="none"><path d="M26,10 H94 Q112,10 112,28 V66 Q112,84 94,84 ${tail} H26 Q8,84 8,66 V28 Q8,10 26,10 Z" fill="${f}" stroke="${b}" stroke-width="3.2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`;
+    }
+    if (styleId === 'card_badge') return '';
+    // Default: 'manga_oct' — Double-bordered authentic manga octagon bubble with curved pointer tail
+    const outerD = tailSide === 'left'
+      ? 'M28,8 L92,8 L112,26 L112,68 L92,86 L46,86 Q34,104 20,111 Q28,96 31,86 L28,86 L8,68 L8,26 Z'
+      : (tailSide === 'center'
+        ? 'M28,8 L92,8 L112,26 L112,68 L92,86 L68,86 L60,111 L52,86 L28,86 L8,68 L8,26 Z'
+        : 'M28,8 L92,8 L112,26 L112,68 L92,86 L89,86 Q92,96 100,111 Q86,104 74,86 L28,86 L8,68 L8,26 Z');
+    return `<svg viewBox="0 0 120 116" preserveAspectRatio="none"><path d="${outerD}" fill="${f}" stroke="${b}" stroke-width="3" vector-effect="non-scaling-stroke" stroke-linejoin="round"/><polygon points="31,14 89,14 106,29 106,65 89,80 31,80 14,65 14,29" fill="none" stroke="${b}" stroke-width="1.35" stroke-opacity="0.62" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`;
+  }
+
+  function hasMessageFxSticker(msg) {
+    return Boolean(msg && ((msg.type === 'sticker' && msg.stickerData) || (msg.attachedSticker && msg.attachedSticker.stickerData)));
+  }
+
+  function getMessageFxStickerObj(msg) {
+    if (!msg) return null;
+    if (msg.type === 'sticker' && msg.stickerData) return msg.stickerData;
+    if (msg.attachedSticker && msg.attachedSticker.stickerData) return msg.attachedSticker.stickerData;
+    return null;
+  }
+
+  function resolveStickerTargetSide(msg) {
+    if (msg && msg.stageSlotOverride && ['left', 'right', 'center'].includes(msg.stageSlotOverride)) {
+      return msg.stageSlotOverride;
+    }
+    const cid = (msg && msg.type !== 'sticker' && msg.attachedSticker && msg.attachedSticker.charId) ? msg.attachedSticker.charId : (msg && msg.charId);
+    const ch = resolveCharacter(cid);
+    const activeSide = ch && ['left', 'right', 'center'].find(s => state.slots[s] && state.slots[s].charId === ch.id);
+    if (activeSide) return activeSide;
+    if (ch && ch.side === 'right') return 'right';
+    return 'left';
+  }
+
+  function renderAttachedOverlays(msg, isPreview = false, fxHoldMs = 0, keepFx = false) {
+    if (!msg) return;
+    if (hasMessageFxSticker(msg)) {
+      showCharacterFx(msg, { durationMs: isPreview ? 0 : (fxHoldMs || msg.delayMs || 2200) });
+    } else {
+      if (!keepFx && state.autoClearFxOnNext) clearCharacterFx(null, { force: false });
+      syncFxInspectorUI(msg);
+    }
+    if (msg.type !== 'image' && msg.attachedImageUrl) {
+      showEvidenceImage(msg.attachedImageUrl, msg, { compact: true });
+    }
+  }
+
+  function applyFxBoxTransforms(activeMsg = null) {
+    const root = getEl('stageSceneRoot');
+    if (root) root.classList.toggle('has-fx-guides', Boolean(state.showFxGuides));
+    const activeFxSide = hasMessageFxSticker(activeMsg) ? resolveStickerTargetSide(activeMsg) : null;
+    ['left', 'center', 'right'].forEach(side => {
+      const el = getEl(side === 'left' ? 'stageFxBoxLeft' : (side === 'right' ? 'stageFxBoxRight' : 'stageFxBoxCenter'));
+      if (!el) return;
+      const box = (state.fxSlotBoxes && state.fxSlotBoxes[side]) || defaultFxBox(side);
+      const pos = (activeFxSide === side && activeMsg && activeMsg.stageFxPos) ? activeMsg.stageFxPos : box;
+      const sc = (activeFxSide === side && activeMsg && activeMsg.stageFxScale) ? activeMsg.stageFxScale : (box.scale || 1);
+      el.style.left = `${Number(pos.xPct ?? box.xPct).toFixed(1)}%`;
+      el.style.top = `${Number(pos.yPct ?? box.yPct).toFixed(1)}%`;
+      el.style.setProperty('--fx-scale', String(Math.max(0.55, Math.min(1.65, Number(sc) || 1))));
+      el.classList.toggle('is-fx-selected', state.fxEditSide === side && (state.showFxGuides || activeFxSide === side));
+    });
+  }
+
+  function initFxBoxInteractions(root) {
+    if (!root) return;
+    ['left', 'center', 'right'].forEach(side => {
+      const boxEl = getEl(side === 'left' ? 'stageFxBoxLeft' : (side === 'right' ? 'stageFxBoxRight' : 'stageFxBoxCenter'));
+      if (!boxEl) return;
+      const resizeBtn = boxEl.querySelector(`[data-resize-fx="${side}"]`);
+      let dragging = false, resizing = false, moved = false;
+      let sx = 0, sy = 0, startX = 31, startY = 31, startScale = 1.0;
+
+      if (resizeBtn) {
+        resizeBtn.addEventListener('pointerdown', (e) => {
+          if (root.classList.contains('is-cinema-playing')) return;
+          e.stopPropagation();
+          state.fxEditSide = side;
+          resizing = true;
+          sx = e.clientX;
+          sy = e.clientY;
+          const activeMsg = findActivePreviewMsg();
+          const box = state.fxSlotBoxes[side] || defaultFxBox(side);
+          startScale = (hasMessageFxSticker(activeMsg) && resolveStickerTargetSide(activeMsg) === side && activeMsg.stageFxScale)
+            ? activeMsg.stageFxScale : (box.scale || 1.0);
+          resizeBtn.setPointerCapture(e.pointerId);
+          applyFxBoxTransforms(activeMsg);
+        });
+        resizeBtn.addEventListener('pointermove', (e) => {
+          if (!resizing) return;
+          const delta = ((e.clientX - sx) + (e.clientY - sy)) / 150;
+          const nextSc = Math.max(0.55, Math.min(1.65, Math.round((startScale + delta) * 100) / 100));
+          const activeMsg = findActivePreviewMsg();
+          if (hasMessageFxSticker(activeMsg) && resolveStickerTargetSide(activeMsg) === side) {
+            activeMsg.stageFxScale = nextSc;
+          }
+          state.fxSlotBoxes[side].scale = nextSc;
+          applyFxBoxTransforms(activeMsg);
+          syncFxInspectorUI(activeMsg);
+        });
+        resizeBtn.addEventListener('pointerup', () => {
+          if (!resizing) return;
+          resizing = false;
+          const activeMsg = findActivePreviewMsg();
+          if (hasMessageFxSticker(activeMsg) && resolveStickerTargetSide(activeMsg) === side && api() && typeof api().updateMessageStageProps === 'function') {
+            api().updateMessageStageProps(activeMsg.id, { stageFxScale: activeMsg.stageFxScale });
+          }
+          saveStagePrefs();
+        });
+      }
+
+      boxEl.addEventListener('pointerdown', (e) => {
+        if (root.classList.contains('is-cinema-playing')) return;
+        if (e.target.closest('button')) return;
+        e.stopPropagation();
+        state.fxEditSide = side;
+        dragging = true;
+        moved = false;
+        sx = e.clientX;
+        sy = e.clientY;
+        const activeMsg = findActivePreviewMsg();
+        const box = state.fxSlotBoxes[side] || defaultFxBox(side);
+        const pos = (hasMessageFxSticker(activeMsg) && resolveStickerTargetSide(activeMsg) === side && activeMsg.stageFxPos) ? activeMsg.stageFxPos : box;
+        startX = Number(pos.xPct ?? box.xPct);
+        startY = Number(pos.yPct ?? box.yPct);
+        boxEl.setPointerCapture(e.pointerId);
+        applyFxBoxTransforms(activeMsg);
+        syncFxInspectorUI(activeMsg);
+      });
+      boxEl.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - sx;
+        const dy = e.clientY - sy;
+        if (Math.abs(dx) > 2 || Math.abs(dy) > 2) moved = true;
+        const rr = root.getBoundingClientRect();
+        if (!rr.width || !rr.height) return;
+        const nx = Math.max(8, Math.min(92, Math.round((startX + (dx / rr.width) * 100) * 10) / 10));
+        const ny = Math.max(8, Math.min(88, Math.round((startY + (dy / rr.height) * 100) * 10) / 10));
+        const activeMsg = findActivePreviewMsg();
+        if (hasMessageFxSticker(activeMsg) && resolveStickerTargetSide(activeMsg) === side) {
+          activeMsg.stageFxPos = { xPct: nx, yPct: ny };
+        }
+        state.fxSlotBoxes[side].xPct = nx;
+        state.fxSlotBoxes[side].yPct = ny;
+        applyFxBoxTransforms(activeMsg);
+      });
+      boxEl.addEventListener('pointerup', () => {
+        if (!dragging) return;
+        dragging = false;
+        if (moved) {
+          const activeMsg = findActivePreviewMsg();
+          if (hasMessageFxSticker(activeMsg) && resolveStickerTargetSide(activeMsg) === side && api() && typeof api().updateMessageStageProps === 'function') {
+            api().updateMessageStageProps(activeMsg.id, { stageFxPos: activeMsg.stageFxPos });
+          }
+          saveStagePrefs();
+        }
+      });
+    });
+  }
+
+  function clearCharacterFx(targetSide = null, opts = {}) {
+    const force = Boolean(opts && opts.force);
+    if (state.fxTimer) { clearTimeout(state.fxTimer); state.fxTimer = null; }
+    const sides = targetSide ? [targetSide] : ['left', 'center', 'right'];
+    sides.forEach(s => {
+      const boxCfg = (state.fxSlotBoxes && state.fxSlotBoxes[s]) || defaultFxBox(s);
+      const isPinned = Boolean((state.fxPinnedSides && state.fxPinnedSides[s]) || boxCfg.persistMode === 'pin');
+      if (!force && isPinned) return;
+      if (state.fxTimers && state.fxTimers[s]) { clearTimeout(state.fxTimers[s]); state.fxTimers[s] = null; }
+      if (state.fxPinnedSides) state.fxPinnedSides[s] = false;
+      const contentEl = getEl(s === 'left' ? 'stageFxContentLeft' : (s === 'right' ? 'stageFxContentRight' : 'stageFxContentCenter'));
+      const boxEl = getEl(s === 'left' ? 'stageFxBoxLeft' : (s === 'right' ? 'stageFxBoxRight' : 'stageFxBoxCenter'));
+      if (contentEl) contentEl.innerHTML = '';
+      if (boxEl) boxEl.classList.remove('has-fx-active');
+    });
+  }
+
+  function clearFxBox(sideArg) {
+    const s = ['left', 'center', 'right'].includes(sideArg) ? sideArg : (state.fxEditSide || 'left');
+    clearCharacterFx(s, { force: true });
+    const activeMsg = findActivePreviewMsg();
+    if (activeMsg && activeMsg.type !== 'sticker' && activeMsg.attachedSticker && resolveStickerTargetSide(activeMsg) === s) {
+      delete activeMsg.attachedSticker;
+      if (api() && typeof api().updateMessageStageProps === 'function') {
+        api().updateMessageStageProps(activeMsg.id, { attachedSticker: undefined });
+      }
+    }
+    syncFxInspectorUI(activeMsg);
+    if (api() && typeof api().showToast === 'function') api().showToast(`🧹 Cleared ${s.toUpperCase()} Box`);
+  }
+
+  function showCharacterFx(msg, opts = {}) {
     if (!msg) return;
     if (msg.type === 'sfx') {
       showDialogue(msg);
       return;
     }
-    const ch = resolveCharacter(msg.charId);
-    const slotSide = (ch && ['left', 'right', 'center'].find(s => state.slots[s] && state.slots[s].charId === ch.id)) || (ch && ch.side === 'right' ? 'right' : 'left');
-    const slotId = slotSide === 'left' ? 'stageSlotLeft' : (slotSide === 'right' ? 'stageSlotRight' : 'stageSlotCenter');
-    const slotEl = getEl(slotId);
-    if (slotEl) {
-      const fx = slotEl.querySelector('.stage-char-fx-pop');
-      if (fx) {
-        if (state.fxTimer) clearTimeout(state.fxTimer);
-        if (msg.type === 'sticker' && msg.stickerData) {
-          const stk = msg.stickerData;
-          if (stk.imageUrl || stk.data || stk.url) {
-            fx.innerHTML = `<div class="stage-sticker-card" style="background:${esc(stk.bg || '#0f172a')};"><img src="${esc(stk.imageUrl || stk.data || stk.url)}" style="width:58px;height:58px;object-fit:contain;border-radius:8px;"><span class="lbl" style="color:#f8fafc;">${esc(stk.label || '')}</span></div>`;
-          } else {
-            fx.innerHTML = `<div class="stage-sticker-card" style="background:${esc(stk.bg || '#fef08a')};"><span class="emoji">${esc(stk.emoji || '⚡')}</span><span class="lbl">${esc(stk.label || '')}</span></div>`;
-          }
-        }
-        state.fxTimer = setTimeout(() => { fx.innerHTML = ''; }, 1700);
+    const stk = getMessageFxStickerObj(msg);
+    const targetSide = resolveStickerTargetSide(msg);
+    state.fxEditSide = targetSide;
+    const boxEl = getEl(targetSide === 'left' ? 'stageFxBoxLeft' : (targetSide === 'right' ? 'stageFxBoxRight' : 'stageFxBoxCenter'));
+    const contentEl = getEl(targetSide === 'left' ? 'stageFxContentLeft' : (targetSide === 'right' ? 'stageFxContentRight' : 'stageFxContentCenter'));
+    const slotCfg = (state.fxSlotBoxes && state.fxSlotBoxes[targetSide]) || defaultFxBox(targetSide);
+    const persistMode = msg.stageFxPersist || slotCfg.persistMode || 'pin';
+    if (state.fxPinnedSides) state.fxPinnedSides[targetSide] = (persistMode === 'pin');
+
+    if (boxEl && contentEl) {
+      if (state.fxTimers && state.fxTimers[targetSide]) {
+        clearTimeout(state.fxTimers[targetSide]);
+        state.fxTimers[targetSide] = null;
       }
+      if (stk) {
+        const bStyle = msg.stageFxStyle || slotCfg.bubbleStyle || 'manga_oct';
+        const showLbl = (msg.stageFxShowLabel !== undefined) ? Boolean(msg.stageFxShowLabel) : Boolean(slotCfg.showLabel);
+        const colors = msg.stageFxColors || {};
+        const fill = colors.fill || slotCfg.fill || '#fffdf7';
+        const border = colors.border || slotCfg.border || '#0f172a';
+        const txtColor = (fill === '#0f172a' || fill === '#090d16') ? '#f8fafc' : '#0f172a';
+        const imgSrc = stk.imageUrl || stk.data || stk.url || '';
+
+        if (bStyle === 'card_badge') {
+          contentEl.innerHTML = imgSrc
+            ? `<div class="stage-sticker-card" style="background:${esc(stk.bg || fill)}; border-color:${esc(border)};"><img src="${esc(imgSrc)}" style="width:58px;height:58px;object-fit:contain;border-radius:8px;">${showLbl && stk.label ? `<span class="lbl" style="color:${esc(txtColor)};">${esc(stk.label)}</span>` : ''}</div>`
+            : `<div class="stage-sticker-card" style="background:${esc(stk.bg || '#fef08a')}; border-color:${esc(border)};"><span class="emoji">${esc(stk.emoji || '⚡')}</span>${showLbl && stk.label ? `<span class="lbl">${esc(stk.label)}</span>` : ''}</div>`;
+        } else {
+          const svgBg = buildStickerBubbleSvg(bStyle, targetSide, fill, border);
+          const artHtml = imgSrc
+            ? `<img src="${esc(imgSrc)}" alt="${esc(stk.label || 'Sticker')}">`
+            : `<span class="emoji">${esc(stk.emoji || '⚡')}</span>`;
+          const lblHtml = (showLbl && stk.label) ? `<span class="lbl" style="color:${esc(txtColor)};">${esc(stk.label)}</span>` : '';
+          contentEl.innerHTML = `<div class="stage-fx-manga-bubble fx-bstyle-${esc(bStyle)}"><div class="stage-fx-svg-bg">${svgBg}</div><div class="stage-fx-inner">${artHtml}${lblHtml}</div></div>`;
+        }
+        boxEl.classList.add('has-fx-active');
+      }
+
+      const root = getEl('stageSceneRoot');
+      const isPlayingNow = Boolean(root && root.classList.contains('is-cinema-playing'));
+      const holdDuration = (isPlayingNow && persistMode === 'timer')
+        ? (opts.durationMs !== undefined ? opts.durationMs : (Number(msg.delayMs) || Number(opts.holdMs) || 1800))
+        : 0;
+      if (holdDuration > 0 && state.fxTimers) {
+        state.fxTimers[targetSide] = setTimeout(() => {
+          clearCharacterFx(targetSide, { force: true });
+        }, holdDuration);
+      }
+    }
+
+    applyFxBoxTransforms(msg);
+    syncFxInspectorUI(msg);
+    if (window.ChatHubCanva && typeof window.ChatHubCanva.renderStageElements === 'function') {
+      window.ChatHubCanva.renderStageElements(msg);
     }
   }
 
-  function showEvidenceImage(url) {
+  function setFxEditSide(side) {
+    if (!['left', 'center', 'right'].includes(side)) return;
+    state.fxEditSide = side;
+    const msg = findActivePreviewMsg();
+    applyFxBoxTransforms(msg);
+    syncFxInspectorUI(msg);
+  }
+
+  function editFxBox(side) {
+    if (['left', 'center', 'right'].includes(side)) state.fxEditSide = side;
+    toggleBgStudio(true, 'bubble');
+    const msg = findActivePreviewMsg();
+    applyFxBoxTransforms(msg);
+    syncFxInspectorUI(msg);
+    const card = getEl('stageFxInspectorCard');
+    if (card && typeof card.scrollIntoView === 'function') {
+      requestAnimationFrame(() => card.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
+    }
+  }
+
+  function editSlotCharacter(side) {
+    if (['left', 'center', 'right'].includes(side)) selectSlotForEdit(side);
+    toggleBgStudio(true, 'cast');
+  }
+
+  function toggleFxGuides(val) {
+    state.showFxGuides = val !== undefined ? Boolean(val) : !state.showFxGuides;
+    const msg = findActivePreviewMsg();
+    applyFxBoxTransforms(msg);
+    syncFxInspectorUI(msg);
+  }
+
+  function setFxStyle(styleId) {
+    const s = ['manga_oct', 'comic_round', 'spark_burst', 'card_badge'].includes(styleId) ? styleId : 'manga_oct';
+    const msg = findActivePreviewMsg();
+    if (hasMessageFxSticker(msg)) {
+      msg.stageFxStyle = s;
+      const tgt = resolveStickerTargetSide(msg);
+      if (state.fxSlotBoxes[tgt]) state.fxSlotBoxes[tgt].bubbleStyle = s;
+      if (api() && typeof api().updateMessageStageProps === 'function') api().updateMessageStageProps(msg.id, { stageFxStyle: s });
+      showCharacterFx(msg, { durationMs: 0 });
+    } else if (state.fxSlotBoxes[state.fxEditSide]) {
+      state.fxSlotBoxes[state.fxEditSide].bubbleStyle = s;
+    }
+    saveStagePrefs();
+    syncFxInspectorUI(msg);
+  }
+
+  function setFxScale(val) {
+    const sc = Math.max(0.55, Math.min(1.65, Number(val) || 1.0));
+    const msg = findActivePreviewMsg();
+    if (hasMessageFxSticker(msg)) {
+      msg.stageFxScale = sc;
+      const tgt = resolveStickerTargetSide(msg);
+      if (state.fxSlotBoxes[tgt]) state.fxSlotBoxes[tgt].scale = sc;
+      if (api() && typeof api().updateMessageStageProps === 'function') api().updateMessageStageProps(msg.id, { stageFxScale: sc });
+    } else if (state.fxSlotBoxes[state.fxEditSide]) {
+      state.fxSlotBoxes[state.fxEditSide].scale = sc;
+    }
+    applyFxBoxTransforms(msg);
+    syncFxInspectorUI(msg);
+    saveStagePrefs();
+  }
+
+  function setFxColors(fill, border) {
+    const msg = findActivePreviewMsg();
+    if (hasMessageFxSticker(msg)) {
+      msg.stageFxColors = { fill, border };
+      const tgt = resolveStickerTargetSide(msg);
+      if (state.fxSlotBoxes[tgt]) { state.fxSlotBoxes[tgt].fill = fill; state.fxSlotBoxes[tgt].border = border; }
+      if (api() && typeof api().updateMessageStageProps === 'function') api().updateMessageStageProps(msg.id, { stageFxColors: msg.stageFxColors });
+      showCharacterFx(msg, { durationMs: 0 });
+    } else if (state.fxSlotBoxes[state.fxEditSide]) {
+      state.fxSlotBoxes[state.fxEditSide].fill = fill;
+      state.fxSlotBoxes[state.fxEditSide].border = border;
+    }
+    saveStagePrefs();
+  }
+
+  function toggleFxShowLabel(val) {
+    const showLbl = Boolean(val);
+    const msg = findActivePreviewMsg();
+    if (hasMessageFxSticker(msg)) {
+      msg.stageFxShowLabel = showLbl;
+      const tgt = resolveStickerTargetSide(msg);
+      if (state.fxSlotBoxes[tgt]) state.fxSlotBoxes[tgt].showLabel = showLbl;
+      if (api() && typeof api().updateMessageStageProps === 'function') api().updateMessageStageProps(msg.id, { stageFxShowLabel: showLbl });
+      showCharacterFx(msg, { durationMs: 0 });
+    } else if (state.fxSlotBoxes[state.fxEditSide]) {
+      state.fxSlotBoxes[state.fxEditSide].showLabel = showLbl;
+    }
+    saveStagePrefs();
+  }
+
+  function resetFxBox(sideArg) {
+    const s = sideArg || state.fxEditSide || 'left';
+    state.fxSlotBoxes[s] = defaultFxBox(s);
+    const msg = findActivePreviewMsg();
+    if (hasMessageFxSticker(msg) && resolveStickerTargetSide(msg) === s) {
+      delete msg.stageFxPos;
+      delete msg.stageFxScale;
+      if (api() && typeof api().updateMessageStageProps === 'function') {
+        api().updateMessageStageProps(msg.id, { stageFxPos: undefined, stageFxScale: undefined });
+      }
+    }
+    applyFxBoxTransforms(msg);
+    syncFxInspectorUI(msg);
+    saveStagePrefs();
+    if (api() && typeof api().showToast === 'function') api().showToast(`↺ Reset ${s.toUpperCase()} Sticker Box!`);
+  }
+
+  function setFxPersistMode(modeVal) {
+    const mode = ['pin', 'until_next', 'timer'].includes(modeVal) ? modeVal : 'pin';
+    const msg = findActivePreviewMsg();
+    const tgt = hasMessageFxSticker(msg) ? resolveStickerTargetSide(msg) : (state.fxEditSide || 'left');
+    if (state.fxSlotBoxes && state.fxSlotBoxes[tgt]) {
+      state.fxSlotBoxes[tgt].persistMode = mode;
+    }
+    if (state.fxPinnedSides) state.fxPinnedSides[tgt] = (mode === 'pin');
+    if (hasMessageFxSticker(msg)) {
+      msg.stageFxPersist = mode;
+      if (api() && typeof api().updateMessageStageProps === 'function') {
+        api().updateMessageStageProps(msg.id, { stageFxPersist: mode });
+      }
+    }
+    saveStagePrefs();
+    syncFxInspectorUI(msg);
+  }
+
+  function updateActiveStickerProps(patch = {}) {
+    const msg = findActivePreviewMsg();
+    if (!hasMessageFxSticker(msg)) return;
+    const isAttached = msg.type !== 'sticker' && Boolean(msg.attachedSticker);
+    const stk = getMessageFxStickerObj(msg);
+    const apiPatch = { stageSlotOverride: msg.stageSlotOverride };
+    if (patch.stageSlotOverride !== undefined) {
+      msg.stageSlotOverride = patch.stageSlotOverride === 'auto' ? undefined : patch.stageSlotOverride;
+      apiPatch.stageSlotOverride = msg.stageSlotOverride;
+    }
+    if (patch.sfx !== undefined) {
+      const nextSfx = patch.sfx === 'none' ? null : patch.sfx;
+      if (isAttached) msg.attachedSticker.sfx = nextSfx;
+      else msg.sfx = nextSfx;
+      if (stk) stk.sfx = nextSfx;
+    }
+    if (patch.emoji !== undefined && stk) {
+      stk.emoji = String(patch.emoji || '').trim() || stk.emoji || '⚡';
+      if (patch.emoji.trim()) { delete stk.imageUrl; }
+    }
+    if (patch.label !== undefined && stk) {
+      stk.label = String(patch.label || '').trim();
+    }
+    if (patch.preDelaySec !== undefined) {
+      const preVal = parseFloat(patch.preDelaySec);
+      if (!isNaN(preVal) && preVal > 0) {
+        msg.preDelayMs = Math.max(0, Math.min(60000, Math.round(preVal * 1000)));
+        apiPatch.preDelayMs = msg.preDelayMs;
+      } else {
+        delete msg.preDelayMs;
+        apiPatch.preDelayMs = undefined;
+      }
+    }
+    if (patch.holdSec !== undefined) {
+      const holdVal = parseFloat(patch.holdSec);
+      if (!isNaN(holdVal) && holdVal > 0) {
+        msg.delayMs = Math.max(150, Math.min(60000, Math.round(holdVal * 1000)));
+        msg.customHold = true;
+        apiPatch.delayMs = msg.delayMs;
+        apiPatch.customHold = true;
+      } else {
+        delete msg.delayMs;
+        delete msg.customHold;
+        apiPatch.delayMs = undefined;
+        apiPatch.customHold = undefined;
+      }
+    }
+    if (api() && typeof api().updateMessageStageProps === 'function') {
+      if (isAttached) apiPatch.attachedSticker = msg.attachedSticker;
+      else { apiPatch.sfx = msg.sfx; apiPatch.stickerData = msg.stickerData; }
+      api().updateMessageStageProps(msg.id, apiPatch);
+    }
+    clearCharacterFx(null, { force: true });
+    showCharacterFx(msg, { durationMs: 0 });
+    syncActiveBubbleInspectorUI(msg);
+  }
+
+  function detachOrDeleteActiveSticker() {
+    const msg = findActivePreviewMsg();
+    if (!msg) return;
+    if (msg.type !== 'sticker' && msg.attachedSticker) {
+      delete msg.attachedSticker;
+      clearCharacterFx(null, { force: true });
+      if (api() && typeof api().updateMessageStageProps === 'function') {
+        api().updateMessageStageProps(msg.id, { attachedSticker: undefined });
+      }
+      syncFxInspectorUI(msg);
+      if (api() && typeof api().showToast === 'function') api().showToast('🗑️ Removed attached sticker from page');
+      return;
+    }
+    deleteActiveBubble();
+  }
+
+  function syncFxInspectorUI(msg) {
+    const activeMsg = msg || findActivePreviewMsg();
+    const isSticker = hasMessageFxSticker(activeMsg);
+    const stk = getMessageFxStickerObj(activeMsg);
+    const side = isSticker ? resolveStickerTargetSide(activeMsg) : (state.fxEditSide || 'left');
+    const box = (state.fxSlotBoxes && state.fxSlotBoxes[side]) || defaultFxBox(side);
+    const gChk = getEl('stageFxGuidesChk');
+    if (gChk) gChk.checked = Boolean(state.showFxGuides);
+    document.querySelectorAll('[data-fx-side-btn]').forEach(btn => btn.classList.toggle('is-active', btn.dataset.fxSideBtn === side));
+    const curStyle = (isSticker && activeMsg.stageFxStyle) ? activeMsg.stageFxStyle : (box.bubbleStyle || 'manga_oct');
+    document.querySelectorAll('[data-fx-style-btn]').forEach(btn => btn.classList.toggle('is-active', btn.dataset.fxStyleBtn === curStyle));
+    const lblChk = getEl('stageFxShowLabelChk');
+    if (lblChk) lblChk.checked = (isSticker && activeMsg.stageFxShowLabel !== undefined) ? Boolean(activeMsg.stageFxShowLabel) : Boolean(box.showLabel);
+    const scVal = (isSticker && activeMsg.stageFxScale) ? activeMsg.stageFxScale : (box.scale || 1.0);
+    const scSlider = getEl('stageFxScaleSlider');
+    const scSpan = getEl('stageFxScaleVal');
+    if (scSlider) scSlider.value = String(Math.round(scVal * 100));
+    if (scSpan) scSpan.textContent = `${Math.round(scVal * 100)}%`;
+    const perSel = getEl('stageFxPersistSel');
+    if (perSel) perSel.value = (isSticker && activeMsg.stageFxPersist) ? activeMsg.stageFxPersist : (box.persistMode || 'pin');
+
+    const sec = getEl('stageFxMsgEditorSection');
+    if (sec) sec.style.display = isSticker ? 'flex' : 'none';
+    if (isSticker) {
+      const ovSel = getEl('stageFxTargetOverrideSel');
+      const sfxSel = getEl('stageFxEditSfxSel');
+      const emoInp = getEl('stageFxEditEmojiInp');
+      const lblInp = getEl('stageFxEditLabelInp');
+      const preInp = getEl('stageFxEditPreDelayInp');
+      const holdInp = getEl('stageFxEditHoldDelayInp');
+      if (ovSel) ovSel.value = activeMsg.stageSlotOverride || 'auto';
+      const curSfx = (activeMsg.attachedSticker && activeMsg.attachedSticker.sfx) || activeMsg.sfx || (stk && stk.sfx) || 'none';
+      if (sfxSel) sfxSel.value = curSfx;
+      if (emoInp) emoInp.value = (stk && stk.emoji) || '';
+      if (lblInp) lblInp.value = (stk && stk.label) || '';
+      if (preInp) preInp.value = (activeMsg.preDelayMs > 0) ? String(Number((activeMsg.preDelayMs / 1000).toFixed(2))) : '';
+      if (holdInp) holdInp.value = (activeMsg.delayMs > 0) ? String(Number((activeMsg.delayMs / 1000).toFixed(2))) : '';
+    }
+  }
+
+  function showEvidenceImage(url, msg = null, opts = {}) {
     const ov = getEl('stageEvidenceOverlay');
     const img = getEl('stageEvidenceImg');
     if (!ov || !img || !url) return;
+    hideSpotlight();
     img.src = url;
+    ov.classList.toggle('is-attached-mini', Boolean(opts && opts.compact));
     ov.classList.add('is-visible');
+    if (window.ChatHubCanva && typeof window.ChatHubCanva.renderStageElements === 'function') {
+      window.ChatHubCanva.renderStageElements(msg || null);
+    }
   }
 
   function hideEvidence() {
     const ov = getEl('stageEvidenceOverlay');
-    if (ov) ov.classList.remove('is-visible');
+    if (ov) ov.classList.remove('is-visible', 'is-attached-mini');
   }
 
   function clearSpotlightCountdown() {
@@ -1083,6 +1894,7 @@
 
   function showSystemSpotlight(cardEl, opts = {}) {
     clearSpotlightCountdown();
+    hideEvidence();
     const isStage = Boolean(opts.isStage);
     const ov = getEl(isStage ? 'stageSpotlightOverlay' : 'chatSpotlightBackdrop');
     const slot = getEl(isStage ? 'stageSpotlightSlot' : 'chatSpotlightSlot');
@@ -1109,14 +1921,17 @@
         resolve({ autoTriggered: false });
         return;
       }
-      const waitSec = Math.max(1, Math.min(30, Math.round(Number(opts.waitSec) || 4)));
+      const speed = Math.max(0.25, Number(opts.speed) || 1);
+      const waitSec = Math.max(1, Math.min(30, Math.round(Number(opts.waitSec) || 3)));
       let rem = waitSec;
       const pill = getEl('stageSpotlightStatusPill');
-      const targetBtnIdx = rpgCfg.autoAction === 'fail' ? (Number(rpgCfg.failBtnIndex) || 1) : (Number(rpgCfg.passBtnIndex) || 0);
+      const isFail = rpgCfg.autoAction === 'fail';
+      const targetBtnIdx = isFail ? (Number(rpgCfg.failBtnIndex) || 1) : (Number(rpgCfg.passBtnIndex) || 0);
       const btns = cardEl.querySelectorAll('.msw-action-btn');
       const targetBtn = btns[targetBtnIdx] || btns[0];
 
       let settled = false;
+      let demoRunning = false;
       const finish = (autoTriggered) => {
         if (settled) return;
         settled = true;
@@ -1124,7 +1939,24 @@
         resolve({ autoTriggered });
       };
 
+      const triggerDemoClick = () => {
+        if (settled || demoRunning) return;
+        demoRunning = true;
+        clearSpotlightCountdown();
+        if (pill) pill.textContent = isFail ? '💀 Selecting REJECT...' : '✅ Selecting ACCEPT...';
+        const doClick = () => {
+          if (!rpgCfg.resolvedOutcome && targetBtn) targetBtn.click();
+          finish(true);
+        };
+        if (targetBtn && window.ChatHubMotion && typeof window.ChatHubMotion.simulateButtonPress === 'function') {
+          window.ChatHubMotion.simulateButtonPress(targetBtn, isFail ? 'reject' : 'accept', { speed }).then(doClick);
+        } else {
+          doClick();
+        }
+      };
+
       cardEl.addEventListener('click', (e) => {
+        if (demoRunning) return;
         if (e.target && e.target.closest('.msw-action-btn')) {
           if (pill) pill.textContent = '✔ Option selected — processing...';
           setTimeout(() => finish(false), 380);
@@ -1133,42 +1965,116 @@
 
       const updatePill = () => {
         if (!pill) return;
-        const actionWord = rpgCfg.autoAction === 'fail' ? 'Auto-Penalty' : 'Auto-Accept';
-        pill.textContent = rem > 0 ? `⏳ System ${actionWord} in ${rem}s (or tap option)` : `⚡ Executing ${actionWord}...`;
+        const actionWord = isFail ? 'Auto-Reject' : 'Auto-Accept';
+        pill.textContent = rem > 0 ? `⏳ ${actionWord} in ${rem}s` : `⚡ Executing ${actionWord}...`;
       };
       updatePill();
 
       state.spotlightInterval = setInterval(() => {
         rem--;
         if (rem <= 0) {
-          clearInterval(state.spotlightInterval);
-          state.spotlightInterval = null;
-          if (!rpgCfg.resolvedOutcome && targetBtn) targetBtn.click();
-          finish(true);
+          triggerDemoClick();
         } else {
           updatePill();
         }
       }, 1000);
 
       state.spotlightAutoTimer = setTimeout(() => {
-        if (!settled) {
-          if (!rpgCfg.resolvedOutcome && targetBtn) targetBtn.click();
-          finish(true);
-        }
+        if (!settled && !demoRunning) triggerDemoClick();
       }, (waitSec + 1) * 1000);
+    });
+  }
+
+  function runButtonAutoDemo(cardEl, msg, opts = {}) {
+    return new Promise((resolve) => {
+      if (!cardEl) { resolve(false); return; }
+      const btns = Array.from(cardEl.querySelectorAll('.msw-action-btn'));
+      if (btns.length === 0) { resolve(false); return; }
+      const cfg = (msg && msg.systemConfig) || {};
+      const selIdx = (cfg.intendedBtnIdx !== undefined && cfg.intendedBtnIdx !== null)
+        ? Number(cfg.intendedBtnIdx)
+        : ((cfg.selectedButtonIdx !== undefined && cfg.selectedButtonIdx !== null) ? Number(cfg.selectedButtonIdx) : 0);
+      const targetBtn = btns[selIdx] || btns[0];
+      const isFail = /\b(reject|refuse|decline|no|cancel|abort|wait)\b/i.test(targetBtn.textContent || '');
+      const speed = Math.max(0.25, Number(opts.speed) || 1);
+      const waitMs = Math.max(700, Math.round((opts.waitMs || 1600) / speed));
+      const pill = getEl('stageSpotlightStatusPill');
+      if (pill) pill.textContent = `⏳ Selecting "${(targetBtn.textContent || '').trim()}"...`;
+
+      const timer = setTimeout(() => {
+        if (!cardEl.isConnected) { resolve(false); return; }
+        const clickFn = () => {
+          if (targetBtn && targetBtn.isConnected) targetBtn.click();
+          setTimeout(() => resolve(true), Math.round(900 / speed));
+        };
+        if (window.ChatHubMotion && typeof window.ChatHubMotion.simulateButtonPress === 'function') {
+          window.ChatHubMotion.simulateButtonPress(targetBtn, isFail ? 'reject' : 'accept', { speed }).then(clickFn);
+        } else {
+          clickFn();
+        }
+      }, waitMs);
+      state.spotlightAutoTimer = timer;
+    });
+  }
+
+  function runShopAutoDemo(cardEl, msg, opts = {}) {
+    return new Promise((resolve) => {
+      if (!cardEl || !msg || !msg.systemConfig || !Array.isArray(msg.systemConfig.shopItems)) {
+        resolve(false);
+        return;
+      }
+      const buyBtns = Array.from(cardEl.querySelectorAll('.msw-shop-buy-btn:not(.locked):not(.owned)'));
+      if (buyBtns.length === 0) { resolve(false); return; }
+      const pickBtn = buyBtns[Math.min(buyBtns.length - 1, Math.max(0, Number(msg.systemConfig.autoBuyIdx) || 0))];
+      const idx = Number(pickBtn.dataset.shopIdx);
+      const row = pickBtn.closest('.msw-shop-row, .msw-shop-tile');
+      const speed = Math.max(0.25, Number(opts.speed) || 1);
+      const waitMs = Math.max(700, Math.round((opts.waitMs || 1500) / speed));
+      const pill = getEl('stageSpotlightStatusPill');
+
+      state.spotlightAutoTimer = setTimeout(() => {
+        if (!cardEl.isConnected) { resolve(false); return; }
+        if (row) row.classList.add('chm-shop-focus');
+        if (pill) pill.textContent = '🛒 Auto-Purchasing Item...';
+        const doBuy = () => {
+          if (window.ChatHubSystemWindows && typeof window.ChatHubSystemWindows.purchaseShopItem === 'function') {
+            window.ChatHubSystemWindows.purchaseShopItem(msg, msg.systemConfig, cardEl, idx, pickBtn, false, { autoCloseInspectMs: Math.round(1300 / speed) });
+          } else {
+            pickBtn.click();
+          }
+          setTimeout(() => {
+            if (row) row.classList.remove('chm-shop-focus');
+            resolve(true);
+          }, Math.round(1650 / speed));
+        };
+        if (window.ChatHubMotion && typeof window.ChatHubMotion.simulateButtonPress === 'function') {
+          window.ChatHubMotion.simulateButtonPress(pickBtn, 'shop', { speed }).then(doBuy);
+        } else {
+          doBuy();
+        }
+      }, waitMs);
     });
   }
 
   function handleDirective(msg) {
     if (!msg) return;
     if (msg.type === 'stage_bg') {
+      clearPovSysDock();
       setBackground(msg.bgTarget || msg.text || 'dark_room', { mood: msg.mood, blur: msg.blur, brightness: msg.brightness });
     } else if (msg.type === 'stage_enter') {
       enterCharacter(msg.charName || msg.charId, msg.side || 'left', msg.anim || 'auto', msg.expr || 'normal');
     } else if (msg.type === 'stage_exit') {
       exitCharacter(msg.charName || msg.charId);
     } else if (msg.type === 'stage_pov') {
-      setPovMode(Boolean(msg.povEnabled));
+      setPovMode(Boolean(msg.povEnabled), {
+        charId: msg.povCharId,
+        charName: msg.povCharName,
+        label: msg.povLabel,
+        subText: msg.povSubText,
+        accent: msg.povAccent
+      });
+    } else if (msg.type === 'stage_sys_hide') {
+      clearPovSysDock();
     } else if (msg.type === 'stage_bubble' && msg.bubbleStyle) {
       setDefaultBubbleStyle(msg.bubbleStyle);
     }
@@ -1182,7 +2088,22 @@
   }
 
   function isStageSteppable(m) {
-    return Boolean(m && ['text', 'divider', 'system', 'quest', 'sfx', 'syswindow', 'choice'].includes(m.type));
+    return Boolean(m && ['text', 'divider', 'system', 'quest', 'sfx', 'syswindow', 'choice', 'sticker', 'image'].includes(m.type));
+  }
+
+  function restorePinnedSlotsToStage() {
+    let restored = 0;
+    ['left', 'right', 'center'].forEach((s) => {
+      const p = state.pinnedSlots && state.pinnedSlots[s];
+      if (p && p.charId && resolveCharacter(p.charId)) {
+        state.slots[s] = { charId: p.charId, expr: p.expr || 'normal' };
+        restored++;
+      } else {
+        state.slots[s] = null;
+      }
+      renderSlot(s);
+    });
+    return restored;
   }
 
   function renderPreviewSnapshot(msgList = [], targetIdx = null) {
@@ -1195,15 +2116,23 @@
     const lblEl = getEl('stageStepperLabel');
     if (allList.length === 0 || steppables.length === 0) {
       state.previewIdx = -1;
-      if (lblEl) lblEl.textContent = '0 / 0';
+      if (lblEl) lblEl.textContent = '0 / 0 ▾';
+      renderPageJumpList();
+      const restoredCount = restorePinnedSlotsToStage();
+      if (restoredCount === 0) {
+        const list = (api() && typeof api().getCharacters === 'function') ? (api().getCharacters() || []) : [];
+        const pov = getPovCharacter();
+        const partner = list.find(c => !pov || c.id !== pov.id);
+        if (pov) enterCharacter(pov.id, partner ? 'right' : 'center', 'fade', 'normal');
+        if (partner) enterCharacter(partner.id, 'left', 'fade', 'normal');
+      }
       const hint = getEl('stageEmptyHint');
-      if (hint) hint.style.display = 'block';
-      const list = (api() && typeof api().getCharacters === 'function') ? (api().getCharacters() || []) : [];
-      const pov = getPovCharacter();
-      const partner = list.find(c => !pov || c.id !== pov.id);
-      if (pov) enterCharacter(pov.id, partner ? 'right' : 'center', 'fade', 'normal');
-      if (partner) enterCharacter(partner.id, 'left', 'fade', 'normal');
+      if (hint) {
+        const anyFilled = Boolean(state.slots.left || state.slots.right || state.slots.center);
+        hint.style.display = anyFilled ? 'none' : 'block';
+      }
       syncCastInspectorLists();
+      syncSlotControlsUI();
       return;
     }
 
@@ -1216,45 +2145,101 @@
     const activeStepMsg = steppables[state.previewIdx];
     state.activePreviewMsgId = activeStepMsg.id || null;
     const cutoffPos = allList.indexOf(activeStepMsg);
-    if (lblEl) lblEl.textContent = `${state.previewIdx + 1} / ${steppables.length}`;
+    if (lblEl) lblEl.textContent = `${state.previewIdx + 1} / ${steppables.length} ▾`;
+
+    const hasCastDirectives = allList.slice(0, cutoffPos + 1).some(m => m && (m.type === 'stage_enter' || m.type === 'stage_exit'));
+    if (!hasCastDirectives) {
+      restorePinnedSlotsToStage();
+    }
+
+    let pendingPovSysMsg = null;
+    let pendingPovSysLines = 0;
 
     for (let i = 0; i <= cutoffPos; i++) {
       const m = allList[i];
       if (m.type.startsWith('stage_')) {
         handleDirective(m);
-        if (m.type === 'stage_bg') state.frameBubbles = [];
+        if (m.type === 'stage_bg' || (m.type === 'stage_pov' && !m.povEnabled) || m.type === 'stage_sys_hide') {
+          state.frameBubbles = [];
+          pendingPovSysMsg = null;
+          pendingPovSysLines = 0;
+        }
       } else if (m.type === 'divider' || m.type === 'system' || m.type === 'quest' || m.type === 'app_switch') {
         state.frameBubbles = [];
-      } else if (i < cutoffPos && (m.type === 'text' || m.type === 'sfx') && (state.multiBubbleMode || m.stageFramePin)) {
-        const ch = resolveCharacter(m.charId);
-        const sSide = (ch && ['left', 'right', 'center'].find(s => state.slots[s] && state.slots[s].charId === ch.id)) || (ch && ch.side === 'right' ? 'right' : 'left');
-        const slotKey = m.type === 'sfx' ? 'center' : (sSide || 'center');
-        if (m.type !== 'sfx' && ch && !['left', 'right', 'center'].find(s => state.slots[s] && state.slots[s].charId === ch.id)) {
-          enterCharacter(ch.id, ch.side || 'left', 'fade', m.expr || 'normal');
+        if (m.type === 'app_switch') {
+          pendingPovSysMsg = null;
+          pendingPovSysLines = 0;
         }
-        state.frameBubbles = state.frameBubbles.filter(b => b.id !== m.id && (b.pin || b.slotKey !== slotKey));
-        state.frameBubbles.push({ id: m.id, msg: m, slotSide: sSide, slotKey, pin: Boolean(m.stageFramePin) });
-        state.frameBubbles = state.frameBubbles.slice(-3);
+      } else if (i < cutoffPos && m.type === 'syswindow' && state.povMode) {
+        const cfg = m.systemConfig || {};
+        const keep = (cfg.povKeepLines !== undefined && cfg.povKeepLines !== null && Number(cfg.povKeepLines) >= 0) ? Number(cfg.povKeepLines) : 2;
+        if (keep > 0) {
+          pendingPovSysMsg = m;
+          pendingPovSysLines = keep;
+        } else {
+          pendingPovSysMsg = null;
+          pendingPovSysLines = 0;
+        }
+      } else if (i < cutoffPos && (m.type === 'text' || m.type === 'sfx')) {
+        if (pendingPovSysMsg && pendingPovSysLines < 99) {
+          pendingPovSysLines--;
+          if (pendingPovSysLines <= 0) pendingPovSysMsg = null;
+        }
+        if (state.multiBubbleMode || m.stageFramePin) {
+          const ch = resolveCharacter(m.charId);
+          const sSide = (ch && ['left', 'right', 'center'].find(s => state.slots[s] && state.slots[s].charId === ch.id)) || (ch && ch.side === 'right' ? 'right' : 'left');
+          const slotKey = m.type === 'sfx' ? 'center' : (sSide || 'center');
+          if (m.type !== 'sfx' && ch && !['left', 'right', 'center'].find(s => state.slots[s] && state.slots[s].charId === ch.id)) {
+            enterCharacter(ch.id, ch.side || 'left', 'fade', m.expr || 'normal');
+          }
+          state.frameBubbles = state.frameBubbles.filter(b => b.id !== m.id && (b.pin || b.slotKey !== slotKey));
+          state.frameBubbles.push({ id: m.id, msg: m, slotSide: sSide, slotKey, pin: Boolean(m.stageFramePin) });
+          state.frameBubbles = state.frameBubbles.slice(-3);
+        }
       }
+    }
+
+    if (state.povMode && pendingPovSysMsg && pendingPovSysLines > 0 && activeStepMsg.type !== 'syswindow' && activeStepMsg.type !== 'choice') {
+      dockSystemInPov(pendingPovSysMsg, null, pendingPovSysLines);
     }
 
     if (activeStepMsg.type === 'text' || activeStepMsg.type === 'sfx') {
       const previewParts = activeStepMsg.type === 'sfx' ? [activeStepMsg.text || ''] : splitStageDialogueParts(activeStepMsg.text || '');
       showDialogue(activeStepMsg, {
         overrideText: previewParts[0],
-        partLabel: previewParts.length > 1 ? `1/${previewParts.length}` : ''
+        partLabel: previewParts.length > 1 ? `1/${previewParts.length}` : '',
+        isPreview: true
       });
     } else if (activeStepMsg.type === 'divider' || activeStepMsg.type === 'system' || activeStepMsg.type === 'quest') {
       showMangaBanner(activeStepMsg.text || '', activeStepMsg.type === 'quest' ? 'quest' : 'blue', 0);
+      renderAttachedOverlays(activeStepMsg, true);
       syncActiveBubbleInspectorUI(activeStepMsg);
     } else if (activeStepMsg.type === 'syswindow' || activeStepMsg.type === 'choice') {
       if (api() && typeof api().buildStageSpotlightCard === 'function') {
         const cardEl = api().buildStageSpotlightCard(activeStepMsg);
         if (cardEl) showSystemSpotlight(cardEl, { isStage: true });
       }
+      renderAttachedOverlays(activeStepMsg, true);
+      syncActiveBubbleInspectorUI(activeStepMsg);
+    } else if (activeStepMsg.type === 'sticker') {
+      showCharacterFx(activeStepMsg, { durationMs: 0 });
+      syncActiveBubbleInspectorUI(activeStepMsg);
+    } else if (activeStepMsg.type === 'image') {
+      if (activeStepMsg.imageUrl) showEvidenceImage(activeStepMsg.imageUrl, activeStepMsg);
+      renderAttachedOverlays(activeStepMsg, true);
       syncActiveBubbleInspectorUI(activeStepMsg);
     }
+    if (window.ChatHubCanva && typeof window.ChatHubCanva.renderStageElements === 'function') {
+      window.ChatHubCanva.renderStageElements(activeStepMsg);
+    }
     syncCastInspectorLists();
+    renderPageJumpList();
+    const locBadge = getEl('stageComposerLocBadge');
+    if (locBadge) {
+      const totalSteps = (state.previewList || []).filter(isStageSteppable).length;
+      const curOne = totalSteps > 0 ? Math.max(1, Math.min(totalSteps, state.previewIdx + 1)) : 0;
+      locBadge.textContent = totalSteps > 0 ? `🎬 MAIN • #${curOne}/${totalSteps}` : '🎬 MAIN SCENE';
+    }
   }
 
   function stepPreviewLine(delta) {
@@ -1262,6 +2247,175 @@
     if (steppables.length === 0) return;
     const nextIdx = (state.previewIdx + delta + steppables.length) % steppables.length;
     renderPreviewSnapshot(state.previewList, nextIdx);
+  }
+
+  function refreshTemplateDrawer() {
+    const drawer = getEl('stageTemplateDrawer');
+    const toggleBtn = getEl('stageReuseToggleBtn');
+    const tpls = (api() && typeof api().getMainPageTemplates === 'function')
+      ? (api().getMainPageTemplates() || [])
+      : [];
+    if (toggleBtn) {
+      toggleBtn.textContent = tpls.length > 0 ? `♻️ Reuse (${tpls.length})` : '♻️ Reuse';
+    }
+    if (!drawer) return;
+    if (tpls.length === 0) {
+      drawer.innerHTML = '<div style="font-size:10px; color:#94a3b8; text-align:center; padding:4px;">No saved page templates yet. Click ⭐ Save on any page to reuse it anytime!</div>';
+      return;
+    }
+    drawer.innerHTML = tpls.map(t => `
+      <div class="stage-tpl-item">
+        <span onclick="window.ChatHubStudioApi && window.ChatHubStudioApi.insertMainPageTemplate && window.ChatHubStudioApi.insertMainPageTemplate('${esc(t.id)}')" title="Click to insert template right after current page">♻️ ${esc(t.label || 'Page Template')}</span>
+        <button type="button" class="stage-jump-mini-btn danger" onclick="event.stopPropagation(); window.ChatHubStudioApi && window.ChatHubStudioApi.deleteMainPageTemplate && window.ChatHubStudioApi.deleteMainPageTemplate('${esc(t.id)}')" title="Delete template">✕</button>
+      </div>
+    `).join('');
+  }
+
+  function toggleTemplateDrawer(force) {
+    const drawer = getEl('stageTemplateDrawer');
+    if (!drawer) return;
+    const next = force !== undefined ? Boolean(force) : !drawer.classList.contains('is-open');
+    drawer.classList.toggle('is-open', next);
+    if (next) refreshTemplateDrawer();
+  }
+
+  function moveCurrentStagePageTo(targetOneBased) {
+    if (!api() || typeof api().moveMainPage !== 'function') return;
+    const steppables = (state.previewList || []).filter(isStageSteppable);
+    if (steppables.length < 2) return;
+    const fromOne = Math.max(1, state.previewIdx + 1);
+    const toOne = Math.max(1, Math.min(steppables.length, parseInt(targetOneBased, 10) || 1));
+    const newOneIdx = api().moveMainPage(fromOne, toOne);
+    if (newOneIdx) jumpToStagePage(newOneIdx, false);
+  }
+
+  function moveCurrentStagePageBy(delta) {
+    const steppables = (state.previewList || []).filter(isStageSteppable);
+    if (steppables.length < 2) return;
+    const fromOne = Math.max(1, state.previewIdx + 1);
+    const toOne = Math.max(1, Math.min(steppables.length, fromOne + delta));
+    if (toOne === fromOne) return;
+    moveCurrentStagePageTo(toOne);
+  }
+
+  function moveStagePageById(msgId, delta) {
+    if (!msgId || !api() || typeof api().moveMainPage !== 'function') return;
+    const steppables = (state.previewList || []).filter(isStageSteppable);
+    const idx = steppables.findIndex(m => m && m.id === msgId);
+    if (idx < 0) return;
+    const fromOne = idx + 1;
+    const toOne = Math.max(1, Math.min(steppables.length, fromOne + delta));
+    if (toOne === fromOne) return;
+    const newOneIdx = api().moveMainPage(fromOne, toOne);
+    if (newOneIdx) jumpToStagePage(newOneIdx, false);
+  }
+
+  function renderPageJumpList() {
+    const pop = getEl('stagePageJumpPopover');
+    const steppables = (state.previewList || []).filter(isStageSteppable);
+    const total = steppables.length;
+    const curOne = total > 0 ? Math.max(1, Math.min(total, state.previewIdx + 1)) : 0;
+    const numInp = getEl('stageJumpNumInp');
+    const slider = getEl('stageJumpSlider');
+    const hint = getEl('stageJumpSliderHint');
+    const moveFromLbl = getEl('stageMoveFromLbl');
+    const moveTargetInp = getEl('stageMoveTargetInp');
+    const undoCount = (api() && typeof api().getMainUndoCount === 'function') ? api().getMainUndoCount() : 0;
+    const hasClip = (api() && typeof api().hasMainClipboard === 'function') ? api().hasMainClipboard() : false;
+
+    [getEl('stageJumpUndoBtn'), getEl('stageStepperUndoBtn')].forEach(uBtn => {
+      if (!uBtn) return;
+      uBtn.disabled = undoCount === 0;
+      uBtn.style.opacity = undoCount > 0 ? '1' : '0.45';
+      uBtn.title = undoCount > 0 ? `Undo last change (${undoCount} saved)` : 'Nothing to undo yet';
+    });
+    const pasteBtn = getEl('stagePasteBtn');
+    if (pasteBtn) {
+      pasteBtn.disabled = !hasClip;
+      pasteBtn.style.opacity = hasClip ? '1' : '0.48';
+    }
+
+    if (numInp) {
+      numInp.max = String(Math.max(1, total));
+      numInp.value = String(Math.max(1, curOne));
+    }
+    if (slider) {
+      slider.max = String(Math.max(1, total));
+      slider.value = String(Math.max(1, curOne));
+    }
+    if (hint) hint.textContent = `${curOne}/${total}`;
+    if (moveFromLbl) moveFromLbl.textContent = `#${Math.max(1, curOne)}`;
+    if (moveTargetInp) {
+      moveTargetInp.max = String(Math.max(1, total));
+      if (!pop || !pop.classList.contains('is-open')) {
+        moveTargetInp.value = String(Math.max(1, curOne));
+      }
+    }
+    refreshTemplateDrawer();
+    if (!pop || !pop.classList.contains('is-open')) return;
+
+    const host = getEl('stageJumpList');
+    if (!host) return;
+    if (total === 0) {
+      host.innerHTML = '<div style="font-size:10.5px; color:#94a3b8; text-align:center; padding:8px;">No Main pages yet.</div>';
+      return;
+    }
+    const chMap = new Map((api() && typeof api().getCharacters === 'function' ? (api().getCharacters() || []) : []).map(c => [c.id, c]));
+    host.innerHTML = steppables.map((m, i) => {
+      const ch = m.charId ? chMap.get(m.charId) : null;
+      const who = ch ? ch.name : (m.type || 'Card').toUpperCase();
+      let snippet = '';
+      if (m.type === 'sticker' && m.stickerData) {
+        snippet = `${m.stickerData.emoji || '🖼️'} ${m.stickerData.label || 'Sticker'}`;
+      } else if (m.type === 'image') {
+        snippet = `🖼️ ${m.label || 'Image'}`;
+      } else {
+        const atk = (m.attachedSticker && m.attachedSticker.stickerData) ? ` +${m.attachedSticker.stickerData.emoji || '🎭'}` : '';
+        const aimg = m.attachedImageUrl ? ' +🖼️' : '';
+        const co = (Array.isArray(m.stageCoLines) && m.stageCoLines.length) ? ` (+${m.stageCoLines.length})` : '';
+        snippet = `${m.text || m.title || m.type}${atk}${aimg}${co}`;
+      }
+      const isAct = i === state.previewIdx;
+      const canMerge = i > 0 && (m.type === 'sticker' || m.type === 'image' || m.type === 'text');
+      const mergeBtn = canMerge
+        ? `<button type="button" class="stage-jump-mini-btn" onclick="event.stopPropagation(); window.ChatHubStudioApi && window.ChatHubStudioApi.mergeStageMessageUp && window.ChatHubStudioApi.mergeStageMessageUp('${esc(m.id)}')" title="Merge onto previous page (Undo available)">🔗</button>`
+        : '';
+      return `<div class="stage-jump-item ${isAct ? 'is-active' : ''}" data-jump-idx="${i}" onclick="window.ChatHubStage && window.ChatHubStage.jumpToStagePage(${i + 1}, false)">
+        <span class="stage-jump-num">#${i + 1}</span>
+        <span class="stage-jump-txt"><b>${esc(who)}:</b> ${esc(snippet)}</span>
+        <button type="button" class="stage-jump-mini-btn" onclick="event.stopPropagation(); window.ChatHubStage && window.ChatHubStage.moveStagePageById('${esc(m.id)}', -1)" title="Move page up">⬆</button>
+        <button type="button" class="stage-jump-mini-btn" onclick="event.stopPropagation(); window.ChatHubStage && window.ChatHubStage.moveStagePageById('${esc(m.id)}', 1)" title="Move page down">⬇</button>
+        <button type="button" class="stage-jump-mini-btn" onclick="event.stopPropagation(); window.ChatHubStudioApi && window.ChatHubStudioApi.cutMainPage && window.ChatHubStudioApi.cutMainPage('${esc(m.id)}')" title="Cut page">✂️</button>
+        <button type="button" class="stage-jump-mini-btn" onclick="event.stopPropagation(); window.ChatHubStudioApi && window.ChatHubStudioApi.copyMainPage && window.ChatHubStudioApi.copyMainPage('${esc(m.id)}')" title="Copy page">📄</button>
+        ${mergeBtn}
+        <button type="button" class="stage-jump-mini-btn danger" onclick="event.stopPropagation(); window.ChatHubStage && window.ChatHubStage.deleteStagePageById('${esc(m.id)}')" title="Delete page">🗑️</button>
+      </div>`;
+    }).join('');
+    const actEl = host.querySelector('.stage-jump-item.is-active');
+    if (actEl && actEl.scrollIntoView) actEl.scrollIntoView({ block: 'nearest' });
+  }
+
+  function togglePageJumpPopover(force) {
+    const pop = getEl('stagePageJumpPopover');
+    if (!pop) return;
+    const next = force !== undefined ? Boolean(force) : !pop.classList.contains('is-open');
+    pop.classList.toggle('is-open', next);
+    if (next) renderPageJumpList();
+  }
+
+  function jumpToStagePage(oneBased, closeAfter = false) {
+    const steppables = (state.previewList || []).filter(isStageSteppable);
+    if (steppables.length === 0) return;
+    const n = parseInt(oneBased, 10) || 1;
+    const idx = Math.max(0, Math.min(steppables.length - 1, n - 1));
+    renderPreviewSnapshot(state.previewList, idx);
+    if (closeAfter) togglePageJumpPopover(false);
+  }
+
+  function deleteStagePageById(msgId) {
+    if (!msgId || !api() || typeof api().deleteMessageById !== 'function') return;
+    api().deleteMessageById(msgId, '🗑️ Page deleted');
+    renderPageJumpList();
   }
 
   function editCurrentStageMessage() {
@@ -1364,7 +2518,7 @@
   }
 
   function setDefaultBubbleStyle(styleId) {
-    if (!STAGE_BUBBLE_STYLES.includes(styleId)) return;
+    if (!isKnownBubbleStyle(styleId)) return;
     state.bubbleStyle = styleId;
     saveStagePrefs();
     syncStudioControlsUI();
@@ -1377,7 +2531,7 @@
   }
 
   function applyBubbleStyleAction(styleId) {
-    if (!STAGE_BUBBLE_STYLES.includes(styleId)) return;
+    if (!isKnownBubbleStyle(styleId)) return;
     state.bubbleStyle = styleId;
     const msg = findActivePreviewMsg();
     if (msg && api() && typeof api().updateMessageStageProps === 'function') {
@@ -1562,6 +2716,32 @@
     if (state.previewList.length > 0 && state.previewIdx >= 0) renderPreviewSnapshot(state.previewList, state.previewIdx);
   }
 
+  function toggleAutoClearFxOnNext(val) {
+    state.autoClearFxOnNext = val !== undefined ? Boolean(val) : !state.autoClearFxOnNext;
+    saveStagePrefs();
+    syncStudioControlsUI();
+  }
+
+  function toggleDimListeners(val) {
+    state.dimInactiveListeners = val !== undefined ? Boolean(val) : !state.dimInactiveListeners;
+    saveStagePrefs();
+    applyBackgroundVisuals();
+  }
+
+  function setActiveSlotMotion(patch = {}) {
+    const side = state.selectedSlot || 'left';
+    const tf = state.slotTransforms[side] || defaultTransform();
+    if (patch.anim !== undefined) tf.motionAnim = patch.anim || 'none';
+    if (patch.dxPx !== undefined) tf.motionDx = Math.max(0, Math.min(80, Number(patch.dxPx) || 0));
+    if (patch.dyPx !== undefined) tf.motionDy = Math.max(0, Math.min(60, Number(patch.dyPx) || 0));
+    if (patch.speedSec !== undefined) tf.motionSpd = Math.max(0.4, Math.min(5, Number(patch.speedSec) || 2.2));
+    state.slotTransforms[side] = tf;
+    const slotEl = getEl(side === 'left' ? 'stageSlotLeft' : (side === 'right' ? 'stageSlotRight' : 'stageSlotCenter'));
+    applySlotTransformStyles(slotEl, side);
+    syncSlotControlsUI();
+    saveStagePrefs();
+  }
+
   function adjustSysSpotlightScale(deltaOrVal, isAbsolute = false) {
     const next = isAbsolute ? Number(deltaOrVal) : (Number(state.sysScale || 0.88) + Number(deltaOrVal));
     state.sysScale = Math.max(0.65, Math.min(1.08, Math.round(next * 100) / 100));
@@ -1626,8 +2806,34 @@
       ).join('');
     }
     if (poseSel) {
-      poseSel.value = (slotInfo && slotInfo.expr) ? slotInfo.expr : 'normal';
+      const slotChar = slotInfo ? resolveCharacter(slotInfo.charId) : null;
+      const entries = getCharacterPoseEntries(slotChar);
+      poseSel.innerHTML = entries.map(e =>
+        `<option value="${esc(e.key)}">${esc(e.icon)} ${esc(e.label)}</option>`
+      ).join('');
+      const targetPose = (slotInfo && slotInfo.expr) ? String(slotInfo.expr).toLowerCase() : 'normal';
+      if (!entries.some(e => e.key === targetPose)) {
+        poseSel.innerHTML += `<option value="${esc(targetPose)}">✨ ${esc(targetPose)}</option>`;
+      }
+      poseSel.value = targetPose;
     }
+    const povSel = getEl('stagePovCharSelect');
+    if (povSel) {
+      const povChar = getPovCharacter();
+      const curPovId = state.povCharId || (povChar && povChar.id) || '';
+      povSel.innerHTML = chars.map(c =>
+        `<option value="${esc(c.id)}" ${c.id === curPovId ? 'selected' : ''}>👁️ POV: ${esc(c.name)}</option>`
+      ).join('');
+    }
+  }
+
+  function syncPinnedSlotsFromCurrent() {
+    state.pinnedSlots = {
+      left: state.slots.left ? { ...state.slots.left } : null,
+      right: state.slots.right ? { ...state.slots.right } : null,
+      center: state.slots.center ? { ...state.slots.center } : null
+    };
+    saveStagePrefs();
   }
 
   function setSlotCharacter(charId) {
@@ -1639,6 +2845,7 @@
     const poseSel = getEl('stageSlotPoseSelect');
     const pose = (poseSel && poseSel.value) || 'normal';
     enterCharacter(charId, side, 'fade', pose);
+    syncPinnedSlotsFromCurrent();
   }
 
   function setSlotPose(poseKey) {
@@ -1648,6 +2855,7 @@
     info.expr = String(poseKey || 'normal').toLowerCase();
     renderSlot(side);
     syncSlotControlsUI();
+    syncPinnedSlotsFromCurrent();
   }
 
   function swapLeftRightSlots() {
@@ -1658,6 +2866,7 @@
     renderSlot('right');
     syncCastInspectorLists();
     syncSlotControlsUI();
+    syncPinnedSlotsFromCurrent();
     if (api() && typeof api().showToast === 'function') api().showToast('🔄 Swapped Left & Right characters!');
   }
 
@@ -1674,6 +2883,7 @@
     if (newChar && newChar.id) {
       state.selectedSlot = targetSide;
       enterCharacter(newChar.id, targetSide, 'fade', 'normal');
+      syncPinnedSlotsFromCurrent();
       syncCastInspectorLists();
       if (window.ChatHubCutout && typeof window.ChatHubCutout.openModal === 'function') {
         window.ChatHubCutout.openModal(newChar.id, 'normal');
@@ -1698,6 +2908,7 @@
     }
     if (api() && typeof api().deleteCharacterById === 'function') {
       exitCharacter(ch.id);
+      syncPinnedSlotsFromCurrent();
       api().deleteCharacterById(ch.id);
       syncCastInspectorLists();
       syncSlotControlsUI();
@@ -1715,7 +2926,7 @@
   function setActiveSlotScale(scaleVal) {
     const side = state.selectedSlot || 'left';
     const tf = state.slotTransforms[side] || defaultTransform();
-    tf.scale = Math.max(0.70, Math.min(1.35, Math.round(Number(scaleVal) * 100) / 100));
+    tf.scale = Math.max(0.45, Math.min(1.75, Math.round(Number(scaleVal) * 100) / 100));
     state.slotTransforms[side] = tf;
     renderSlot(side);
     syncSlotControlsUI();
@@ -1748,6 +2959,7 @@
     renderSlot(targetSide);
     syncCastInspectorLists();
     syncSlotControlsUI();
+    syncPinnedSlotsFromCurrent();
     if (api() && typeof api().showToast === 'function') api().showToast(`🚫 Cleared ${targetSide} slot`);
   }
 
@@ -1784,16 +2996,59 @@
     let ch = state.slots[side] ? resolveCharacter(state.slots[side].charId) : null;
     if (!ch) ch = side === 'right' ? (getPovCharacter() || chars[0]) : (chars.find(c => !getPovCharacter() || c.id !== getPovCharacter().id) || chars[0]);
     if (!ch || !api() || typeof api().setCharacterStageSprite !== 'function') return;
-    Object.keys(pack).forEach(poseKey => {
-      api().setCharacterStageSprite(ch.id, poseKey, pack[poseKey]);
+    const prop = (kind === 'kenji') ? 'chibi' : 'fullbody';
+    const keys = Object.keys(pack);
+    keys.forEach((poseKey, idx) => {
+      api().setCharacterStageSprite(ch.id, poseKey, pack[poseKey], {
+        proportionMode: prop,
+        alsoCircle: true,
+        alsoMainAvatar: idx === 0 && poseKey === 'normal'
+      });
     });
     enterCharacter(ch.id, side, 'fade', 'normal');
+    syncPinnedSlotsFromCurrent();
   }
 
   function loadStarterStageDemo() {
     assignStarterPose('left', 'girl');
     assignStarterPose('right', 'boy');
     if (api() && typeof api().showToast === 'function') api().showToast('✨ Starter Full-Body Duo loaded onto Stage!');
+  }
+
+  function assignStarterToActiveSlot() {
+    const side = state.selectedSlot || 'left';
+    const selKind = getEl('stageStarterKindSel')?.value || 'auto';
+    const kind = (selKind && selKind !== 'auto') ? selKind : (side === 'right' ? 'boy' : 'girl');
+    assignStarterPose(side, kind);
+    if (api() && typeof api().showToast === 'function') {
+      api().showToast(`✨ Added ${kind.toUpperCase()} cutout + Circle DP to ${side.toUpperCase()} slot!`);
+    }
+  }
+
+  function renderCastPoseThumbs() {
+    const host = getEl('stageSlotPoseThumbs');
+    if (!host) return;
+    const side = state.selectedSlot || 'left';
+    const slotInfo = state.slots[side];
+    const ch = slotInfo ? resolveCharacter(slotInfo.charId) : null;
+    if (!ch) {
+      host.innerHTML = '';
+      return;
+    }
+    const curPose = String((slotInfo && slotInfo.expr) || 'normal').toLowerCase();
+    const entries = getCharacterPoseEntries(ch);
+    const ss = (ch.stageSprites && typeof ch.stageSprites === 'object') ? ch.stageSprites : {};
+    host.innerHTML = entries.map(e => {
+      const p = e.key;
+      const src = ss[p] || '';
+      const act = curPose === p ? 'is-active' : '';
+      return `
+        <button type="button" class="stage-pose-thumb-chip ${act}" onclick="window.ChatHubStage && window.ChatHubStage.setSlotPose('${esc(p)}')" ondblclick="window.ChatHubCutout && window.ChatHubCutout.openModal('${esc(ch.id)}','${esc(p)}')" title="${esc(e.icon)} ${esc(e.label)} (double-tap to edit cutout)">
+          ${src ? `<img src="${esc(src)}" alt="${esc(p)}">` : `<div class="stage-pose-thumb-empty">${esc(e.icon)}</div>`}
+          <span>${esc(e.label)}</span>
+        </button>
+      `;
+    }).join('');
   }
 
   function syncSlotControlsUI() {
@@ -1812,6 +3067,21 @@
     const sVal = getEl('stageSlotScaleVal');
     if (sInp) sInp.value = String(Math.round((tf.scale || 1) * 100));
     if (sVal) sVal.textContent = `${Math.round((tf.scale || 1) * 100)}%`;
+    const mAnim = getEl('stageSlotMotionAnimSel');
+    const mDx = getEl('stageSlotMotionDxSlider');
+    const mDxVal = getEl('stageSlotMotionDxVal');
+    const mDy = getEl('stageSlotMotionDySlider');
+    const mDyVal = getEl('stageSlotMotionDyVal');
+    const mSpd = getEl('stageSlotMotionSpdSlider');
+    const mSpdVal = getEl('stageSlotMotionSpdVal');
+    if (mAnim) mAnim.value = tf.motionAnim || 'none';
+    if (mDx) mDx.value = String(tf.motionDx ?? 16);
+    if (mDxVal) mDxVal.textContent = `${tf.motionDx ?? 16}px`;
+    if (mDy) mDy.value = String(tf.motionDy ?? 10);
+    if (mDyVal) mDyVal.textContent = `${tf.motionDy ?? 10}px`;
+    if (mSpd) mSpd.value = String(tf.motionSpd ?? 2.2);
+    if (mSpdVal) mSpdVal.textContent = `${Number(tf.motionSpd ?? 2.2).toFixed(1)}s`;
+    renderCastPoseThumbs();
   }
 
   function syncActiveBubbleInspectorUI(msg) {
@@ -1866,6 +3136,7 @@
     const holdInp = getEl('stageDockHoldDelayInp');
     if (preInp) preInp.value = (msg && msg.preDelayMs > 0) ? String(Number((msg.preDelayMs / 1000).toFixed(2))) : '';
     if (holdInp) holdInp.value = (msg && msg.delayMs > 0) ? String(Number((msg.delayMs / 1000).toFixed(2))) : '';
+    syncFxInspectorUI(msg);
   }
 
   function syncStudioControlsUI() {
@@ -1883,6 +3154,8 @@
     const autoBubChk = getEl('stageStudioAutoBubbleChk');
     const spkChk = getEl('stageStudioShowSpeakerChk');
     const multiChk = getEl('stageStudioMultiBubbleChk');
+    const fxClrChk = getEl('stageAutoClearFxChk');
+    const dimChk = getEl('stageDimListenersChk');
     if (blurInp) blurInp.value = String(state.bgBlur);
     if (blurVal) blurVal.textContent = `${state.bgBlur}px`;
     if (briInp) briInp.value = String(Math.round(state.bgBrightness * 100));
@@ -1897,6 +3170,8 @@
     if (autoBubChk) autoBubChk.checked = Boolean(state.autoBubbleStyle);
     if (spkChk) spkChk.checked = Boolean(state.showSpeakerBadge);
     if (multiChk) multiChk.checked = Boolean(state.multiBubbleMode);
+    if (fxClrChk) fxClrChk.checked = Boolean(state.autoClearFxOnNext);
+    if (dimChk) dimChk.checked = state.dimInactiveListeners !== false;
 
     const activeMsg = findActivePreviewMsg();
     const curStyle = (activeMsg && activeMsg.stageBubbleStyle) || state.bubbleStyle;
@@ -1906,6 +3181,25 @@
     document.querySelectorAll('[data-stage-mood]').forEach(btn => {
       btn.classList.toggle('is-active', btn.dataset.stageMood === state.mood);
     });
+
+    const povLblInp = getEl('stagePovLabelInput');
+    const povSubInp = getEl('stagePovSubInput');
+    const povAccInp = getEl('stagePovAccentColor');
+    const povRetChk = getEl('stagePovReticleChk');
+    if (povLblInp && document.activeElement !== povLblInp) povLblInp.value = state.povLabel || '';
+    if (povSubInp && document.activeElement !== povSubInp) povSubInp.value = state.povSubText || '👁️ OPTICAL SYNC • SYSTEM HUD';
+    if (povAccInp) povAccInp.value = (state.povAccent && state.povAccent.startsWith('#')) ? state.povAccent : '#00f0ff';
+    if (povRetChk) povRetChk.checked = state.povShowReticle !== false;
+
+    const pinPovBtn = getEl('stageSysPinPovBtn');
+    if (pinPovBtn) {
+      const isSysPinned = Boolean(activeMsg && activeMsg.systemConfig && Number(activeMsg.systemConfig.povKeepLines) >= 99);
+      pinPovBtn.classList.toggle('is-active', isSysPinned);
+    }
+
+    if (window.ChatHubCanva && typeof window.ChatHubCanva.renderCustomDockPanels === 'function') {
+      window.ChatHubCanva.renderCustomDockPanels();
+    }
     syncSlotControlsUI();
     syncActiveBubbleInspectorUI(activeMsg);
   }
@@ -1940,11 +3234,17 @@
         bgBrightness: state.bgBrightness, bubbleStyle: state.bubbleStyle,
         autoBubbleStyle: state.autoBubbleStyle,
         autoSplitLong: state.autoSplitLong, showSpeakerBadge: state.showSpeakerBadge,
-        multiBubbleMode: state.multiBubbleMode, sysScale: state.sysScale,
+        multiBubbleMode: state.multiBubbleMode, autoClearFxOnNext: state.autoClearFxOnNext,
+        dimInactiveListeners: state.dimInactiveListeners, sysScale: state.sysScale,
         sysX: state.sysX, sysY: state.sysY,
         bubbleScale: state.bubbleScale, charScale: state.charScale,
+        povCharId: state.povCharId, povLabel: state.povLabel,
+        povSubText: state.povSubText, povAccent: state.povAccent,
+        povShowReticle: state.povShowReticle,
         customBgs: state.customBgs.slice(0, 8),
-        slotTransforms: state.slotTransforms
+        slotTransforms: state.slotTransforms,
+        fxSlotBoxes: state.fxSlotBoxes,
+        pinnedSlots: state.pinnedSlots
       });
       if (window.ChatHubStorage && typeof window.ChatHubStorage.set === 'function') {
         window.ChatHubStorage.set(STAGE_STATE_KEY, payload);
@@ -1965,16 +3265,23 @@
         if (parsed.mood) state.mood = parsed.mood;
         if (parsed.bgBlur !== undefined) state.bgBlur = parsed.bgBlur;
         if (parsed.bgBrightness !== undefined) state.bgBrightness = parsed.bgBrightness;
-        if (parsed.bubbleStyle && STAGE_BUBBLE_STYLES.includes(parsed.bubbleStyle)) state.bubbleStyle = parsed.bubbleStyle;
+        if (parsed.bubbleStyle && isKnownBubbleStyle(parsed.bubbleStyle)) state.bubbleStyle = parsed.bubbleStyle;
         if (parsed.autoBubbleStyle !== undefined) state.autoBubbleStyle = Boolean(parsed.autoBubbleStyle);
         if (parsed.autoSplitLong !== undefined) state.autoSplitLong = Boolean(parsed.autoSplitLong);
         if (parsed.showSpeakerBadge !== undefined) state.showSpeakerBadge = Boolean(parsed.showSpeakerBadge);
         if (parsed.multiBubbleMode !== undefined) state.multiBubbleMode = Boolean(parsed.multiBubbleMode);
+        if (parsed.autoClearFxOnNext !== undefined) state.autoClearFxOnNext = Boolean(parsed.autoClearFxOnNext);
+        if (parsed.dimInactiveListeners !== undefined) state.dimInactiveListeners = Boolean(parsed.dimInactiveListeners);
         if (parsed.sysScale !== undefined) state.sysScale = Math.max(0.65, Math.min(1.08, Number(parsed.sysScale)));
         if (parsed.sysX !== undefined) state.sysX = Math.max(-130, Math.min(130, Number(parsed.sysX) || 0));
         if (parsed.sysY !== undefined) state.sysY = Math.max(-180, Math.min(180, Number(parsed.sysY) || 0));
         if (parsed.bubbleScale !== undefined) state.bubbleScale = Math.max(0.7, Math.min(1.30, Number(parsed.bubbleScale)));
         if (parsed.charScale !== undefined) state.charScale = Math.max(0.75, Math.min(1.25, Number(parsed.charScale)));
+        if (parsed.povCharId !== undefined) state.povCharId = String(parsed.povCharId || '');
+        if (parsed.povLabel !== undefined) state.povLabel = String(parsed.povLabel || '');
+        if (parsed.povSubText !== undefined) state.povSubText = String(parsed.povSubText || '👁️ OPTICAL SYNC • SYSTEM HUD');
+        if (parsed.povAccent !== undefined) state.povAccent = String(parsed.povAccent || '#00f0ff');
+        if (parsed.povShowReticle !== undefined) state.povShowReticle = Boolean(parsed.povShowReticle);
         if (Array.isArray(parsed.customBgs)) state.customBgs = parsed.customBgs.slice(0, 8);
         if (parsed.slotTransforms && typeof parsed.slotTransforms === 'object') {
           state.slotTransforms = {
@@ -1983,10 +3290,29 @@
             center: { ...defaultTransform(), ...(parsed.slotTransforms.center || {}) }
           };
         }
+        if (parsed.fxSlotBoxes && typeof parsed.fxSlotBoxes === 'object') {
+          state.fxSlotBoxes = {
+            left: { ...defaultFxBox('left'), ...(parsed.fxSlotBoxes.left || {}) },
+            center: { ...defaultFxBox('center'), ...(parsed.fxSlotBoxes.center || {}) },
+            right: { ...defaultFxBox('right'), ...(parsed.fxSlotBoxes.right || {}) }
+          };
+        }
+        if (parsed.pinnedSlots && typeof parsed.pinnedSlots === 'object') {
+          state.pinnedSlots = {
+            left: parsed.pinnedSlots.left || null,
+            right: parsed.pinnedSlots.right || null,
+            center: parsed.pinnedSlots.center || null
+          };
+          restorePinnedSlotsToStage();
+        }
       }
     } catch (e) {}
+    refreshPovIdentityDom();
     applyBackgroundVisuals();
     syncCastInspectorLists();
+    syncSlotControlsUI();
+    applyFxBoxTransforms(findActivePreviewMsg());
+    syncFxInspectorUI(findActivePreviewMsg());
     initCanvasInteractions();
   }
 
@@ -1999,23 +3325,64 @@
     resetRoomBg,
     deleteCustomBg,
     setPovMode,
+    setPovCharacter,
+    updatePovConfig,
+    getPovCharacter,
+    hasDockedPovSystem,
+    dockSystemInPov,
+    clearPovSysDock,
+    consumePovSysDialogueLine,
+    togglePinCurrentSystemInPov,
     enterCharacter,
     exitCharacter,
     clearStage,
+    restorePinnedSlotsToStage,
     splitStageDialogueParts,
+    getActivePreviewMsg: () => findActivePreviewMsg(),
     showDialogue,
+    renderAttachedOverlays,
     hideBubble,
     showMangaBanner,
     hideBanner,
     showCharacterFx,
+    clearCharacterFx,
+    setFxEditSide,
+    editFxBox,
+    editSlotCharacter,
+    toggleFxGuides,
+    setFxStyle,
+    setFxScale,
+    setFxColors,
+    toggleFxShowLabel,
+    setFxPersistMode,
+    clearFxBox,
+    resetFxBox,
+    updateActiveStickerProps,
+    detachOrDeleteActiveSticker,
+    toggleAutoClearFxOnNext,
+    toggleDimListeners,
+    setActiveSlotMotion,
     showEvidenceImage,
     hideEvidence,
     showSystemSpotlight,
     hideSpotlight,
     runQuestAutoActionCountdown,
+    runButtonAutoDemo,
+    runShopAutoDemo,
     handleDirective,
     renderPreviewSnapshot,
     stepPreviewLine,
+    renderPageJumpList,
+    togglePageJumpPopover,
+    jumpToStagePage,
+    moveCurrentStagePageTo,
+    moveCurrentStagePageBy,
+    moveStagePageById,
+    toggleTemplateDrawer,
+    refreshTemplateDrawer,
+    deleteStagePageById,
+    getActiveStepIndex: () => state.previewIdx,
+    getActivePreviewMsgId: () => state.activePreviewMsgId,
     editCurrentStageMessage,
     switchStudioTab,
     toggleBgStudio,
@@ -2065,6 +3432,7 @@
     openCutoutForSlot,
     openCutoutForActiveSlot,
     assignStarterPose,
+    assignStarterToActiveSlot,
     loadStarterStageDemo,
     cyclePresetBackground,
     cycleLightingMood,
@@ -2073,10 +3441,37 @@
   };
 
   if (typeof document !== 'undefined') {
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', loadStagePrefs);
-    } else {
+    const initDockCollapse = () => {
+      const dock = getEl('stageStudioDock');
+      if (dock && !dock.dataset.collapseBound) {
+        dock.dataset.collapseBound = '1';
+        dock.addEventListener('click', (e) => {
+          const lbl = e.target.closest('.stage-studio-sec-lbl');
+          if (!lbl || e.target.closest('button, input, select')) return;
+          const card = lbl.closest('.stage-dock-card');
+          if (card) card.classList.toggle('is-collapsed');
+        });
+      }
       loadStagePrefs();
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initDockCollapse);
+    } else {
+      initDockCollapse();
     }
+  }
+
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('chathub:storage-ready', (ev) => {
+      const detail = (ev && ev.detail) || {};
+      const dirty = new Set(detail.dirtyKeys || []);
+      if (!dirty.has(STAGE_STATE_KEY)) {
+        loadStagePrefs();
+        const root = getEl('stageSceneRoot');
+        if (api() && typeof api().getStageMessages === 'function' && (!root || !root.classList.contains('is-cinema-playing'))) {
+          renderPreviewSnapshot(api().getStageMessages());
+        }
+      }
+    });
   }
 })();

@@ -86,27 +86,27 @@
     backface-visibility: hidden;
   }
 
-  /* === DYNAMIC 3-5s CINEMA CAMERA ENGINE (AUTO-ZOOM) === */
-  /* Punch zoom on left-aligned speaker */
-  .phone-wrapper.cam-zoom-left {
-    transform: scale(1.14) translateX(4%) translateY(-6%);
+  /* Inner camera rig wrapping filmed scene layers (keeps outer frame & Cinema dock stationary) */
+  .phone-camera-rig {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transform-origin: 50% 50%;
+    will-change: transform;
+    backface-visibility: hidden;
   }
 
-  /* Punch zoom on right-aligned speaker */
-  .phone-wrapper.cam-zoom-right {
-    transform: scale(1.14) translateX(-4%) translateY(-6%);
-  }
-
-  /* Climax zoom for Solo Leveling Quests & dramatic reveals */
-  .phone-wrapper.cam-zoom-climax {
-    transform: scale(1.22) translateY(-2%);
-    filter: contrast(1.12) saturate(1.2);
-  }
-
-  /* Reset to normal wide stage */
-  .phone-wrapper.cam-normal {
-    transform: scale(1) translate(0, 0);
-    filter: none;
+  .cam-fx-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 220;
+    pointer-events: none;
+    opacity: 0;
   }
 
   .phone-wrapper.ratio-9-16 {
@@ -251,25 +251,47 @@
     }
 
     .msg-row {
-      max-width: 88% !important;
-      gap: 7px !important;
+      max-width: 90% !important;
+      gap: 9px !important;
       box-sizing: border-box !important;
       position: relative !important;
     }
 
     .char-avatar-box {
-      width: 60px !important;
-      height: 60px !important;
+      width: 56px !important;
+      height: 56px !important;
       flex-shrink: 0 !important;
     }
 
     .char-avatar-img {
-      width: 60px !important;
-      height: 60px !important;
+      width: 56px !important;
+      height: 56px !important;
+    }
+
+    .phone-wrapper.theme-realistic .msg-row {
+      max-width: 93% !important;
+      gap: 13px !important;
+      align-items: flex-start !important;
+    }
+
+    .phone-wrapper.theme-realistic.app-chatgpt .msg-row,
+    .phone-wrapper.theme-realistic.app-gemini .msg-row {
+      gap: 11px !important;
+    }
+
+    .phone-wrapper.theme-realistic .char-avatar-box {
+      width: 36px !important;
+      height: 36px !important;
+    }
+
+    .phone-wrapper.theme-realistic .char-avatar-img {
+      width: 36px !important;
+      height: 36px !important;
+      border-radius: 50% !important;
     }
 
     .bubble-wrapper {
-      max-width: calc(100% - 43px) !important;
+      max-width: calc(100% - 48px) !important;
       min-width: 0 !important;
       flex: 1 1 auto !important;
       overflow: visible !important;
@@ -980,6 +1002,90 @@
     will-change: transform;
   }
 
+  /* === CINEMA CAMERA FX (SHAKE, GLITCH, CHROMATIC, FLASH — NO ZOOM) === */
+  @keyframes camHeavyShakeKf {
+    0%, 100% { transform: translate3d(0, 0, 0); }
+    12% { transform: translate3d(-8px, 4px, 0) rotate(-0.6deg); }
+    26% { transform: translate3d(8px, -5px, 0) rotate(0.6deg); }
+    42% { transform: translate3d(-6px, -3px, 0) rotate(-0.4deg); }
+    58% { transform: translate3d(6px, 4px, 0) rotate(0.35deg); }
+    74% { transform: translate3d(-3px, -2px, 0); }
+    88% { transform: translate3d(2px, 2px, 0); }
+  }
+
+  @keyframes camGlitchJitterKf {
+    0%, 100% { transform: translate3d(0, 0, 0); filter: none; }
+    14% { transform: translate3d(-5px, 1px, 0) skewX(2deg); filter: hue-rotate(45deg) contrast(1.25); }
+    28% { transform: translate3d(6px, -2px, 0) skewX(-2.5deg); filter: saturate(1.6) contrast(1.3); }
+    44% { transform: translate3d(-4px, 2px, 0) skewX(1.5deg); filter: hue-rotate(-35deg) brightness(1.12); }
+    62% { transform: translate3d(4px, 0, 0); filter: contrast(1.18); }
+    80% { transform: translate3d(-2px, -1px, 0); filter: none; }
+  }
+
+  @keyframes camChromaticPulseKf {
+    0%, 100% { transform: translate3d(0, 0, 0); filter: none; }
+    25% { transform: translate3d(-3px, 2px, 0); filter: contrast(1.22) saturate(1.35) hue-rotate(-14deg); }
+    55% { transform: translate3d(3px, -2px, 0); filter: contrast(1.18) saturate(1.28) hue-rotate(14deg); }
+    80% { transform: translate3d(-1px, 1px, 0); filter: contrast(1.08); }
+  }
+
+  @keyframes camOverlayGlitchKf {
+    0% { opacity: 0; }
+    15% { opacity: 0.92; background-position: 0 0; }
+    38% { opacity: 0.55; background-position: 0 18px; }
+    62% { opacity: 0.85; background-position: 0 -14px; }
+    100% { opacity: 0; }
+  }
+
+  @keyframes camOverlayFlashKf {
+    0% { opacity: 0.82; }
+    100% { opacity: 0; }
+  }
+
+  .phone-camera-rig.cam-fx-shake {
+    animation: combatMicroShake 0.28s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  }
+
+  .phone-camera-rig.cam-fx-heavy-shake {
+    animation: camHeavyShakeKf 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .phone-camera-rig.cam-fx-glitch {
+    animation: camGlitchJitterKf 0.34s steps(2, end) both;
+  }
+
+  .phone-camera-rig.cam-fx-chromatic {
+    animation: camChromaticPulseKf 0.32s ease-out both;
+  }
+
+  .cam-fx-overlay.fx-glitch {
+    background-image:
+      repeating-linear-gradient(
+        0deg,
+        rgba(0, 240, 255, 0.18) 0px,
+        rgba(0, 240, 255, 0.18) 2px,
+        transparent 2px,
+        transparent 6px,
+        rgba(244, 63, 94, 0.16) 6px,
+        rgba(244, 63, 94, 0.16) 8px,
+        transparent 8px,
+        transparent 13px
+      ),
+      radial-gradient(circle at 50% 50%, transparent 45%, rgba(0, 240, 255, 0.22) 100%);
+    mix-blend-mode: screen;
+    animation: camOverlayGlitchKf 0.34s steps(3, end) forwards;
+  }
+
+  .cam-fx-overlay.fx-flash {
+    background: radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.88) 0%, rgba(186, 230, 253, 0.45) 55%, rgba(255, 255, 255, 0) 100%);
+    animation: camOverlayFlashKf 0.24s ease-out forwards;
+  }
+
+  .cam-fx-overlay.fx-chromatic {
+    background: radial-gradient(circle at 50% 50%, transparent 40%, rgba(239, 68, 68, 0.28) 82%, rgba(56, 189, 248, 0.28) 100%);
+    animation: camOverlayFlashKf 0.32s ease-out forwards;
+  }
+
   /* === WHATSAPP COMIC HEADER === */
   .wa-header {
     background: linear-gradient(90deg, #075e54 0%, #0b7a6b 100%);
@@ -1268,6 +1374,7 @@
   /* === CHAT STREAM AREA === */
   .chat-stream {
     flex: 1;
+    min-height: 0;
     padding: 14px 12px 20px 12px;
     overflow-y: auto;
     display: flex;
@@ -1816,157 +1923,222 @@
   /* =====================================================================
      THEME 1: REALISTIC WHATSAPP MODE (CLEAN, AUTHENTIC MESSAGING)
      ===================================================================== */
-  .phone-wrapper.theme-realistic .speech-bubble {
+  /* Clean layout gaps & top-aligned circular avatars across ALL realistic modes */
+  .phone-wrapper.theme-realistic .chat-stream {
+    padding: 14px 14px 20px 14px !important;
+    min-height: 0;
+  }
+
+  .phone-wrapper.theme-realistic .msg-row {
+    max-width: 92% !important;
+    gap: 14px !important;
+    align-items: flex-start !important;
+  }
+
+  .phone-wrapper.theme-realistic .msg-row.grouped-followup {
+    margin-top: -5px !important;
+  }
+
+  .phone-wrapper.theme-realistic .msg-row.grouped-followup .char-avatar-box {
+    visibility: hidden !important;
+    height: 1px !important;
+    margin-top: 0 !important;
+  }
+
+  .phone-wrapper.theme-realistic .char-avatar-box {
+    width: 38px !important;
+    height: 38px !important;
+    margin-top: 2px !important;
+    flex-shrink: 0 !important;
+    border-radius: 50% !important;
+  }
+
+  .phone-wrapper.theme-realistic .char-avatar-img {
+    width: 100% !important;
+    height: 100% !important;
+    border-radius: 50% !important;
     border: none !important;
-    box-shadow: 0 1px 0.5px rgba(11, 20, 26, 0.13) !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2) !important;
+    object-fit: cover !important;
+  }
+
+  .phone-wrapper.theme-realistic .bubble-wrapper {
+    max-width: calc(100% - 52px) !important;
+    min-width: 0 !important;
+  }
+
+  /* Realistic WhatsApp Header (Clean without Comic border/yellow DP ring) */
+  .phone-wrapper.theme-realistic.app-whatsapp .wa-header {
+    background: linear-gradient(90deg, #075e54 0%, #008069 100%) !important;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.16) !important;
+    box-shadow: 0 1px 6px rgba(0, 0, 0, 0.16) !important;
+  }
+
+  .phone-wrapper.theme-realistic.app-whatsapp .group-dp-wrapper {
+    border: 1.5px solid rgba(255, 255, 255, 0.72) !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.24) !important;
+  }
+
+  .phone-wrapper.theme-realistic.app-whatsapp .wa-group-title {
+    text-shadow: none !important;
+    font-weight: 700 !important;
+  }
+
+  .phone-wrapper.theme-realistic.app-whatsapp .header-icon-btn {
+    border: 1px solid rgba(255, 255, 255, 0.18) !important;
+    background: rgba(255, 255, 255, 0.12) !important;
+    box-shadow: none !important;
+  }
+
+  .phone-wrapper.theme-realistic.app-whatsapp .header-icon-btn:hover {
+    background: rgba(255, 255, 255, 0.2) !important;
+  }
+
+  /* Realistic WhatsApp Bubbles & Tails (strictly scoped away from ChatGPT/Gemini) */
+  .phone-wrapper.theme-realistic:not(.app-chatgpt):not(.app-gemini) .speech-bubble {
+    border: none !important;
+    box-shadow: 0 1px 1.5px rgba(11, 20, 26, 0.14) !important;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important;
-    font-size: 15.5px !important;
+    font-size: 15px !important;
     font-weight: 400 !important;
-    line-height: 1.45 !important;
+    line-height: 1.44 !important;
     color: #111b21 !important;
-    border-radius: 8px !important;
+    border-radius: 10px !important;
     padding: 8px 12px 9px 12px !important;
     max-width: 100% !important;
     transition: none !important;
     transform: none !important;
   }
 
-  .phone-wrapper.theme-realistic .speech-bubble:hover {
+  .phone-wrapper.theme-realistic:not(.app-chatgpt):not(.app-gemini) .speech-bubble:hover {
     transform: none !important;
   }
 
-  .phone-wrapper.theme-realistic .msg-row.left .speech-bubble {
+  .phone-wrapper.theme-realistic:not(.app-chatgpt):not(.app-gemini) .msg-row.left .speech-bubble {
     background-color: #ffffff !important;
-    border-top-left-radius: 0px !important;
-    border-bottom-left-radius: 7.5px !important;
+    border-top-left-radius: 2px !important;
+    border-bottom-left-radius: 10px !important;
   }
 
-  .phone-wrapper.theme-realistic .msg-row.right .speech-bubble {
+  .phone-wrapper.theme-realistic:not(.app-chatgpt):not(.app-gemini) .msg-row.right .speech-bubble {
     background-color: #d9fdd3 !important;
-    border-top-right-radius: 0px !important;
-    border-bottom-right-radius: 7.5px !important;
+    border-top-right-radius: 2px !important;
+    border-bottom-right-radius: 10px !important;
   }
 
-  /* WhatsApp Message Corner Tails */
-  .phone-wrapper.theme-realistic .msg-row.left:not(.grouped-followup) .speech-bubble::before {
+  /* WhatsApp Message Corner Tails (6px overhang vs 14px row gap -> 8px clean air gap from avatar!) */
+  .phone-wrapper.theme-realistic:not(.app-chatgpt):not(.app-gemini) .msg-row.left:not(.grouped-followup) .speech-bubble::before {
     content: "";
     position: absolute;
     top: 0;
-    left: -7px;
+    left: -6px;
     width: 0;
     height: 0;
     border-top: 0px solid transparent;
-    border-bottom: 9px solid transparent;
-    border-right: 8px solid #ffffff;
+    border-bottom: 8px solid transparent;
+    border-right: 7px solid #ffffff;
   }
 
-  .phone-wrapper.theme-realistic .msg-row.right:not(.grouped-followup) .speech-bubble::before {
+  .phone-wrapper.theme-realistic:not(.app-chatgpt):not(.app-gemini) .msg-row.right:not(.grouped-followup) .speech-bubble::before {
     content: "";
     position: absolute;
     top: 0;
-    right: -7px;
+    right: -6px;
     width: 0;
     height: 0;
     border-top: 0px solid transparent;
-    border-bottom: 9px solid transparent;
-    border-left: 8px solid #d9fdd3;
+    border-bottom: 8px solid transparent;
+    border-left: 7px solid #d9fdd3;
   }
 
-  .phone-wrapper.theme-realistic .msg-row.grouped-followup.left .speech-bubble {
-    border-top-left-radius: 7.5px !important;
+  .phone-wrapper.theme-realistic:not(.app-chatgpt):not(.app-gemini) .msg-row.grouped-followup.left .speech-bubble {
+    border-top-left-radius: 10px !important;
   }
 
-  .phone-wrapper.theme-realistic .msg-row.grouped-followup.right .speech-bubble {
-    border-top-right-radius: 7.5px !important;
+  .phone-wrapper.theme-realistic:not(.app-chatgpt):not(.app-gemini) .msg-row.grouped-followup.right .speech-bubble {
+    border-top-right-radius: 10px !important;
   }
 
-  .phone-wrapper.theme-realistic .bubble-text {
+  .phone-wrapper.theme-realistic:not(.app-chatgpt):not(.app-gemini) .bubble-text {
     font-weight: 400 !important;
     color: #111b21 !important;
-    font-size: 15.5px !important;
+    font-size: 15px !important;
   }
 
-  .phone-wrapper.theme-realistic .bubble-meta {
-    font-size: 12px !important;
+  .phone-wrapper.theme-realistic:not(.app-chatgpt):not(.app-gemini) .bubble-meta {
+    font-size: 11.5px !important;
     font-weight: 400 !important;
     color: #667781 !important;
     margin-left: 10px !important;
     margin-top: 5px !important;
   }
 
-  .phone-wrapper.theme-realistic .read-ticks {
+  .phone-wrapper.theme-realistic:not(.app-chatgpt):not(.app-gemini) .read-ticks {
     color: #53bdeb !important;
-    font-size: 12.5px !important;
+    font-size: 12px !important;
     font-weight: 700 !important;
     margin-left: 3px !important;
   }
 
-  /* Realistic WhatsApp Mode: Authentic natural text label directly over the bubble */
-  .phone-wrapper.theme-realistic .sender-name-label {
-    font-size: 13px !important;
+  /* Realistic WhatsApp Mode: Crisp readable label cleanly tucked above bubble */
+  .phone-wrapper.theme-realistic:not(.app-chatgpt):not(.app-gemini) .sender-name-label {
+    font-size: 12.5px !important;
     font-weight: 750 !important;
     letter-spacing: 0.2px !important;
-    background: transparent !important;
-    border: none !important;
-    box-shadow: none !important;
-    padding: 0 2px !important;
-    margin-bottom: 2px !important;
-    text-shadow: 0 1px 1px rgba(255, 255, 255, 0.7) !important;
+    background: rgba(255, 255, 255, 0.7) !important;
+    backdrop-filter: blur(4px) !important;
+    -webkit-backdrop-filter: blur(4px) !important;
+    border: 1px solid rgba(15, 23, 42, 0.08) !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08) !important;
+    padding: 1px 7px !important;
+    border-radius: 7px !important;
+    margin-bottom: 3px !important;
+    text-shadow: 0 1px 1px rgba(15, 23, 42, 0.16) !important;
   }
-  .phone-wrapper.theme-realistic .sender-color-dot {
+  .phone-wrapper.theme-realistic:not(.app-chatgpt):not(.app-gemini) .sender-color-dot {
     display: none !important;
   }
-  .phone-wrapper.theme-realistic .wall-night ~ .chat-stream .sender-name-label,
-  .phone-wrapper.theme-realistic .wall-sunset ~ .chat-stream .sender-name-label,
-  .phone-wrapper.theme-realistic .wall-cyber ~ .chat-stream .sender-name-label,
-  .phone-wrapper.theme-realistic .wall-custom-bg ~ .chat-stream .sender-name-label {
-    background: rgba(15, 23, 42, 0.75) !important;
-    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  .phone-wrapper.theme-realistic:not(.app-chatgpt):not(.app-gemini) .wall-night ~ .chat-stream .sender-name-label,
+  .phone-wrapper.theme-realistic:not(.app-chatgpt):not(.app-gemini) .wall-sunset ~ .chat-stream .sender-name-label,
+  .phone-wrapper.theme-realistic:not(.app-chatgpt):not(.app-gemini) .wall-cyber ~ .chat-stream .sender-name-label,
+  .phone-wrapper.theme-realistic:not(.app-chatgpt):not(.app-gemini) .wall-custom-bg ~ .chat-stream .sender-name-label {
+    background: rgba(15, 23, 42, 0.78) !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3) !important;
     padding: 1px 7px !important;
     border-radius: 8px !important;
-    text-shadow: none !important;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85) !important;
   }
 
-  .phone-wrapper.theme-realistic .char-avatar-box {
-    width: 42px !important;
-    height: 42px !important;
-  }
-
-  .phone-wrapper.theme-realistic .char-avatar-img {
-    border: none !important;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18) !important;
-  }
-
-  /* Realistic WhatsApp Input Bar */
-  .phone-wrapper.theme-realistic .wa-input-bar {
+  /* Realistic WhatsApp Input Bar (scoped so ChatGPT/Gemini stay dark & compact) */
+  .phone-wrapper.theme-realistic:not(.app-chatgpt):not(.app-gemini) .wa-input-bar {
     background-color: #f0f2f5 !important;
     border-top: 1px solid #e2e8f0 !important;
-    padding: 9px 12px !important;
-    gap: 9px !important;
+    padding: 8px 10px !important;
+    gap: 8px !important;
   }
 
-  .phone-wrapper.theme-realistic .input-action-btn {
+  .phone-wrapper.theme-realistic:not(.app-chatgpt):not(.app-gemini) .input-action-btn {
     background: transparent !important;
     border: none !important;
     box-shadow: none !important;
-    width: 42px !important;
-    height: 42px !important;
-    font-size: 26px !important;
+    width: 38px !important;
+    height: 38px !important;
+    font-size: 22px !important;
     color: #54656f !important;
     border-radius: 50% !important;
   }
 
-  .phone-wrapper.theme-realistic .input-action-btn:hover {
+  .phone-wrapper.theme-realistic:not(.app-chatgpt):not(.app-gemini) .input-action-btn:hover {
     background: rgba(0, 0, 0, 0.05) !important;
   }
 
-  .phone-wrapper.theme-realistic .wa-text-input {
+  .phone-wrapper.theme-realistic:not(.app-chatgpt):not(.app-gemini) .wa-text-input {
     background: #ffffff !important;
     border: none !important;
     box-shadow: 0 1px 2px rgba(11, 20, 26, 0.1) !important;
-    border-radius: 24px !important;
-    padding: 10px 16px !important;
+    border-radius: 22px !important;
+    padding: 9px 15px !important;
     font-size: 15px !important;
     font-weight: 400 !important;
     color: #111b21 !important;
@@ -1979,17 +2151,17 @@
     box-sizing: border-box !important;
   }
 
-  .phone-wrapper.theme-realistic .wa-text-input::placeholder {
+  .phone-wrapper.theme-realistic:not(.app-chatgpt):not(.app-gemini) .wa-text-input::placeholder {
     color: #8696a0 !important;
     font-weight: 400 !important;
   }
 
-  .phone-wrapper.theme-realistic .wa-send-btn {
+  .phone-wrapper.theme-realistic:not(.app-chatgpt):not(.app-gemini) .wa-send-btn {
     background-color: #00a884 !important;
     border: none !important;
     box-shadow: 0 1px 2px rgba(11, 20, 26, 0.25) !important;
-    width: 46px !important;
-    height: 46px !important;
+    width: 42px !important;
+    height: 42px !important;
     border-radius: 50% !important;
     color: #ffffff !important;
     font-size: 18px !important;
@@ -1998,15 +2170,15 @@
     justify-content: center !important;
   }
 
-  .phone-wrapper.theme-realistic .wa-send-btn:hover {
+  .phone-wrapper.theme-realistic:not(.app-chatgpt):not(.app-gemini) .wa-send-btn:hover {
     background-color: #009374 !important;
   }
 
-  .phone-wrapper.theme-realistic .wa-send-btn:active {
+  .phone-wrapper.theme-realistic:not(.app-chatgpt):not(.app-gemini) .wa-send-btn:active {
     transform: scale(0.92) !important;
   }
 
-  .phone-wrapper.theme-realistic .reply-quote-box {
+  .phone-wrapper.theme-realistic:not(.app-chatgpt):not(.app-gemini) .reply-quote-box {
     background: rgba(0, 0, 0, 0.05) !important;
     border-left: 4px solid #00a884 !important;
     border-radius: 4px !important;
@@ -2014,14 +2186,14 @@
     margin-bottom: 5px !important;
   }
 
-  .phone-wrapper.theme-realistic .typing-bubble {
+  .phone-wrapper.theme-realistic:not(.app-chatgpt):not(.app-gemini) .typing-bubble {
     border: none !important;
     box-shadow: 0 1px 1px rgba(11, 20, 26, 0.12) !important;
     border-radius: 8px !important;
     padding: 8px 12px !important;
   }
 
-  .phone-wrapper.theme-realistic .sticker-card {
+  .phone-wrapper.theme-realistic:not(.app-chatgpt):not(.app-gemini) .sticker-card {
     border: none !important;
     background: transparent !important;
     box-shadow: none !important;
@@ -4140,6 +4312,7 @@
     display: none;
     align-items: center;
     justify-content: space-between;
+    flex-shrink: 0;
     z-index: 10;
     border-bottom: 1px solid #2f2f2f;
     margin-top: 0;
@@ -4316,6 +4489,7 @@
     display: none;
     align-items: center;
     justify-content: space-between;
+    flex-shrink: 0;
     z-index: 10;
     border-bottom: 1px solid #1e1f20;
     margin-top: 0;
@@ -4477,11 +4651,45 @@
       linear-gradient(rgba(16, 163, 127, 0.035) 1px, transparent 1px),
       linear-gradient(90deg, rgba(16, 163, 127, 0.035) 1px, transparent 1px) !important;
     background-size: 24px 24px !important;
+    padding: 14px 16px 20px 16px !important;
+  }
+  .phone-wrapper.app-chatgpt .msg-row {
+    gap: 12px !important;
+    align-items: flex-start !important;
+    max-width: 92% !important;
+  }
+  .phone-wrapper.app-chatgpt .char-avatar-box {
+    width: 36px !important;
+    height: 36px !important;
+    margin-top: 2px !important;
+    border-radius: 50% !important;
+    flex-shrink: 0 !important;
+  }
+  .phone-wrapper.app-chatgpt .char-avatar-img {
+    width: 100% !important;
+    height: 100% !important;
+    border-radius: 50% !important;
+  }
+  .phone-wrapper.app-chatgpt .bubble-wrapper {
+    max-width: calc(100% - 48px) !important;
+  }
+  .phone-wrapper.app-chatgpt .speech-bubble::before {
+    display: none !important;
+    content: none !important;
+  }
+  .phone-wrapper.app-chatgpt .read-ticks {
+    display: none !important;
+  }
+  .phone-wrapper.app-chatgpt .reply-quote-box {
+    background: rgba(255, 255, 255, 0.06) !important;
+    border-left: 3px solid #10a37f !important;
+    color: #d1d5db !important;
   }
   .phone-wrapper.app-chatgpt .wa-input-bar {
     background: rgba(13, 17, 23, 0.96) !important;
     border-top: 1.5px solid rgba(16, 163, 127, 0.25) !important;
     padding: 8px 12px !important;
+    gap: 8px !important;
   }
   .phone-wrapper.app-chatgpt .wa-text-input {
     background: #161b22 !important;
@@ -4494,7 +4702,8 @@
     overflow-y: hidden;
     line-height: 1.4 !important;
     box-sizing: border-box !important;
-    padding: 10px 16px !important;
+    padding: 9px 15px !important;
+    font-size: 14.5px !important;
     box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.5), 0 0 8px rgba(16, 163, 127, 0.1) !important;
   }
   .phone-wrapper.app-chatgpt .wa-text-input::placeholder {
@@ -4506,13 +4715,17 @@
     border: none !important;
     box-shadow: none !important;
     color: #10a37f !important;
-    font-size: 20px !important;
+    width: 36px !important;
+    height: 36px !important;
+    font-size: 19px !important;
   }
   .phone-wrapper.app-chatgpt .wa-send-btn {
     background-color: #10a37f !important;
     color: #ffffff !important;
     border: none !important;
-    box-shadow: 0 0 16px rgba(16, 163, 127, 0.55) !important;
+    width: 38px !important;
+    height: 38px !important;
+    box-shadow: 0 0 14px rgba(16, 163, 127, 0.5) !important;
   }
 
   /* User Prompt Bubble (Right): Clean Jet-Black Carbon Capsule */
@@ -4641,11 +4854,45 @@
   .phone-wrapper.app-gemini .chat-stream {
     background-color: transparent !important;
     background-image: none !important;
+    padding: 14px 16px 20px 16px !important;
+  }
+  .phone-wrapper.app-gemini .msg-row {
+    gap: 12px !important;
+    align-items: flex-start !important;
+    max-width: 92% !important;
+  }
+  .phone-wrapper.app-gemini .char-avatar-box {
+    width: 36px !important;
+    height: 36px !important;
+    margin-top: 2px !important;
+    border-radius: 50% !important;
+    flex-shrink: 0 !important;
+  }
+  .phone-wrapper.app-gemini .char-avatar-img {
+    width: 100% !important;
+    height: 100% !important;
+    border-radius: 50% !important;
+  }
+  .phone-wrapper.app-gemini .bubble-wrapper {
+    max-width: calc(100% - 48px) !important;
+  }
+  .phone-wrapper.app-gemini .speech-bubble::before {
+    display: none !important;
+    content: none !important;
+  }
+  .phone-wrapper.app-gemini .read-ticks {
+    display: none !important;
+  }
+  .phone-wrapper.app-gemini .reply-quote-box {
+    background: rgba(255, 255, 255, 0.06) !important;
+    border-left: 3px solid #38bdf8 !important;
+    color: #cbd5e1 !important;
   }
   .phone-wrapper.app-gemini .wa-input-bar {
     background: rgba(15, 20, 30, 0.96) !important;
     border-top: 1.5px solid #1e293b !important;
     padding: 8px 12px !important;
+    gap: 8px !important;
   }
   .phone-wrapper.app-gemini .wa-text-input {
     background: #17202e !important;
@@ -4658,7 +4905,8 @@
     overflow-y: hidden;
     line-height: 1.4 !important;
     box-sizing: border-box !important;
-    padding: 10px 16px !important;
+    padding: 9px 15px !important;
+    font-size: 14.5px !important;
     box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.4) !important;
   }
   .phone-wrapper.app-gemini .wa-text-input:focus {
@@ -4673,12 +4921,16 @@
     border: none !important;
     box-shadow: none !important;
     color: #38bdf8 !important;
-    font-size: 20px !important;
+    width: 36px !important;
+    height: 36px !important;
+    font-size: 19px !important;
   }
   .phone-wrapper.app-gemini .wa-send-btn {
     background: #0284c7 !important;
     color: #ffffff !important;
     border: none !important;
+    width: 38px !important;
+    height: 38px !important;
     box-shadow: 0 2px 10px rgba(2, 132, 199, 0.4) !important;
   }
 

@@ -64,6 +64,8 @@
 <link rel="stylesheet" href="marketplace.css?v=1.1">
 <link rel="stylesheet" href="system-windows.css?v=1.0">
 <link rel="stylesheet" href="stage-scene.css?v=2.0">
+<link rel="stylesheet" href="motion-engine.css?v=1.0">
+<link rel="stylesheet" href="mobile-home.css?v=1.0">
 
 <!-- Prevent and remove any Netlify badge / HUD iframe -->
 <style>
@@ -113,6 +115,12 @@
     <div class="app-switch-badge-title" id="appSwitchBadgeTitle">Switching App...</div>
     <div class="app-switch-badge-subtitle" id="appSwitchBadgeSub">Launching workspace...</div>
   </div>
+
+  <!-- Auto-Play Only: Customizable Mobile Home Screen & App-Opening Overlay -->
+  <div class="mobile-home-stage-overlay" id="mobileHomeOverlay" aria-hidden="true"></div>
+
+  <!-- Camera Screen FX Rig (Shake, Glitch & Impact Flash independently from HUD dock & overlays — Zero Zoom) -->
+  <div class="phone-camera-rig" id="phoneCameraRig">
 
   <!-- === CHATGPT HEADER === -->
   <div class="gpt-header" id="gptHeader">
@@ -260,9 +268,6 @@
   <!-- Dynamic Wallpaper Background -->
   <div class="wallpaper-layer wall-doodle" id="wallpaperLayer"></div>
 
-  <!-- In-App Toast Banner -->
-  <div class="app-toast" id="appToast">✨ Action Completed</div>
-
   <!-- === WHATSAPP COMIC HEADER === -->
   <div class="wa-header">
     <div class="wa-header-left" onclick="openGroupModal()" title="Click to Edit Group Icon, Name & Wallpaper">
@@ -292,7 +297,7 @@
       <span>📱</span><span>Active App Interface</span>
     </div>
     <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:4px; padding:2px 10px 6px 10px;">
-      <button type="button" class="btn-app-quick-chip" id="quickChipStage" onclick="switchAppMode('stage'); closeDropdownMenu();">🎭 Stage</button>
+      <button type="button" class="btn-app-quick-chip" id="quickChipStage" onclick="switchAppMode('stage'); closeDropdownMenu();">🏠 Main</button>
       <button type="button" class="btn-app-quick-chip" id="quickChipWa" onclick="switchAppMode('whatsapp'); closeDropdownMenu();">💬 WA</button>
       <button type="button" class="btn-app-quick-chip" id="quickChipGpt" onclick="switchAppMode('chatgpt'); closeDropdownMenu();">🤖 GPT</button>
       <button type="button" class="btn-app-quick-chip" id="quickChipGemini" onclick="switchAppMode('gemini'); closeDropdownMenu();">✨ Gemini</button>
@@ -309,12 +314,14 @@
     <div class="dropdown-item" style="color:#4ade80; font-weight:800; background:rgba(16, 185, 129, 0.12);" onclick="openMarketplaceModal(); closeDropdownMenu();">🏪 Creator Marketplace <span style="font-size:10px; background:#065f46; color:#6ee7b7; padding:1px 6px; border-radius:999px; margin-left:4px;">FREE</span></div>
     <div class="dropdown-item" style="color:#a855f7; font-weight:800;" onclick="restartCinemaPlayback(); closeDropdownMenu();">⏮️ Restart Auto-Play from Start</div>
     <div class="dropdown-item" id="menuThemeToggleItem" onclick="toggleChatStyle(); closeDropdownMenu();">🎨 Style: <b>Realistic WhatsApp</b></div>
-    <div class="dropdown-item" id="menuSakugaToggleItem" onclick="toggleSakugaVfx(); closeDropdownMenu();">⚡ Sakuga VFX: <b style="color:#ff5fa8;">ON</b></div>
+    <div class="dropdown-item" id="menuFastPerfItem" onclick="toggleFastPerformanceMode(); closeDropdownMenu();">⚡ Fast Mode (No Lag/VFX): <b style="color:#94a3b8;">OFF</b></div>
+    <div class="dropdown-item" id="menuSakugaToggleItem" onclick="toggleSakugaVfx(); closeDropdownMenu();">⚡ Sakuga VFX: <b style="color:#94a3b8;">OFF</b></div>
     <div class="dropdown-item" id="menuChatVfxToggleItem" onclick="toggleChatBubbleVfx(); closeDropdownMenu();">✨ Chat Story VFX: <b style="color:#ff5fa8;">ON</b></div>
     <div class="dropdown-item" id="menuVfxSkinItem" onclick="cycleChatHubVfxSkin(); closeDropdownMenu();">🌸 VFX Skin: <b style="color:#b8b3ff;">Sakuga Classic</b></div>
     <div class="dropdown-item" onclick="openStoriesModal(); closeDropdownMenu();">📁 Saved Stories & Episodes</div>
     <div class="dropdown-item" onclick="openScriptModal(); closeDropdownMenu();">📜 AI Script Importer</div>
     <div class="dropdown-item" style="color:#00f0ff; font-weight:800; background:rgba(0, 240, 255, 0.08);" onclick="openSystemWindowBuilder(); closeDropdownMenu();">🖥️ Manhwa System Studio</div>
+    <div class="dropdown-item" style="color:#7dd3fc; font-weight:800; background:rgba(56, 189, 248, 0.08);" onclick="window.ChatHubMobileHome && window.ChatHubMobileHome.openStudioModal(); closeDropdownMenu();">📱 Mobile Home (Auto-Play Preview)</div>
     <div class="dropdown-item" id="menuRpgBagItem" style="color:#fde047; font-weight:800; background:rgba(250, 204, 21, 0.08);" onclick="window.ChatHubSystemWindows && window.ChatHubSystemWindows.openRpgDrawer('bag'); closeDropdownMenu();">🎒 Player Bag &amp; Boosted Profile</div>
     <div class="dropdown-item" onclick="openSpecialEventModal(); closeDropdownMenu();">✨ Insert Banner / Special Alert</div>
     <div class="dropdown-item" onclick="openGlobalSettingsModal(); closeDropdownMenu();">⚙️ Global Settings & Studio Hub</div>
@@ -340,27 +347,31 @@
         <img class="stage-pov-avatar" id="stagePovAvatar" src="" alt="POV">
         <div class="stage-pov-meta">
           <span class="stage-pov-name" id="stagePovName">MC's POV</span>
-          <span class="stage-pov-sub">👁️ OPTICAL SYNC • SYSTEM HUD</span>
+          <span class="stage-pov-sub" id="stagePovSub">👁️ OPTICAL SYNC • SYSTEM HUD</span>
         </div>
       </div>
-      <div class="stage-pov-holo-reticle" aria-hidden="true"></div>
+      <div class="stage-pov-holo-reticle" id="stagePovHoloReticle" aria-hidden="true"></div>
+      <div class="stage-pov-sys-dock" id="stagePovSysDock">
+        <div class="stage-pov-sys-dock-inner" id="stagePovSysSlot"></div>
+      </div>
     </div>
 
     <div class="stage-quick-bar" id="stageQuickToolbar">
       <div class="stage-quick-group">
-        <button type="button" class="stage-chip-btn is-active" id="stageDockToggleBtn" style="background:#0c4a6e; border-color:#38bdf8; color:#e0f2fe;" onclick="window.ChatHubStage && window.ChatHubStage.toggleBgStudio()" title="Toggle Canva-Style Stage Studio (Room, Full-Body Cast, Comic Bubbles & Timing)">🎨 Studio</button>
         <button type="button" class="stage-chip-btn" onclick="window.ChatHubStage && window.ChatHubStage.toggleMultiBubbleMode()" id="stageQuickMultiBtn" title="Keep 2-3 comic bubbles & SFX visible together in frame like Canva">💬 Multi</button>
+        <button type="button" class="stage-chip-btn" id="stagePerfToggleBtn" onclick="window.toggleFastPerformanceMode && window.toggleFastPerformanceMode()" title="Turn OFF heavy animations & blurs for maximum speed">⚡ Fast</button>
       </div>
       <div class="stage-quick-group">
         <button type="button" class="stage-chip-btn" onclick="openCastModal()" title="Manage Cast Portraits & Full-Body Sprites">👥 Cast</button>
-        <button type="button" class="stage-chip-btn" style="background:#059669; border-color:#34d399; color:#fff;" onclick="startCinemaPlayback()" title="Play Episode / Stage Scene">▶ Play</button>
+        <button type="button" class="stage-chip-btn is-active" id="stageDockToggleBtn" style="background:#0c4a6e; border-color:#38bdf8; color:#e0f2fe;" onclick="window.ChatHubStage && window.ChatHubStage.toggleBgStudio()" title="Toggle Canva-Style Stage Studio (Room, Full-Body Cast, Comic Bubbles & Timing)">🎨 Studio</button>
+        <button type="button" class="stage-chip-btn" style="background:#059669; border-color:#34d399; color:#fff;" onclick="startCinemaPlayback()" title="Play Main Mode / Story">▶ Play</button>
         <button type="button" class="stage-chip-btn" onclick="toggleDropdownMenu(event)" title="Studio Menu">⋮</button>
       </div>
     </div>
 
     <div class="stage-chars-layer" id="stageCharsContainer">
       <div class="stage-char-slot slot-left" id="stageSlotLeft" data-slot="left">
-        <img class="stage-char-img" src="" alt="Left Character">
+        <div class="stage-char-motion"><img class="stage-char-img" src="" alt="Left Character"></div>
         <div class="stage-char-placeholder" id="stagePlaceholderLeft">
           <div class="stage-ph-title" id="stagePhNameLeft">Left Character</div>
           <div class="stage-ph-spec">Full-Body PNG (2:3)<br>Fixed standing height</div>
@@ -370,13 +381,12 @@
         <div class="stage-char-fx-pop"></div>
         <div class="stage-canva-char-hud">
           <span id="stageCharHudLabelLeft">LEFT</span>
-          <button type="button" onclick="event.stopPropagation(); window.ChatHubStage && window.ChatHubStage.flipSlot('left')" title="Flip Horizontal">↔</button>
-          <button type="button" onclick="event.stopPropagation(); window.ChatHubStage && window.ChatHubStage.resetSlotTransform('left')" title="Reset Pos/Size">↺</button>
+          <button type="button" onclick="event.stopPropagation(); window.ChatHubStage && window.ChatHubStage.editSlotCharacter('left')" title="Edit character, pose, cutout &amp; size in Studio">✏️</button>
         </div>
         <button type="button" class="stage-char-resize-handle" data-resize-slot="left" title="Drag ↘ to scale character">↘</button>
       </div>
       <div class="stage-char-slot slot-center" id="stageSlotCenter" data-slot="center">
-        <img class="stage-char-img" src="" alt="Center Character">
+        <div class="stage-char-motion"><img class="stage-char-img" src="" alt="Center Character"></div>
         <div class="stage-char-placeholder" id="stagePlaceholderCenter">
           <div class="stage-ph-title" id="stagePhNameCenter">Center Character</div>
           <div class="stage-ph-spec">Full-Body PNG (2:3)</div>
@@ -386,13 +396,12 @@
         <div class="stage-char-fx-pop"></div>
         <div class="stage-canva-char-hud">
           <span id="stageCharHudLabelCenter">CENTER</span>
-          <button type="button" onclick="event.stopPropagation(); window.ChatHubStage && window.ChatHubStage.flipSlot('center')" title="Flip Horizontal">↔</button>
-          <button type="button" onclick="event.stopPropagation(); window.ChatHubStage && window.ChatHubStage.resetSlotTransform('center')" title="Reset Pos/Size">↺</button>
+          <button type="button" onclick="event.stopPropagation(); window.ChatHubStage && window.ChatHubStage.editSlotCharacter('center')" title="Edit character, pose, cutout &amp; size in Studio">✏️</button>
         </div>
         <button type="button" class="stage-char-resize-handle" data-resize-slot="center" title="Drag ↘ to scale character">↘</button>
       </div>
       <div class="stage-char-slot slot-right" id="stageSlotRight" data-slot="right">
-        <img class="stage-char-img" src="" alt="Right Character">
+        <div class="stage-char-motion"><img class="stage-char-img" src="" alt="Right Character"></div>
         <div class="stage-char-placeholder" id="stagePlaceholderRight">
           <div class="stage-ph-title" id="stagePhNameRight">Right Character</div>
           <div class="stage-ph-spec">Full-Body PNG (2:3)<br>Fixed standing height</div>
@@ -402,16 +411,15 @@
         <div class="stage-char-fx-pop"></div>
         <div class="stage-canva-char-hud">
           <span id="stageCharHudLabelRight">RIGHT</span>
-          <button type="button" onclick="event.stopPropagation(); window.ChatHubStage && window.ChatHubStage.flipSlot('right')" title="Flip Horizontal">↔</button>
-          <button type="button" onclick="event.stopPropagation(); window.ChatHubStage && window.ChatHubStage.resetSlotTransform('right')" title="Reset Pos/Size">↺</button>
+          <button type="button" onclick="event.stopPropagation(); window.ChatHubStage && window.ChatHubStage.editSlotCharacter('right')" title="Edit character, pose, cutout &amp; size in Studio">✏️</button>
         </div>
         <button type="button" class="stage-char-resize-handle" data-resize-slot="right" title="Drag ↘ to scale character">↘</button>
       </div>
     </div>
 
     <div class="stage-empty-hint" id="stageEmptyHint" style="display:none;">
-      <div style="font-size:13.5px; font-weight:900; color:#f8fafc; margin-bottom:4px;">🎨 Canva-Style Comic Stage</div>
-      <div style="font-size:11px; color:#cbd5e1; margin-bottom:8px;">Characters stand in fixed Left/Right slots so clean overhead comic bubbles appear automatically.</div>
+      <div style="font-size:13.5px; font-weight:900; color:#f8fafc; margin-bottom:4px;">🏠 MAIN Mode — Full Scene Studio</div>
+      <div style="font-size:11px; color:#cbd5e1; margin-bottom:8px;">Characters stand in Left/Right slots so clean overhead comic bubbles appear automatically.</div>
       <div style="display:flex; gap:6px; justify-content:center; flex-wrap:wrap;">
         <button type="button" class="stage-chip-btn" style="background:#0284c7; border-color:#38bdf8; color:#fff;" onclick="window.ChatHubStage && window.ChatHubStage.loadStarterStageDemo()">✨ Load Starter Pose Duo</button>
         <button type="button" class="stage-chip-btn" onclick="window.ChatHubStage && window.ChatHubStage.toggleBgStudio(true, 'cast')">✂️ Full-Body Guide</button>
@@ -425,6 +433,41 @@
     </div>
 
     <div class="stage-multi-bubbles-layer" id="stageMultiBubblesLayer"></div>
+    <div class="stage-elements-layer" id="stageElementsLayer"></div>
+
+    <!-- Dedicated Movable & Resizable Sticker/Emoji Containers (Left / Right / Center) -->
+    <div class="stage-fx-layer" id="stageFxLayer">
+      <div class="stage-fx-box-wrap slot-left" id="stageFxBoxLeft" data-fx-slot="left" title="Drag to move Left Box • Drag ↘ to resize">
+        <div class="stage-fx-guide-bar" onclick="event.stopPropagation()">
+          <span>Left</span>
+          <button type="button" onclick="window.ChatHubStage && window.ChatHubStage.editFxBox('left')" title="Edit Left Box style, timing &amp; sticker">✏️</button>
+          <button type="button" onclick="window.ChatHubStage && window.ChatHubStage.clearFxBox('left')" title="Clear Left Box">✕</button>
+          <button type="button" onclick="window.ChatHubStage && window.ChatHubStage.resetFxBox('left')" title="Reset Left Box Pos &amp; Size">↺</button>
+        </div>
+        <div class="stage-fx-slot-content" id="stageFxContentLeft"></div>
+        <button type="button" class="stage-fx-resize-handle" data-resize-fx="left" title="Drag ↘ to resize Box">↘</button>
+      </div>
+      <div class="stage-fx-box-wrap slot-center" id="stageFxBoxCenter" data-fx-slot="center" title="Drag to move Center Box • Drag ↘ to resize">
+        <div class="stage-fx-guide-bar" onclick="event.stopPropagation()">
+          <span>Center</span>
+          <button type="button" onclick="window.ChatHubStage && window.ChatHubStage.editFxBox('center')" title="Edit Center Box style, timing &amp; sticker">✏️</button>
+          <button type="button" onclick="window.ChatHubStage && window.ChatHubStage.clearFxBox('center')" title="Clear Center Box">✕</button>
+          <button type="button" onclick="window.ChatHubStage && window.ChatHubStage.resetFxBox('center')" title="Reset Center Box Pos &amp; Size">↺</button>
+        </div>
+        <div class="stage-fx-slot-content" id="stageFxContentCenter"></div>
+        <button type="button" class="stage-fx-resize-handle" data-resize-fx="center" title="Drag ↘ to resize Box">↘</button>
+      </div>
+      <div class="stage-fx-box-wrap slot-right" id="stageFxBoxRight" data-fx-slot="right" title="Drag to move Right Box • Drag ↘ to resize">
+        <div class="stage-fx-guide-bar" onclick="event.stopPropagation()">
+          <span>Right</span>
+          <button type="button" onclick="window.ChatHubStage && window.ChatHubStage.editFxBox('right')" title="Edit Right Box style, timing &amp; sticker">✏️</button>
+          <button type="button" onclick="window.ChatHubStage && window.ChatHubStage.clearFxBox('right')" title="Clear Right Box">✕</button>
+          <button type="button" onclick="window.ChatHubStage && window.ChatHubStage.resetFxBox('right')" title="Reset Right Box Pos &amp; Size">↺</button>
+        </div>
+        <div class="stage-fx-slot-content" id="stageFxContentRight"></div>
+        <button type="button" class="stage-fx-resize-handle" data-resize-fx="right" title="Drag ↘ to resize Emoji/Sticker Box">↘</button>
+      </div>
+    </div>
 
     <div class="stage-bubble-wrap" id="stageBubbleWrap">
       <div class="stage-bubble-action-pill" id="stageBubbleActionPill" onclick="event.stopPropagation()">
@@ -450,11 +493,50 @@
       </div>
     </div>
 
+    <!-- Quick Page Organizer, Mover, Cut/Copy/Undo & Reuse Popover -->
+    <div class="stage-page-jump-popover" id="stagePageJumpPopover" onclick="event.stopPropagation()">
+      <div class="stage-jump-head">
+        <button type="button" class="stage-chip-btn" onclick="window.ChatHubStage && window.ChatHubStage.jumpToStagePage(1)" title="First Page">⏮</button>
+        <input type="number" id="stageJumpNumInp" min="1" value="1" onkeydown="if(event.key==='Enter'){ window.ChatHubStage && window.ChatHubStage.jumpToStagePage(this.value, true); }" title="Type page number">
+        <button type="button" class="stage-chip-btn" style="background:#0284c7; border-color:#38bdf8; color:#fff;" onclick="window.ChatHubStage && window.ChatHubStage.jumpToStagePage(document.getElementById('stageJumpNumInp').value, true)">Go</button>
+        <button type="button" class="stage-chip-btn" onclick="window.ChatHubStage && window.ChatHubStage.jumpToStagePage(999999)" title="Last Page">⏭</button>
+        <button type="button" class="stage-chip-btn" id="stageJumpUndoBtn" style="background:rgba(168,85,247,0.18); border-color:#a855f7; color:#e9d5ff;" onclick="window.ChatHubStudioApi && window.ChatHubStudioApi.undoLastMainAction && window.ChatHubStudioApi.undoLastMainAction()" title="Undo last Merge / Move / Cut / Delete">↩ Undo</button>
+        <button type="button" class="stage-chip-btn" onclick="window.ChatHubStage && window.ChatHubStage.togglePageJumpPopover(false)" title="Close">✕</button>
+      </div>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <input type="range" id="stageJumpSlider" min="1" max="1" value="1" style="flex:1; accent-color:#38bdf8; cursor:pointer;" oninput="window.ChatHubStage && window.ChatHubStage.jumpToStagePage(this.value, false)">
+        <span id="stageJumpSliderHint" style="font-size:10px; color:#94a3b8; font-weight:800; min-width:34px; text-align:right;">1/1</span>
+      </div>
+      <div class="stage-move-row">
+        <span style="font-size:10px; font-weight:800; color:#7dd3fc;">📦 Move Current</span>
+        <span id="stageMoveFromLbl" style="font-size:10px; font-weight:900; color:#facc15;">#1</span>
+        <span style="font-size:10px; color:#94a3b8;">→ To #</span>
+        <input type="number" id="stageMoveTargetInp" min="1" value="1" onkeydown="if(event.key==='Enter'){ window.ChatHubStage && window.ChatHubStage.moveCurrentStagePageTo(this.value); }" title="Target slot number (e.g. move #10 to #2)">
+        <button type="button" class="stage-chip-btn" style="background:#0284c7; border-color:#38bdf8; color:#fff; padding:4px 8px;" onclick="window.ChatHubStage && window.ChatHubStage.moveCurrentStagePageTo(document.getElementById('stageMoveTargetInp').value)">Move</button>
+        <button type="button" class="stage-chip-btn" onclick="window.ChatHubStage && window.ChatHubStage.moveCurrentStagePageBy(-1)" title="Move 1 page earlier">⬆</button>
+        <button type="button" class="stage-chip-btn" onclick="window.ChatHubStage && window.ChatHubStage.moveCurrentStagePageBy(1)" title="Move 1 page later">⬇</button>
+      </div>
+      <div class="stage-clip-row">
+        <button type="button" class="stage-chip-btn" onclick="window.ChatHubStudioApi && window.ChatHubStudioApi.cutMainPage && window.ChatHubStudioApi.cutMainPage()" title="Cut current page to move elsewhere">✂️ Cut</button>
+        <button type="button" class="stage-chip-btn" onclick="window.ChatHubStudioApi && window.ChatHubStudioApi.copyMainPage && window.ChatHubStudioApi.copyMainPage()" title="Copy current page to duplicate anywhere">📄 Copy</button>
+        <button type="button" class="stage-chip-btn" id="stagePasteBtn" style="border-color:#22c55e; color:#bbf7d0;" onclick="window.ChatHubStudioApi && window.ChatHubStudioApi.pasteMainPage && window.ChatHubStudioApi.pasteMainPage()" title="Paste Cut/Copied page right after current page">📋 Paste</button>
+        <button type="button" class="stage-chip-btn" style="border-color:#facc15; color:#fde047;" onclick="window.ChatHubStudioApi && window.ChatHubStudioApi.saveMainPageTemplate && window.ChatHubStudioApi.saveMainPageTemplate()" title="Save current page as reusable template">⭐ Save</button>
+        <button type="button" class="stage-chip-btn" id="stageReuseToggleBtn" style="border-color:#38bdf8; color:#bae6fd;" onclick="window.ChatHubStage && window.ChatHubStage.toggleTemplateDrawer()" title="Insert saved reusable page template">♻️ Reuse</button>
+      </div>
+      <div class="stage-tpl-drawer" id="stageTemplateDrawer"></div>
+      <div style="display:flex; gap:5px; flex-wrap:wrap;">
+        <button type="button" class="stage-chip-btn" style="flex:1; background:rgba(14,165,233,0.16); border-color:#38bdf8; color:#bae6fd;" onclick="window.ChatHubStudioApi && window.ChatHubStudioApi.mergeStageStickersUp && window.ChatHubStudioApi.mergeStageStickersUp()" title="Attach standalone sticker/photo pages onto their dialogue lines">🔗 Merge Stickers → Lines</button>
+        <button type="button" class="stage-chip-btn" style="flex:1; background:rgba(245,158,11,0.16); border-color:#f59e0b; color:#fde68a;" onclick="window.ChatHubStudioApi && window.ChatHubStudioApi.cleanDuplicateStageSpam && window.ChatHubStudioApi.cleanDuplicateStageSpam()" title="Remove consecutive accidental duplicate pages">🧹 Clean Dupes</button>
+      </div>
+      <div class="stage-jump-list" id="stageJumpList"></div>
+    </div>
+
     <!-- Edit Mode Line Stepper Pill -->
     <div class="stage-preview-stepper" id="stagePreviewStepper">
-      <button type="button" onclick="window.ChatHubStage && window.ChatHubStage.stepPreviewLine(-1)" title="Previous Stage Line">◀</button>
-      <span id="stageStepperLabel">0 / 0</span>
-      <button type="button" onclick="window.ChatHubStage && window.ChatHubStage.stepPreviewLine(1)" title="Next Stage Line">▶</button>
+      <button type="button" onclick="window.ChatHubStage && window.ChatHubStage.stepPreviewLine(-1)" title="Previous Main Page">◀</button>
+      <button type="button" class="stage-stepper-jump-btn" id="stageStepperLabel" onclick="window.ChatHubStage && window.ChatHubStage.togglePageJumpPopover()" title="Open Page Organizer: Jump, Move #10->#2, Cut/Copy/Paste, Undo & Reuse">0 / 0 ▾</button>
+      <button type="button" onclick="window.ChatHubStage && window.ChatHubStage.stepPreviewLine(1)" title="Next Main Page">▶</button>
+      <button type="button" id="stageStepperUndoBtn" onclick="window.ChatHubStudioApi && window.ChatHubStudioApi.undoLastMainAction && window.ChatHubStudioApi.undoLastMainAction()" title="Undo last page Merge / Cut / Move / Delete">↩</button>
       <button type="button" onclick="window.ChatHubStage && window.ChatHubStage.editCurrentStageMessage()" title="Edit text, style & exact delay seconds">✏️</button>
     </div>
 
@@ -468,6 +550,7 @@
       <div class="stage-spotlight-inner-center">
         <div class="stage-sys-edit-bar" id="stageSysEditBar">
           <button type="button" class="stage-chip-btn" style="background:#0284c7; border-color:#38bdf8; color:#fff;" onclick="event.stopPropagation(); window.ChatHubStage && window.ChatHubStage.editCurrentStageMessage()">✏️ Edit Card</button>
+          <button type="button" class="stage-chip-btn" id="stageSysPinPovBtn" onclick="event.stopPropagation(); window.ChatHubStage && window.ChatHubStage.togglePinCurrentSystemInPov()" title="Keep this System screen visible inside POV across the next lines">📌 Pin in POV</button>
           <button type="button" class="stage-chip-btn" onclick="event.stopPropagation(); window.ChatHubStage && window.ChatHubStage.adjustSysSpotlightScale(-0.05)">➖</button>
           <span id="stageSysOverlayScaleLbl" style="font-size:10px; color:#bae6fd; font-weight:800;">88%</span>
           <button type="button" class="stage-chip-btn" onclick="event.stopPropagation(); window.ChatHubStage && window.ChatHubStage.adjustSysSpotlightScale(0.05)">➕</button>
@@ -508,90 +591,6 @@
   </div>
 
   </div>
-
-  <!-- Discreet Floating Studio Restore Trigger (visible in Clean / Pure recording mode) -->
-  <button type="button" class="cinema-ghost-trigger" id="cinemaGhostTrigger" onclick="toggleCleanRecordMode()" title="Exit Clean Recording Mode (Restore Studio UI)">
-    🎬 Studio
-  </button>
-
-  <!-- === SMART DYNAMIC CINEMA PLAYBACK HUD & SCREEN RECORDER === -->
-  <div class="cinema-control-dock" id="cinemaDock">
-    <!-- Popover for Instant One-Tap Speed Presets -->
-    <div class="cinema-speed-popover" id="cinemaSpeedPopover">
-      <div class="speed-popover-title">⚡ Typing & Pacing Speed</div>
-      <div class="speed-presets-grid" style="grid-template-columns: repeat(2, 1fr); gap: 6px;">
-        <button type="button" class="speed-pill-btn" onclick="setQuickCinemaSpeed('slow'); hideSpeedPopover();" id="speedChoiceSlow">🐢 Slow (0.5x)</button>
-        <button type="button" class="speed-pill-btn active" onclick="setQuickCinemaSpeed('normal'); hideSpeedPopover();" id="speedChoiceNormal">🚶 Normal (1.0x)</button>
-        <button type="button" class="speed-pill-btn" onclick="setQuickCinemaSpeed('fast'); hideSpeedPopover();" id="speedChoiceFast">🏃 Fast (1.6x)</button>
-        <button type="button" class="speed-pill-btn" onclick="setQuickCinemaSpeed('very_fast'); hideSpeedPopover();" id="speedChoiceVeryFast">⚡ Very Fast (2.5x)</button>
-      </div>
-      <div style="margin-top: 6px;">
-        <button type="button" class="speed-pill-btn" onclick="setQuickCinemaSpeed('instant'); hideSpeedPopover();" id="speedChoiceInstant" style="width: 100%; justify-content: center; background: rgba(234, 179, 8, 0.15); border-color: rgba(234, 179, 8, 0.5); color: #facc15;" title="Instant Playback (Bypass simulated typing)">⚡ Instant (Zero Typing Delay)</button>
-      </div>
-      <div class="speed-slider-row" style="margin-top: 8px;">
-        <span style="font-size:10px; color:#94a3b8;">Slow</span>
-        <input type="range" min="0.25" max="3.0" step="0.05" value="1.0" id="cinemaQuickSpeedSlider" oninput="updateCinemaSpeedSlider(this.value)" class="cinema-mini-slider">
-        <span style="font-size:10px; color:#94a3b8;">Fast</span>
-      </div>
-      <div style="display:flex; justify-content:space-between; gap:4px; margin-top:8px; border-top:1px solid #334155; padding-top:6px;">
-        <button type="button" class="speed-pill-btn" onclick="toggleCinemaStepMode();" id="cinemaStepPopoverBtn" style="font-size:10px; flex:1;" title="Wait for your tap / Spacebar after each line">👆 Step: OFF</button>
-        <button type="button" class="speed-pill-btn" onclick="toggleCinemaCameraEngine();" id="cinemaCamToggleBtn" style="font-size:10px; flex:1;">🎥 Cam: ON</button>
-        <button type="button" class="speed-pill-btn" onclick="openCinemaSpeedModal(); hideSpeedPopover();" style="font-size:10px; flex:1;">⚙️ More</button>
-      </div>
-    </div>
-
-    <!-- The Sleek Floating Pill Bar (100% Mobile Responsive) -->
-    <div class="cinema-hud-pill">
-      <!-- Status Badge -->
-      <div class="cinema-hud-status" id="cinemaStatusBadge" title="Playback Progress">
-        <span class="cinema-rec-dot" id="cinemaRecDot"></span>
-        <span class="cinema-status-label" id="cinemaStatusText">Line 1</span>
-      </div>
-
-      <!-- Play / Pause Button -->
-      <button type="button" class="cinema-btn" onclick="toggleCinemaPause()" id="cinemaPauseBtn" title="Pause / Resume Playback">
-        <span class="btn-icon">⏸️</span>
-        <span class="btn-text">Pause</span>
-      </button>
-
-      <!-- Manual Tap-to-Next Step Mode Toggle -->
-      <button type="button" class="cinema-btn step-btn" onclick="toggleCinemaStepMode()" id="cinemaStepBtn" title="Manual Step Mode: Tap chat screen or press Space / → to advance 1 line at a time">
-        <span class="btn-icon">👆</span>
-        <span class="btn-text" id="cinemaStepBtnText">Step</span>
-      </button>
-
-      <!-- Instant Speed Hub (One tap opens speed drawer, hold for turbo) -->
-      <button type="button" class="cinema-btn speed-hub-btn" onclick="toggleCinemaSpeedPopover(event)" id="cinemaSpeedBtn" title="Instant Speed: 0.25x - 3.0x (Tap to choose)">
-        <span class="btn-icon">⚡</span>
-        <span class="btn-text" id="cinemaSpeedText">1.0x</span>
-      </button>
-
-      <!-- Restart Auto-Play from Start Button -->
-      <button type="button" class="cinema-btn restart-btn" onclick="restartCinemaPlayback()" id="cinemaRestartBtn" title="Restart Auto-Play from Start (Line 1)">
-        <span class="btn-icon">⏮️</span>
-        <span class="btn-text">Restart</span>
-      </button>
-
-      <!-- Built-in Video Recorder Button (REC) -->
-      <button type="button" class="cinema-btn rec-btn" onclick="toggleBuiltinRecording()" id="cinemaRecBtn" title="In-Built Screen & Audio Recorder (Pure Chat Video)">
-        <span class="rec-icon-pulse">🔴</span>
-        <span class="btn-text" id="cinemaRecBtnText">REC</span>
-      </button>
-
-      <!-- Pure Chat / Clean View Button -->
-      <button type="button" class="cinema-btn" onclick="toggleCleanRecordMode()" id="cinemaCleanBtn" title="Pure Chat Mode (Hides all studio buttons for clean recording)">
-        <span class="btn-icon">👁️</span>
-        <span class="btn-text">Pure</span>
-      </button>
-
-      <!-- Exit Button -->
-      <button type="button" class="cinema-btn primary exit-btn" onclick="stopCinemaMode()" title="Exit Recording Mode">
-        <span class="btn-icon">✕</span>
-        <span class="btn-text">Exit</span>
-      </button>
-    </div>
-  </div>
-
 
   <!-- === DIRECTOR DECK (ACTIVE CHARACTER SELECTOR) === -->
   <div class="director-deck" id="directorDeck">
@@ -679,15 +678,118 @@
     <button class="icon-btn" style="padding:2px 7px; font-size:10px; background:#ef4444;" onclick="clearActiveReply()">✕</button>
   </div>
 
-  <!-- === WHATSAPP BOTTOM COMPOSER BAR === -->
+  <!-- === MAIN MODE SCENE DIRECTOR BAR (HIDDEN IN WHATSAPP / AI APPS) === -->
+  <div class="stage-composer-strip" id="stageComposerStrip">
+    <span class="stage-composer-loc" id="stageComposerLocBadge">🎬 MAIN SCENE</span>
+    <div class="stage-beat-pills" id="stageBeatPills">
+      <button type="button" class="stage-beat-pill is-active" data-beat="speech" onclick="setMainComposerBeatMode('speech')" title="Standard comic dialogue bubble in MAIN Scene">💬 Speech</button>
+      <button type="button" class="stage-beat-pill" data-beat="thought" onclick="setMainComposerBeatMode('thought')" title="Cloud thought bubble in MAIN Scene">💭 Thought</button>
+      <button type="button" class="stage-beat-pill" data-beat="banner" onclick="setMainComposerBeatMode('banner')" title="Centered Manhwa narrator / scene banner card">📢 Banner</button>
+    </div>
+    <button type="button" class="stage-beat-fx-btn" id="stageComposerFxBtn" onclick="cycleMainComposerFx()" title="Attach Screen Shake / Glitch / Flash FX onto this page">📹 No FX</button>
+  </div>
+
+  <!-- === BOTTOM COMPOSER BAR === -->
   <div class="wa-input-bar" id="waInputBar">
     <button type="button" class="input-action-btn global-settings-btn" id="globalSettingsBtn" onclick="openGlobalSettingsModal()" title="Global Studio Settings & App Switcher">🌐</button>
     <button type="button" class="input-action-btn" id="attachToggleBtn" onclick="triggerAttachFileInput()" title="Attach from Device (Photo, Video, Audio)">📎</button>
     <button class="input-action-btn" id="stickerToggleBtn" onclick="toggleStickerDrawer()" title="Open Stickers, Reactions & Sound FX">😊</button>
     <textarea rows="1" class="wa-text-input" id="chatMessageInput" placeholder="Type a message..." autocomplete="off"></textarea>
-    <button class="wa-send-btn" onclick="sendUserMessage()" title="Send Message">
-      <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" style="transform: translate(1px, 0);"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+    <button type="button" class="stage-samepage-toggle" id="stageComposerSamePageBtn" onclick="toggleStageComposerSamePage()" title="In MAIN Mode: combine typed text onto Current Page (Undo supported) instead of adding a new page">➕ Page</button>
+    <button class="wa-send-btn" onclick="sendUserMessage()" title="Send Message / Add Scene Beat">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" style="transform: translate(1px, 0); flex-shrink:0;"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+      <span class="stage-send-pill-lbl">Add Beat</span>
     </button>
+  </div>
+
+  <div class="cam-fx-overlay" id="camFxOverlay" aria-hidden="true"></div>
+
+  </div> <!-- /phoneCameraRig -->
+
+  <!-- In-App Toast Banner -->
+  <div class="app-toast" id="appToast">✨ Action Completed</div>
+
+  <!-- Discreet Floating Studio Restore Trigger (visible in Clean / Pure recording mode) -->
+  <button type="button" class="cinema-ghost-trigger" id="cinemaGhostTrigger" onclick="toggleCleanRecordMode()" title="Exit Clean Recording Mode (Restore Studio UI)">
+    🎬 Studio
+  </button>
+
+  <!-- === SMART DYNAMIC CINEMA PLAYBACK HUD & SCREEN RECORDER === -->
+  <div class="cinema-control-dock" id="cinemaDock">
+    <!-- Popover for Instant One-Tap Speed Presets -->
+    <div class="cinema-speed-popover" id="cinemaSpeedPopover">
+      <div class="speed-popover-title">⚡ Typing & Pacing Speed</div>
+      <div class="speed-presets-grid" style="grid-template-columns: repeat(2, 1fr); gap: 6px;">
+        <button type="button" class="speed-pill-btn" onclick="setQuickCinemaSpeed('slow'); hideSpeedPopover();" id="speedChoiceSlow">🐢 Slow (0.5x)</button>
+        <button type="button" class="speed-pill-btn active" onclick="setQuickCinemaSpeed('normal'); hideSpeedPopover();" id="speedChoiceNormal">🚶 Normal (1.0x)</button>
+        <button type="button" class="speed-pill-btn" onclick="setQuickCinemaSpeed('fast'); hideSpeedPopover();" id="speedChoiceFast">🏃 Fast (1.6x)</button>
+        <button type="button" class="speed-pill-btn" onclick="setQuickCinemaSpeed('very_fast'); hideSpeedPopover();" id="speedChoiceVeryFast">⚡ Very Fast (2.5x)</button>
+      </div>
+      <div style="margin-top: 6px;">
+        <button type="button" class="speed-pill-btn" onclick="setQuickCinemaSpeed('instant'); hideSpeedPopover();" id="speedChoiceInstant" style="width: 100%; justify-content: center; background: rgba(234, 179, 8, 0.15); border-color: rgba(234, 179, 8, 0.5); color: #facc15;" title="Instant Playback (Bypass simulated typing)">⚡ Instant (Zero Typing Delay)</button>
+      </div>
+      <div class="speed-slider-row" style="margin-top: 8px;">
+        <span style="font-size:10px; color:#94a3b8;">Slow</span>
+        <input type="range" min="0.25" max="3.0" step="0.05" value="1.0" id="cinemaQuickSpeedSlider" oninput="updateCinemaSpeedSlider(this.value)" class="cinema-mini-slider">
+        <span style="font-size:10px; color:#94a3b8;">Fast</span>
+      </div>
+      <div style="display:flex; justify-content:space-between; gap:4px; margin-top:8px; border-top:1px solid #334155; padding-top:6px;">
+        <button type="button" class="speed-pill-btn" onclick="toggleCinemaStepMode();" id="cinemaStepPopoverBtn" style="font-size:10px; flex:1;" title="Wait for your tap / Spacebar after each line">👆 Step: OFF</button>
+        <button type="button" class="speed-pill-btn" onclick="toggleCinemaCameraEngine();" id="cinemaCamToggleBtn" style="font-size:10px; flex:1;" title="Toggle Screen FX: Shake, Glitch & Impact Flash">📹 FX: ON</button>
+        <button type="button" class="speed-pill-btn" onclick="openCinemaSpeedModal(); hideSpeedPopover();" style="font-size:10px; flex:1;">⚙️ More</button>
+      </div>
+    </div>
+
+    <!-- The Sleek Floating Pill Bar (100% Mobile Responsive) -->
+    <div class="cinema-hud-pill">
+      <!-- Status Badge -->
+      <div class="cinema-hud-status" id="cinemaStatusBadge" title="Playback Progress">
+        <span class="cinema-rec-dot" id="cinemaRecDot"></span>
+        <span class="cinema-status-label" id="cinemaStatusText">Line 1</span>
+      </div>
+
+      <!-- Play / Pause Button -->
+      <button type="button" class="cinema-btn" onclick="toggleCinemaPause()" id="cinemaPauseBtn" title="Pause / Resume Playback">
+        <span class="btn-icon">⏸️</span>
+        <span class="btn-text">Pause</span>
+      </button>
+
+      <!-- Manual Tap-to-Next Step Mode Toggle -->
+      <button type="button" class="cinema-btn step-btn" onclick="toggleCinemaStepMode()" id="cinemaStepBtn" title="Manual Step Mode: Tap chat screen or press Space / → to advance 1 line at a time">
+        <span class="btn-icon">👆</span>
+        <span class="btn-text" id="cinemaStepBtnText">Step</span>
+      </button>
+
+      <!-- Instant Speed Hub (One tap opens speed drawer, hold for turbo) -->
+      <button type="button" class="cinema-btn speed-hub-btn" onclick="toggleCinemaSpeedPopover(event)" id="cinemaSpeedBtn" title="Instant Speed: 0.25x - 3.0x (Tap to choose)">
+        <span class="btn-icon">⚡</span>
+        <span class="btn-text" id="cinemaSpeedText">1.0x</span>
+      </button>
+
+      <!-- Restart Auto-Play from Start Button -->
+      <button type="button" class="cinema-btn restart-btn" onclick="restartCinemaPlayback()" id="cinemaRestartBtn" title="Restart Auto-Play from Start (Line 1)">
+        <span class="btn-icon">⏮️</span>
+        <span class="btn-text">Restart</span>
+      </button>
+
+      <!-- Built-in Video Recorder Button (REC) -->
+      <button type="button" class="cinema-btn rec-btn" onclick="toggleBuiltinRecording()" id="cinemaRecBtn" title="In-Built Screen & Audio Recorder (Pure Chat Video)">
+        <span class="rec-icon-pulse">🔴</span>
+        <span class="btn-text" id="cinemaRecBtnText">REC</span>
+      </button>
+
+      <!-- Pure Chat / Clean View Button -->
+      <button type="button" class="cinema-btn" onclick="toggleCleanRecordMode()" id="cinemaCleanBtn" title="Pure Chat Mode (Hides all studio buttons for clean recording)">
+        <span class="btn-icon">👁️</span>
+        <span class="btn-text">Pure</span>
+      </button>
+
+      <!-- Exit Button -->
+      <button type="button" class="cinema-btn primary exit-btn" onclick="stopCinemaMode()" title="Exit Recording Mode">
+        <span class="btn-icon">✕</span>
+        <span class="btn-text">Exit</span>
+      </button>
+    </div>
   </div>
 
 </div> <!-- /phoneWrapper -->
@@ -695,13 +797,13 @@
 <!-- ===================================================================== -->
 <!-- CANVA-STYLE STAGE STUDIO SIDE PANEL (DESKTOP) / BOTTOM SHEET (MOBILE) -->
 <!-- ===================================================================== -->
-<aside class="stage-studio-dock" id="stageStudioDock" aria-label="Canva Stage Studio">
+<aside class="stage-studio-dock manhwa-system-dock" id="stageStudioDock" aria-label="Manhwa System Stage Studio">
   <div class="stage-dock-header">
-    <div style="display:flex; align-items:center; gap:7px;">
-      <span style="font-size:15px;">🎨</span>
+    <div style="display:flex; align-items:center; gap:8px;">
+      <span class="stage-sys-emblem">💠</span>
       <div>
-        <div style="font-size:12.5px; font-weight:900; color:#f8fafc;">Comic Stage Studio</div>
-        <div style="font-size:10px; color:#94a3b8;">Auto-places lines &bull; Drag &amp; resize like Canva</div>
+        <div class="stage-sys-kicker">[ MAIN MODE // SCENE STUDIO ]</div>
+        <div style="font-size:13px; font-weight:900; color:#f8fafc; letter-spacing:0.2px;">MAIN Scene Director</div>
       </div>
     </div>
     <button type="button" class="stage-chip-btn" onclick="window.ChatHubStage && window.ChatHubStage.closeBgStudio()" title="Hide Studio Panel">✕</button>
@@ -727,14 +829,15 @@
           <input type="file" id="hiddenStageBgUpload" accept="image/*" style="display:none;" onchange="window.ChatHubStage && window.ChatHubStage.handleCustomBgUpload(this)">
         </div>
         <div id="stageCustomBgList" style="display:none; gap:5px; flex-wrap:wrap; margin-bottom:6px;"></div>
-        <div class="stage-studio-preset-grid">
-          <button type="button" class="stage-chip-btn" onclick="window.ChatHubStage && window.ChatHubStage.selectPresetRoom('dark_room')">🌙 Dark Room</button>
-          <button type="button" class="stage-chip-btn" onclick="window.ChatHubStage && window.ChatHubStage.selectPresetRoom('rainy_alley')">🌧️ Rainy Alley</button>
-          <button type="button" class="stage-chip-btn" onclick="window.ChatHubStage && window.ChatHubStage.selectPresetRoom('penthouse')">🏙️ Boardroom</button>
-          <button type="button" class="stage-chip-btn" onclick="window.ChatHubStage && window.ChatHubStage.selectPresetRoom('biolab')">🧬 Bio-Lab</button>
-          <button type="button" class="stage-chip-btn" onclick="window.ChatHubStage && window.ChatHubStage.selectPresetRoom('archive')">👁️ 99-Archive</button>
-          <button type="button" class="stage-chip-btn" onclick="window.ChatHubStage && window.ChatHubStage.selectPresetRoom('system_blue')">⚡ Void Blue</button>
+        <div class="stage-studio-preset-grid stage-room-thumb-grid">
+          <button type="button" class="stage-room-thumb" data-room="dark_room" onclick="window.ChatHubStage && window.ChatHubStage.selectPresetRoom('dark_room')"><span class="thumb-bg" style="background:linear-gradient(135deg,#0f172a,#1e1b4b);">🌙</span><span>Dark Room</span></button>
+          <button type="button" class="stage-room-thumb" data-room="rainy_alley" onclick="window.ChatHubStage && window.ChatHubStage.selectPresetRoom('rainy_alley')"><span class="thumb-bg" style="background:linear-gradient(135deg,#0c4a6e,#1e293b);">🌧️</span><span>Rainy Alley</span></button>
+          <button type="button" class="stage-room-thumb" data-room="penthouse" onclick="window.ChatHubStage && window.ChatHubStage.selectPresetRoom('penthouse')"><span class="thumb-bg" style="background:linear-gradient(135deg,#312e81,#0f172a);">🏙️</span><span>Boardroom</span></button>
+          <button type="button" class="stage-room-thumb" data-room="biolab" onclick="window.ChatHubStage && window.ChatHubStage.selectPresetRoom('biolab')"><span class="thumb-bg" style="background:linear-gradient(135deg,#134e4a,#0f172a);">🧬</span><span>Bio-Lab</span></button>
+          <button type="button" class="stage-room-thumb" data-room="archive" onclick="window.ChatHubStage && window.ChatHubStage.selectPresetRoom('archive')"><span class="thumb-bg" style="background:linear-gradient(135deg,#451a03,#090d16);">👁️</span><span>99-Archive</span></button>
+          <button type="button" class="stage-room-thumb" data-room="system_blue" onclick="window.ChatHubStage && window.ChatHubStage.selectPresetRoom('system_blue')"><span class="thumb-bg" style="background:linear-gradient(135deg,#0284c7,#1e1b4b);">⚡</span><span>Void Blue</span></button>
         </div>
+        <button type="button" class="stage-chip-btn" style="margin-top:7px; width:100%; background:rgba(14,165,233,0.16); border-color:#38bdf8; color:#e0f2fe; padding:6px 10px;" onclick="window.ChatHubMobileHome && window.ChatHubMobileHome.openStudioModal()" title="Customize & preview the Mobile Home Screen MC opens during Auto-Play">📱 Customize MC's Mobile Home (Auto-Play)</button>
       </div>
 
       <div class="stage-dock-card">
@@ -796,14 +899,26 @@
           </select>
           <button type="button" class="stage-chip-btn" style="background:#059669; border-color:#34d399; color:#fff; padding:5px 9px;" onclick="window.ChatHubStage && window.ChatHubStage.createAndAddStageCharacter()" title="Create new character and open Body Cutout">➕ Add</button>
         </div>
+        <button type="button" class="stage-chip-btn" style="margin-top:6px; width:100%; background:linear-gradient(135deg,#7c3aed,#db2777); border-color:#f472b6; color:#fff; padding:6px 10px;" onclick="window.ChatHubSlicer && window.ChatHubSlicer.openModal()" title="Slice Pinterest / Chibi sticker sheets into playable kid characters & poses">🧒 Add Chibi / Kid Character from Pinterest Sheet</button>
       </div>
 
       <div class="stage-dock-card">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:4px;">
           <span class="stage-studio-sec-lbl" style="margin:0;">🎭 Place &amp; Edit Body in Slot</span>
-          <div style="display:flex; gap:4px;">
+          <div style="display:flex; gap:4px; align-items:center; flex-wrap:wrap;">
+            <select class="form-select" id="stageStarterKindSel" style="width:98px; font-size:10px; padding:3px 5px;" title="Choose verified transparent character body">
+              <option value="auto">✨ Auto</option>
+              <option value="girl">🌸 Sera</option>
+              <option value="boy">⚔️ MC Boy</option>
+              <option value="sylvie">🔮 Sylvie</option>
+              <option value="eileen">💚 Eileen</option>
+              <option value="lucy">🔥 Lucy</option>
+              <option value="valerie">👑 Valerie</option>
+              <option value="ren">🥋 Ren</option>
+              <option value="kenji">🧸 Kenji</option>
+            </select>
             <button type="button" class="stage-chip-btn" onclick="window.ChatHubStage && window.ChatHubStage.swapLeftRightSlots()" title="Swap Left and Right characters">🔄 L↔R</button>
-            <button type="button" class="stage-chip-btn" onclick="window.ChatHubStage && window.ChatHubStage.loadStarterStageDemo()" title="Load starter anime Boy + Girl full-body cutouts">✨ Starter</button>
+            <button type="button" class="stage-chip-btn" onclick="window.ChatHubStage && window.ChatHubStage.assignStarterToActiveSlot()" title="Fill ONLY this selected Left/Right slot with chosen starter cutout">✨ Starter Slot</button>
           </div>
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:5px; margin-bottom:6px;">
@@ -830,6 +945,7 @@
             <button type="button" class="stage-chip-btn" onclick="window.ChatHubStage && window.ChatHubStage.flipActiveSlot()">↔ Flip</button>
             <button type="button" class="stage-chip-btn" onclick="window.ChatHubStage && window.ChatHubStage.resetActiveSlotTransform()">↺</button>
           </div>
+          <div id="stageSlotPoseThumbs" class="stage-cast-pose-thumbs"></div>
           <div style="display:flex; gap:5px; flex-wrap:wrap;">
             <button type="button" class="stage-chip-btn" style="flex:1; font-size:10px;" onclick="window.ChatHubStage && window.ChatHubStage.removeSlotCharacter()">🚫 Clear Slot</button>
             <button type="button" class="stage-chip-btn" style="flex:1; font-size:10px; color:#fca5a5;" onclick="window.ChatHubStage && window.ChatHubStage.deleteActiveSlotCutout()">🗑️ Del Cutout</button>
@@ -842,7 +958,7 @@
           </div>
           <div class="stage-studio-slider-row">
             <span>Slot Height:</span>
-            <input type="range" id="stageSlotScaleSlider" min="65" max="140" step="1" value="100" oninput="window.ChatHubStage && window.ChatHubStage.setActiveSlotScale(this.value / 100)">
+            <input type="range" id="stageSlotScaleSlider" min="45" max="175" step="2" value="100" oninput="window.ChatHubStage && window.ChatHubStage.setActiveSlotScale(this.value / 100)">
             <span id="stageSlotScaleVal">100%</span>
           </div>
           <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
@@ -854,19 +970,60 @@
               <button type="button" class="stage-chip-btn" onclick="window.ChatHubStage && window.ChatHubStage.nudgeActiveSlot(6, 0)">➡️</button>
             </div>
           </div>
+          <div style="margin-top:4px; padding-top:6px; border-top:1px dashed #334155; display:flex; flex-direction:column; gap:4px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+              <span style="font-size:10.5px; font-weight:800; color:#a78bfa;">🎬 Chibi / Char Auto-Motion</span>
+              <select class="form-select" id="stageSlotMotionAnimSel" style="width:128px; font-size:10.5px; padding:3px 6px;" onchange="window.ChatHubStage && window.ChatHubStage.setActiveSlotMotion({ anim: this.value })">
+                <option value="none">🧍 Still</option>
+                <option value="float">↕️ Up / Down</option>
+                <option value="sway">↔️ Left / Right</option>
+                <option value="patrol">🔄 U/D + L/R</option>
+                <option value="bounce">🦘 Hop / Bounce</option>
+                <option value="pulse">💓 Pulse</option>
+                <option value="shake">⚡ Shake</option>
+              </select>
+            </div>
+            <div class="stage-studio-slider-row">
+              <span>Move L↔R:</span>
+              <input type="range" id="stageSlotMotionDxSlider" min="0" max="80" step="2" value="16" oninput="window.ChatHubStage && window.ChatHubStage.setActiveSlotMotion({ dxPx: Number(this.value) })">
+              <span id="stageSlotMotionDxVal">16px</span>
+            </div>
+            <div class="stage-studio-slider-row">
+              <span>Move U↕D:</span>
+              <input type="range" id="stageSlotMotionDySlider" min="0" max="60" step="2" value="10" oninput="window.ChatHubStage && window.ChatHubStage.setActiveSlotMotion({ dyPx: Number(this.value) })">
+              <span id="stageSlotMotionDyVal">10px</span>
+            </div>
+            <div class="stage-studio-slider-row">
+              <span>Speed (sec):</span>
+              <input type="range" id="stageSlotMotionSpdSlider" min="0.4" max="5" step="0.2" value="2.2" oninput="window.ChatHubStage && window.ChatHubStage.setActiveSlotMotion({ speedSec: Number(this.value) })">
+              <span id="stageSlotMotionSpdVal">2.2s</span>
+            </div>
+          </div>
         </div>
       </div>
 
       <div class="stage-dock-guide">
-        <strong>📐 Body PNG Guide:</strong>
-        <span>Use <b>transparent 2:3 PNG</b> (~500&times;900px) OR click <b>✂️ Edit Body / Cutout</b> to remove white/black BG in 1 tap!</span>
+        <strong>📐 Sprite &amp; BG Guide:</strong>
+        <span>Works for <b>Full-Body, Chibi &amp; Real Photos</b>! Click <b>✂️ Edit Body / Cutout</b> (or <b>✂️</b> on any character) for 99% AI BG Removal.</span>
       </div>
 
       <div class="stage-dock-card">
-        <div class="stage-studio-sec-lbl">👁️ Camera &amp; Visibility</div>
-        <div class="stage-studio-pill-row">
+        <div class="stage-studio-sec-lbl">👁️ Editable First-Person POV Mode (Any Character)</div>
+        <div class="stage-studio-pill-row" style="margin-bottom:6px;">
           <button type="button" class="stage-chip-btn" onclick="window.ChatHubStage && window.ChatHubStage.quickToggleStageCharacters()">🧍 Quick Show / Hide</button>
-          <button type="button" class="stage-chip-btn" id="stageQuickPovBtn" onclick="window.ChatHubStage && window.ChatHubStage.setPovMode(!window.ChatHubStage.state.povMode)">👁️ MC First-Person POV</button>
+          <button type="button" class="stage-chip-btn" id="stageQuickPovBtn" onclick="window.ChatHubStage && window.ChatHubStage.setPovMode(!window.ChatHubStage.state.povMode)">👁️ POV Mode: OFF</button>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:5px; border-top:1px solid rgba(148,163,184,0.2); padding-top:6px;">
+          <div style="display:grid; grid-template-columns:1fr auto; gap:5px; align-items:center;">
+            <select class="form-select" id="stagePovCharSelect" style="font-size:11px; padding:4px 7px;" onchange="window.ChatHubStage && window.ChatHubStage.setPovCharacter(this.value)" title="Pick any character's POV"></select>
+            <input type="color" id="stagePovAccentColor" value="#00f0ff" title="POV Visor Color" onchange="window.ChatHubStage && window.ChatHubStage.updatePovConfig({ accent: this.value })" style="width:32px; height:26px; border:none; background:transparent; cursor:pointer;">
+          </div>
+          <input type="text" class="form-input" id="stagePovLabelInput" placeholder="Custom POV Title (e.g. Sera's POV)" style="font-size:11px; padding:4px 7px;" oninput="window.ChatHubStage && window.ChatHubStage.updatePovConfig({ label: this.value })">
+          <input type="text" class="form-input" id="stagePovSubInput" placeholder="HUD Subtitle (e.g. 👁️ OPTICAL SYNC • SYSTEM HUD)" style="font-size:10.5px; padding:4px 7px;" oninput="window.ChatHubStage && window.ChatHubStage.updatePovConfig({ subText: this.value })">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+            <label style="font-size:10.5px; color:#cbd5e1; display:flex; align-items:center; gap:5px; cursor:pointer;"><input type="checkbox" id="stagePovReticleChk" checked onchange="window.ChatHubStage && window.ChatHubStage.updatePovConfig({ showReticle: this.checked })"> Show Holo Box</label>
+            <button type="button" class="stage-chip-btn" style="font-size:10px;" onclick="window.ChatHubStage && window.ChatHubStage.clearPovSysDock()" title="Hide docked System Screen in POV">✕ Close Pov Sys</button>
+          </div>
         </div>
       </div>
     </div>
@@ -875,11 +1032,14 @@
     <div class="stage-dock-panel" id="stageDockPanel_bubble">
       <div class="stage-dock-card">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:5px;">
-          <span class="stage-studio-sec-lbl" style="margin:0;">💬 Manga &amp; Manhwa Bubble Types</span>
+          <span class="stage-studio-sec-lbl" style="margin:0;">💬 Manga, Manhwa &amp; My Bubbles</span>
           <div style="display:flex; align-items:center; gap:4px;">
             <span style="font-size:10px; color:#94a3b8;" id="stageBubbleTargetLabel">Editing Default</span>
             <button type="button" class="stage-chip-btn" style="padding:2px 6px; border-color:#991b1b; color:#fca5a5;" onclick="window.ChatHubStage && window.ChatHubStage.deleteActiveBubble()" title="Delete selected bubble / line">🗑️</button>
           </div>
+        </div>
+        <div style="display:flex; gap:5px; margin-bottom:6px;">
+          <button type="button" class="stage-chip-btn" style="flex:1; background:linear-gradient(135deg,#0284c7,#7c3aed); border-color:#38bdf8; color:#fff; padding:6px 8px;" onclick="window.ChatHubCanva && window.ChatHubCanva.openBubbleCreator()">➕ Add / Upload My Own Bubble</button>
         </div>
         <div class="stage-studio-pill-row">
           <button type="button" class="stage-chip-btn" data-stage-bstyle="manga_round" onclick="window.ChatHubStage && window.ChatHubStage.applyBubbleStyleAction('manga_round')">💬 Manga Pill</button>
@@ -894,10 +1054,59 @@
           <button type="button" class="stage-chip-btn" data-stage-bstyle="vn_glass" onclick="window.ChatHubStage && window.ChatHubStage.applyBubbleStyleAction('vn_glass')">🪟 Glass</button>
           <button type="button" class="stage-chip-btn" data-stage-bstyle="cyber_hud" onclick="window.ChatHubStage && window.ChatHubStage.applyBubbleStyleAction('cyber_hud')">💠 HUD</button>
         </div>
+        <div id="stageCustomBubblesHost"></div>
         <label style="display:flex; align-items:center; gap:6px; font-size:10.8px; color:#bae6fd; margin-top:7px; cursor:pointer;">
           <input type="checkbox" id="stageStudioAutoBubbleChk" checked onchange="window.ChatHubStage && window.ChatHubStage.toggleAutoBubbleStyle(this.checked)">
           <span>✨ Smart Emotion Bubble Styles (auto-vary new lines; uncheck to lock one style)</span>
         </label>
+      </div>
+
+      <div class="stage-dock-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:5px; margin-bottom:5px;">
+          <span class="stage-studio-sec-lbl" style="margin:0;">✨ Canva Elements &amp; Comic FX</span>
+          <div style="display:flex; gap:4px;">
+            <input type="file" id="canvaElUploadInp" accept="image/*" multiple style="display:none;" onchange="window.ChatHubCanva && window.ChatHubCanva.handleUploadCustomElement(this)">
+            <button type="button" class="stage-chip-btn" style="background:#0284c7; border-color:#38bdf8; color:#fff;" onclick="document.getElementById('canvaElUploadInp').click()">⬆ Upload</button>
+            <button type="button" class="stage-chip-btn" style="background:#7c3aed; border-color:#a78bfa; color:#fff;" onclick="window.ChatHubSlicer && window.ChatHubSlicer.openModal(8)">🧒 Chibi/FX</button>
+            <button type="button" class="stage-chip-btn" style="border-color:#991b1b; color:#fca5a5;" onclick="window.ChatHubCanva && window.ChatHubCanva.clearAllCurrentElements()" title="Remove all stickers/stars pinned on Stage">🧹 Clear</button>
+          </div>
+        </div>
+        <div id="stageCanvaElementsGrid" class="canva-elements-grid"></div>
+        <div style="margin-top:7px; display:flex; flex-wrap:wrap; gap:4px;" id="stageActiveFrameElementsList"></div>
+        <div id="stageChibiMotionCard" style="margin-top:8px; padding-top:8px; border-top:1px dashed #334155; display:flex; flex-direction:column; gap:5px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+            <span style="font-size:10.5px; font-weight:800; color:#fde047;" id="stageChibiMotionTitle">🎬 Chibi &amp; Element Motion FX</span>
+            <select class="form-select" id="stageChibiAnimSel" style="width:128px; font-size:10.5px; padding:3px 6px;" onchange="window.ChatHubCanva && window.ChatHubCanva.updateSelectedElementMotion({ anim: this.value })">
+              <option value="none">🧍 Still</option>
+              <option value="float">↕️ Up / Down</option>
+              <option value="sway">↔️ Left / Right</option>
+              <option value="patrol">🔄 U/D + L/R</option>
+              <option value="bounce">🦘 Hop / Bounce</option>
+              <option value="pulse">💓 Pulse</option>
+              <option value="shake">⚡ Shake</option>
+            </select>
+          </div>
+          <div class="stage-studio-slider-row">
+            <span>Move L↔R:</span>
+            <input type="range" id="stageChibiDxSlider" min="0" max="90" step="2" value="18" oninput="window.ChatHubCanva && window.ChatHubCanva.updateSelectedElementMotion({ dxPx: Number(this.value) })">
+            <span id="stageChibiDxVal">18px</span>
+          </div>
+          <div class="stage-studio-slider-row">
+            <span>Move U↕D:</span>
+            <input type="range" id="stageChibiDySlider" min="0" max="70" step="2" value="12" oninput="window.ChatHubCanva && window.ChatHubCanva.updateSelectedElementMotion({ dyPx: Number(this.value) })">
+            <span id="stageChibiDyVal">12px</span>
+          </div>
+          <div class="stage-studio-slider-row">
+            <span>Speed (sec):</span>
+            <input type="range" id="stageChibiSpdSlider" min="0.4" max="5" step="0.2" value="2.2" oninput="window.ChatHubCanva && window.ChatHubCanva.updateSelectedElementMotion({ speedSec: Number(this.value) })">
+            <span id="stageChibiSpdVal">2.2s</span>
+          </div>
+          <div class="stage-studio-slider-row">
+            <span>Tilt Wobble:</span>
+            <input type="range" id="stageChibiRotSlider" min="0" max="20" step="1" value="4" oninput="window.ChatHubCanva && window.ChatHubCanva.updateSelectedElementMotion({ rotAmp: Number(this.value) })">
+            <span id="stageChibiRotVal">4°</span>
+          </div>
+        </div>
       </div>
 
       <div class="stage-dock-card">
@@ -968,6 +1177,14 @@
             <input type="checkbox" id="stageStudioMultiBubbleChk" onchange="window.ChatHubStage && window.ChatHubStage.toggleMultiBubbleMode(this.checked)">
             <span>💥 Dual-Slot Multi Frame (1L + 1R + SFX or Pinned)</span>
           </label>
+          <label style="display:flex; align-items:center; gap:6px; font-size:11px; color:#cbd5e1; cursor:pointer;" title="When unchecked, emoji/sticker boxes NEVER auto-remove when the next message arrives">
+            <input type="checkbox" id="stageAutoClearFxChk" onchange="window.ChatHubStage && window.ChatHubStage.toggleAutoClearFxOnNext(this.checked)">
+            <span>🧹 Auto-remove unpinned emojis when next message comes</span>
+          </label>
+          <label style="display:flex; align-items:center; gap:6px; font-size:11px; color:#cbd5e1; cursor:pointer;" title="Uncheck to keep ALL standing characters / Chibis 100% bright & full size">
+            <input type="checkbox" id="stageDimListenersChk" checked onchange="window.ChatHubStage && window.ChatHubStage.toggleDimListeners(this.checked)">
+            <span>💡 Fade &amp; shrink inactive listener characters</span>
+          </label>
         </div>
       </div>
 
@@ -981,6 +1198,78 @@
           <div>
             <div style="font-size:10px; color:#94a3b8; margin-bottom:2px;">Hold / Stay (sec)</div>
             <input type="number" class="form-input" id="stageDockHoldDelayInp" min="0" max="60" step="0.1" placeholder="Auto" style="padding:5px 8px; font-size:11.5px;" onchange="window.ChatHubStage && window.ChatHubStage.setActiveBubbleTiming()">
+          </div>
+        </div>
+      </div>
+
+      <div class="stage-dock-card" id="stageFxInspectorCard">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:5px;">
+          <span class="stage-studio-sec-lbl" style="margin:0;">🎭 Emoji &amp; Sticker Box (L / C / R)</span>
+          <label style="font-size:10px; color:#fde047; display:flex; align-items:center; gap:4px; cursor:pointer;" title="Always show dashed draggable Sticker Containers on Stage">
+            <input type="checkbox" id="stageFxGuidesChk" onchange="window.ChatHubStage && window.ChatHubStage.toggleFxGuides(this.checked)"> 📦 Show Boxes
+          </label>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:4px; margin-bottom:6px;">
+          <button type="button" class="stage-chip-btn is-active" data-fx-side-btn="left" onclick="window.ChatHubStage && window.ChatHubStage.setFxEditSide('left')">⬅️ Left Box</button>
+          <button type="button" class="stage-chip-btn" data-fx-side-btn="center" onclick="window.ChatHubStage && window.ChatHubStage.setFxEditSide('center')">⬇️ Center Box</button>
+          <button type="button" class="stage-chip-btn" data-fx-side-btn="right" onclick="window.ChatHubStage && window.ChatHubStage.setFxEditSide('right')">➡️ Right Box</button>
+        </div>
+        <div class="stage-studio-pill-row" style="margin-bottom:6px;">
+          <button type="button" class="stage-chip-btn is-active" data-fx-style-btn="manga_oct" onclick="window.ChatHubStage && window.ChatHubStage.setFxStyle('manga_oct')">🔷 Manga Octagon</button>
+          <button type="button" class="stage-chip-btn" data-fx-style-btn="comic_round" onclick="window.ChatHubStage && window.ChatHubStage.setFxStyle('comic_round')">💬 Comic Pill</button>
+          <button type="button" class="stage-chip-btn" data-fx-style-btn="spark_burst" onclick="window.ChatHubStage && window.ChatHubStage.setFxStyle('spark_burst')">💥 Burst</button>
+          <button type="button" class="stage-chip-btn" data-fx-style-btn="card_badge" onclick="window.ChatHubStage && window.ChatHubStage.setFxStyle('card_badge')">🏷️ Card</button>
+        </div>
+        <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap; margin-bottom:5px;">
+          <button type="button" class="stage-swatch-btn" style="background:#fffdf7; color:#0f172a;" onclick="window.ChatHubStage && window.ChatHubStage.setFxColors('#fffdf7', '#0f172a')">Cream</button>
+          <button type="button" class="stage-swatch-btn" style="background:#ffffff; color:#0f172a;" onclick="window.ChatHubStage && window.ChatHubStage.setFxColors('#ffffff', '#0f172a')">White</button>
+          <button type="button" class="stage-swatch-btn" style="background:#0f172a; color:#f8fafc;" onclick="window.ChatHubStage && window.ChatHubStage.setFxColors('#0f172a', '#38bdf8')">Dark</button>
+          <label style="font-size:10px; color:#cbd5e1; display:flex; align-items:center; gap:4px; margin-left:auto; cursor:pointer;">
+            <input type="checkbox" id="stageFxShowLabelChk" onchange="window.ChatHubStage && window.ChatHubStage.toggleFxShowLabel(this.checked)"> Show Label
+          </label>
+        </div>
+        <div class="stage-studio-slider-row">
+          <span>Box Scale:</span>
+          <input type="range" id="stageFxScaleSlider" min="55" max="165" step="5" value="100" oninput="window.ChatHubStage && window.ChatHubStage.setFxScale(this.value / 100)">
+          <span id="stageFxScaleVal">100%</span>
+          <button type="button" class="stage-chip-btn" onclick="window.ChatHubStage && window.ChatHubStage.clearFxBox()" title="Manually remove emoji from this Box">🧹</button>
+          <button type="button" class="stage-chip-btn" onclick="window.ChatHubStage && window.ChatHubStage.resetFxBox()" title="Reset active Sticker Box position &amp; size">↺</button>
+        </div>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-top:4px;">
+          <span style="font-size:10px; color:#94a3b8;">Auto-Remove Rule:</span>
+          <select class="form-select" id="stageFxPersistSel" style="flex:1; font-size:10.5px; padding:4px 6px;" onchange="window.ChatHubStage && window.ChatHubStage.setFxPersistMode(this.value)" title="Control whether this Box stays forever, until next message, or uses a timer">
+            <option value="pin">📌 Stay Pinned (Never Auto-Remove)</option>
+            <option value="until_next">➡️ Keep Until Next Message</option>
+            <option value="timer">⏱️ Hide After Stay Timer (sec)</option>
+          </select>
+        </div>
+        <div id="stageFxMsgEditorSection" style="display:none; flex-direction:column; gap:5px; margin-top:7px; padding-top:7px; border-top:1px dashed #334155;">
+          <div style="font-size:10px; font-weight:800; color:#7dd3fc;">✏️ Selected Sticker Box &amp; Timing</div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:5px;">
+            <select class="form-select" id="stageFxTargetOverrideSel" style="font-size:10.5px; padding:4px 6px;" onchange="window.ChatHubStage && window.ChatHubStage.updateActiveStickerProps({ stageSlotOverride: this.value })" title="Which character container box displays this sticker">
+              <option value="auto">📍 Auto Speaker Box</option>
+              <option value="left">⬅️ Force Left Box</option>
+              <option value="center">⬇️ Force Center Box</option>
+              <option value="right">➡️ Force Right Box</option>
+            </select>
+            <select class="form-select" id="stageFxEditSfxSel" style="font-size:10.5px; padding:4px 6px;" onchange="window.ChatHubStage && window.ChatHubStage.updateActiveStickerProps({ sfx: this.value })" title="Sound effect when sticker pops">
+              <option value="boing">🔊 Boing</option>
+              <option value="sparkle">✨ Sparkle</option>
+              <option value="pop">💬 Pop</option>
+              <option value="shock">⚡ Shock</option>
+              <option value="boom">💥 Boom</option>
+              <option value="sad">💧 Sad</option>
+              <option value="none">🔇 Mute</option>
+            </select>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:5px;">
+            <label style="font-size:9.5px; color:#94a3b8;">Wait Before (s) <input type="number" class="form-input" id="stageFxEditPreDelayInp" min="0" max="60" step="0.1" placeholder="0" style="padding:3px 6px; font-size:11px; margin-top:2px;" onchange="window.ChatHubStage && window.ChatHubStage.updateActiveStickerProps({ preDelaySec: this.value })"></label>
+            <label style="font-size:9.5px; color:#94a3b8;">Stay Time (s) <input type="number" class="form-input" id="stageFxEditHoldDelayInp" min="0.2" max="60" step="0.1" placeholder="2.2" style="padding:3px 6px; font-size:11px; margin-top:2px;" onchange="window.ChatHubStage && window.ChatHubStage.updateActiveStickerProps({ holdSec: this.value })"></label>
+          </div>
+          <div style="display:flex; gap:5px; align-items:center;">
+            <input type="text" class="form-input" id="stageFxEditEmojiInp" maxlength="4" placeholder="Emoji" style="width:46px; text-align:center; font-size:14px; padding:4px;" onchange="window.ChatHubStage && window.ChatHubStage.updateActiveStickerProps({ emoji: this.value })">
+            <input type="text" class="form-input" id="stageFxEditLabelInp" placeholder="Sticker Label (optional)" style="flex:1; font-size:10.5px; padding:4px 7px;" onchange="window.ChatHubStage && window.ChatHubStage.updateActiveStickerProps({ label: this.value })">
+            <button type="button" class="stage-chip-btn" style="border-color:#991b1b; color:#fca5a5;" onclick="window.ChatHubStage && window.ChatHubStage.detachOrDeleteActiveSticker()" title="Remove / detach this sticker">🗑️</button>
           </div>
         </div>
       </div>
@@ -1038,7 +1327,14 @@
         <span style="font-size:24px;">🚀</span>
         <div>
           <div style="font-weight:800; font-size:13px; color:#38bdf8;">App Scene Transition</div>
-          <div style="font-size:11px; color:#cbd5e1; margin-top:2px;">Automated switch to WhatsApp, ChatGPT, or Gemini during Cinema recording</div>
+          <div style="font-size:11px; color:#cbd5e1; margin-top:2px;">Automated switch to Stage, WhatsApp, ChatGPT, or Gemini during Cinema recording</div>
+        </div>
+      </button>
+      <button type="button" class="btn-secondary-comic" style="text-align:left; padding:12px 14px; display:flex; align-items:center; gap:12px; border-color:#0ea5e9; background:rgba(14,165,233,0.08);" onclick="closeSpecialEventModal(); promptMobileHomeScene();">
+        <span style="font-size:24px;">📱</span>
+        <div>
+          <div style="font-weight:800; font-size:13px; color:#7dd3fc;">Mobile Home Quick Scene (Auto-Play)</div>
+          <div style="font-size:11px; color:#cbd5e1; margin-top:2px;">Show MC's phone home screen &amp; app grid during Auto-Play before opening an app</div>
         </div>
       </button>
       <button type="button" class="btn-secondary-comic" style="text-align:left; padding:12px 14px; display:flex; align-items:center; gap:12px; border-color:#ec4899;" onclick="closeSpecialEventModal(); promptBranchingChoice();">
@@ -1092,8 +1388,8 @@
           <button type="button" class="global-app-card" id="globalCardStage" onclick="switchAppMode('stage'); closeGlobalSettingsModal();">
             <span class="global-app-icon">🎭</span>
             <div class="global-app-info">
-              <span class="global-app-title">Story Stage / Room</span>
-              <span class="global-app-desc" id="stageSceneStats">Full-screen anime room, full-body sprites &amp; POV transitions</span>
+              <span class="global-app-title">MAIN Mode (Scene)</span>
+              <span class="global-app-desc" id="stageSceneStats">Full-screen anime scene, sprites, page manager &amp; POV</span>
             </div>
             <span class="global-app-badge" id="globalBadgeStage">SWITCH</span>
           </button>
@@ -1124,6 +1420,19 @@
         </div>
       </div>
 
+      <!-- Mobile Home Screen Studio & Preview Card (Auto-Play Only) -->
+      <div class="global-section" style="background:linear-gradient(135deg, rgba(14,165,233,0.12) 0%, rgba(15,23,42,0.95) 100%); border-color:#0284c7;">
+        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+          <div>
+            <div style="font-weight:900; font-size:15px; color:#f8fafc;">📱 Mobile Home Screen &amp; App-Switch Studio</div>
+            <div style="font-size:12px; color:#94a3b8; margin-top:3px;">Customize apps, grid positions, icons, wallpaper &amp; tap animations shown automatically during Auto-Play</div>
+          </div>
+          <button type="button" class="btn-secondary-comic" style="padding:9px 16px; font-size:12.5px; border-color:#38bdf8; color:#7dd3fc;" onclick="window.ChatHubMobileHome && window.ChatHubMobileHome.openStudioModal('globalSettingsModal');">
+            📱 Preview &amp; Edit Mobile Home
+          </button>
+        </div>
+      </div>
+
       <!-- Cinema Master Launch -->
       <div class="global-section" style="background:linear-gradient(135deg, #1e293b 0%, #0f172a 100%); border-color:#38bdf8;">
         <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
@@ -1143,13 +1452,21 @@
       <div class="global-section" style="background:#090d16; padding:14px 18px;">
         <label class="form-label" style="font-size:11.5px; color:#94a3b8; text-transform:uppercase; margin-bottom:8px;">✨ Quick Preset Character Creator</label>
         <div class="preset-char-strip">
-          <button type="button" class="preset-char-chip" onclick="addPresetCharacter('jinwoo')">⚔️ Sung Jinwoo</button>
+          <button type="button" class="preset-char-chip" onclick="addPresetCharacter('jinwoo')">⚔️ MC Boy (Full-Body)</button>
+          <button type="button" class="preset-char-chip" onclick="addPresetCharacter('waifu')">🌸 Sera (Full-Body)</button>
+          <button type="button" class="preset-char-chip" onclick="addPresetCharacter('sylvie')">🔮 Sylvie (Full-Body)</button>
+          <button type="button" class="preset-char-chip" onclick="addPresetCharacter('eileen')">💚 Eileen (Full-Body)</button>
+          <button type="button" class="preset-char-chip" onclick="addPresetCharacter('lucy')">🔥 Lucy (Full-Body)</button>
+          <button type="button" class="preset-char-chip" onclick="addPresetCharacter('valerie')">👑 Valerie (Full-Body)</button>
+          <button type="button" class="preset-char-chip" onclick="addPresetCharacter('ren')">🥋 Ren (Full-Body)</button>
+          <button type="button" class="preset-char-chip" onclick="addPresetCharacter('kenji')">🧸 Kenji (Chibi Full-Body)</button>
+          <button type="button" class="preset-char-chip" onclick="addPresetCharacter('knight')">🛡️ Knight (Full-Body)</button>
+          <button type="button" class="preset-char-chip" onclick="addPresetCharacter('barbarian')">🪓 Gorgon (Full-Body)</button>
           <button type="button" class="preset-char-chip" onclick="addPresetCharacter('gojo')">⚡ Gojo Satoru</button>
           <button type="button" class="preset-char-chip" onclick="addPresetCharacter('chatgpt')">🤖 ChatGPT</button>
           <button type="button" class="preset-char-chip" onclick="addPresetCharacter('gemini')">✨ Gemini</button>
           <button type="button" class="preset-char-chip" onclick="addPresetCharacter('doraemon')">🔔 Doraemon</button>
           <button type="button" class="preset-char-chip" onclick="addPresetCharacter('nobita')">👓 Nobita</button>
-          <button type="button" class="preset-char-chip" onclick="addPresetCharacter('waifu')">🌸 Sakura</button>
         </div>
       </div>
 
@@ -1458,13 +1775,21 @@
       <div class="global-section" style="background:#090d16; padding:14px 18px;">
         <label class="form-label" style="font-size:11.5px; color:#94a3b8; text-transform:uppercase; margin-bottom:8px;">✨ Quick Preset Character Creator</label>
         <div class="preset-char-strip">
-          <button type="button" class="preset-char-chip" onclick="addPresetCharacter('jinwoo')">⚔️ Sung Jinwoo</button>
+          <button type="button" class="preset-char-chip" onclick="addPresetCharacter('jinwoo')">⚔️ MC Boy (Full-Body)</button>
+          <button type="button" class="preset-char-chip" onclick="addPresetCharacter('waifu')">🌸 Sera (Full-Body)</button>
+          <button type="button" class="preset-char-chip" onclick="addPresetCharacter('sylvie')">🔮 Sylvie (Full-Body)</button>
+          <button type="button" class="preset-char-chip" onclick="addPresetCharacter('eileen')">💚 Eileen (Full-Body)</button>
+          <button type="button" class="preset-char-chip" onclick="addPresetCharacter('lucy')">🔥 Lucy (Full-Body)</button>
+          <button type="button" class="preset-char-chip" onclick="addPresetCharacter('valerie')">👑 Valerie (Full-Body)</button>
+          <button type="button" class="preset-char-chip" onclick="addPresetCharacter('ren')">🥋 Ren (Full-Body)</button>
+          <button type="button" class="preset-char-chip" onclick="addPresetCharacter('kenji')">🧸 Kenji (Chibi Full-Body)</button>
+          <button type="button" class="preset-char-chip" onclick="addPresetCharacter('knight')">🛡️ Knight (Full-Body)</button>
+          <button type="button" class="preset-char-chip" onclick="addPresetCharacter('barbarian')">🪓 Gorgon (Full-Body)</button>
           <button type="button" class="preset-char-chip" onclick="addPresetCharacter('gojo')">⚡ Gojo Satoru</button>
           <button type="button" class="preset-char-chip" onclick="addPresetCharacter('chatgpt')">🤖 ChatGPT</button>
           <button type="button" class="preset-char-chip" onclick="addPresetCharacter('gemini')">✨ Gemini</button>
           <button type="button" class="preset-char-chip" onclick="addPresetCharacter('doraemon')">🔔 Doraemon</button>
           <button type="button" class="preset-char-chip" onclick="addPresetCharacter('nobita')">👓 Nobita</button>
-          <button type="button" class="preset-char-chip" onclick="addPresetCharacter('waifu')">🌸 Sakura</button>
         </div>
       </div>
 
@@ -1474,6 +1799,7 @@
           <div style="font-size:12.5px; color:#94a3b8; margin-top:2px;">Customize character DP, dialogue alignment, voice pitch, and manage removal</div>
         </div>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="icon-btn" style="padding:8px 14px; font-size:12.5px; font-weight:800; background:linear-gradient(135deg,#7c3aed 0%,#db2777 100%); color:#fff;" onclick="window.ChatHubSlicer && window.ChatHubSlicer.openModal()" title="Slice Pinterest / Chibi sticker sheets into characters">🧒 Chibi Sheet Slicer</button>
           <button type="button" class="icon-btn" style="padding:8px 14px; font-size:12.5px; font-weight:800; background:linear-gradient(135deg,#10b981 0%,#059669 100%); color:#fff;" onclick="openMarketplaceModal('castModal')">🏪 Marketplace</button>
           <button type="button" class="icon-btn" style="padding:8px 14px; font-size:12.5px; font-weight:800; background:#6366f1; color:#fff;" onclick="openAssetManagerModal('castModal')">📦 Full Asset Manager</button>
           <button type="button" class="icon-btn" style="padding:8px 18px; font-size:12.5px; font-weight:800; background:#00a884; color:#fff;" onclick="addNewCharacter()">+ Add New Character</button>
@@ -1547,9 +1873,10 @@
 
       <!-- ADD CUSTOM EMOTION SECTION -->
       <div style="background:#0f172a; border:1.5px solid #334155; border-radius:14px; padding:12px 14px; display:flex; flex-direction:column; gap:8px;">
-        <label class="form-label" style="margin:0; font-size:11px; color:#94a3b8; text-transform:uppercase;">✨ Add New Custom Emotion / Face</label>
-        <div style="display:flex; gap:8px; align-items:center;">
-          <input type="text" class="form-input" id="newCustomExprNameInput" placeholder="Emotion Name (e.g. Bruised, Dorayaki Bliss, Evil Smirk)" style="flex:1;">
+        <label class="form-label" style="margin:0; font-size:11px; color:#94a3b8; text-transform:uppercase;">✨ Add Custom Emotion Pose &amp; Icon (Inline Editable Above Anytime)</label>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <input type="text" class="form-input" id="newCustomExprEmojiInput" value="✨" maxlength="4" style="width:46px; text-align:center; font-size:16px; padding:6px 4px;" title="Icon / Emoji for this emotion">
+          <input type="text" class="form-input" id="newCustomExprNameInput" placeholder="Emotion Name (e.g. blush, sleepy, rage_aura, eat)" style="flex:1; min-width:170px;">
           <button type="button" class="btn-primary-comic" style="padding:7px 14px; font-size:11.5px; white-space:nowrap;" onclick="addNewCustomEmotionToCurrentChar()">+ Add Emotion</button>
         </div>
       </div>
@@ -1660,6 +1987,7 @@
           <div class="script-toolbar-group">
             <select class="script-demo-select" id="demoScriptSelect" onchange="if(this.value){loadDemoScriptIntoModal(Number(this.value)); this.value='';}" title="Load a sample script into the editor">
               <option value="">⚡ Load Sample...</option>
+              <option value="7">📱 7: Stage → Mobile Home → Apps Switch</option>
               <option value="6">🌟 Master Showcase (All Features)</option>
               <option value="1">⚡ 1: System Quest Comedy</option>
               <option value="2">💖 2: Rom-Com Private DM</option>
@@ -1696,9 +2024,11 @@
               <span class="script-tag-pill" onclick="insertScriptTag('[PAUSE: 2s]')" title="Insert dramatic suspense pause">[PAUSE: 2s]</span>
               <span class="script-tag-pill" onclick="insertScriptTag('[SPEED: 1.25x]')" title="Adjust playback speed mid-story">[SPEED: 1.25x]</span>
               <span class="script-tag-pill" onclick="insertScriptTag('[SCENE: stage]')" title="Switch to Full-Screen Room Stage">[SCENE: stage]</span>
+              <span class="script-tag-pill" onclick="insertScriptTag('[MOBILE_HOME: 1.8s]')" title="Show customizable Mobile Home Screen during Auto-Play" style="border-color:#38bdf8; color:#7dd3fc;">[MOBILE_HOME: 1.8s]</span>
               <span class="script-tag-pill" onclick="insertScriptTag('[STAGE_BG: dark_room]')" title="Change Stage room background">[STAGE_BG: dark_room]</span>
               <span class="script-tag-pill" onclick="insertScriptTag('[STAGE_ENTER: Sera | left | slide-left]')" title="Slide character onto Stage">[STAGE_ENTER: ...]</span>
-              <span class="script-tag-pill" onclick="insertScriptTag('[STAGE_POV: on]')" title="Switch Stage to first-person MC POV">[STAGE_POV: on]</span>
+              <span class="script-tag-pill" onclick="insertScriptTag('[STAGE_POV: on | MC]')" title="Switch Stage to any character POV ([STAGE_POV: on | Name] or [STAGE_POV: off])">[STAGE_POV: on | Name]</span>
+              <span class="script-tag-pill" onclick="insertScriptTag('[STAGE_SYS: hide]')" title="Close docked POV System screen">[STAGE_SYS: hide]</span>
               <span class="script-tag-pill" onclick="insertScriptTag('[MC:think]: Wait... what is this glowing blue screen?!')" title="Stage Thinking Cloud Bubble">[Name:think]: thought</span>
               <span class="script-tag-pill" onclick="insertScriptTag('[STAGE_BUBBLE: manga_round]')" title="Set Stage Bubble Style (manga_round|vn_glass|think_cloud|cyber_hud|wa_card)">[STAGE_BUBBLE: ...]</span>
               <span class="script-tag-pill" onclick="insertScriptTag('[SCENE: chatgpt]')" title="Switch phone interface to ChatGPT">[SCENE: chatgpt]</span>
@@ -2055,13 +2385,20 @@
         </p>
       </div>
 
-      <!-- Cinema Camera Engine Toggle -->
-      <div style="background:#0f172a; border:1px solid #334155; border-radius:10px; padding:10px 12px; display:flex; justify-content:space-between; align-items:center;">
-        <div>
-          <div style="font-weight:800; font-size:12.5px; color:#f8fafc;">🎥 Dynamic 3-5s Camera Engine</div>
-          <div style="font-size:11px; color:#94a3b8; margin-top:2px;">Auto punch-zooms on speakers, shock reactions & quest boxes</div>
+      <!-- Cinema Camera Screen FX Toggle (Shake, Glitch, Flash — No Zoom) -->
+      <div style="background:#0f172a; border:1px solid #334155; border-radius:10px; padding:10px 12px; display:flex; flex-direction:column; gap:8px;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <div style="font-weight:800; font-size:12.5px; color:#f8fafc;">📹 Camera Shake, Glitch &amp; Flash FX</div>
+            <div style="font-size:11px; color:#94a3b8; margin-top:2px;">Adds screen shake, cyber glitch &amp; impact flashes during playback</div>
+          </div>
+          <button type="button" class="icon-btn" id="modalCamToggleBtn" onclick="toggleCinemaCameraEngine()" style="padding:6px 12px; font-size:12px; background:#0284c7; color:#fff;">ON</button>
         </div>
-        <button type="button" class="icon-btn" id="modalCamToggleBtn" onclick="toggleCinemaCameraEngine()" style="padding:6px 12px; font-size:12px; background:#0284c7; color:#fff;">ON</button>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="stage-chip-btn" style="flex:1;" onclick="triggerCameraFx('shake', true)">💢 Test Shake</button>
+          <button type="button" class="stage-chip-btn" style="flex:1;" onclick="triggerCameraFx('glitch', true)">⚡ Test Glitch</button>
+          <button type="button" class="stage-chip-btn" style="flex:1;" onclick="triggerCameraFx('flash', true)">💥 Test Flash</button>
+        </div>
       </div>
 
       <div style="display:flex; gap:8px; margin-top:4px;">
@@ -2315,8 +2652,8 @@
             <div class="about-pillar-item">
               <span class="about-pillar-icon">🎬</span>
               <div>
-                <div class="about-pillar-title">Cinematic Auto-Play & Rec</div>
-                <div class="about-pillar-desc">Auto punch-zooms, typing suspense, speed presets, and 1-tap Clean Recording Mode (press <code>H</code>).</div>
+                <div class="about-pillar-title">Cinematic Auto-Play &amp; Rec</div>
+                <div class="about-pillar-desc">Screen Shake, Glitch &amp; Impact Flash FX, typing suspense, speed presets, and 1-tap Clean Recording Mode (press <code>H</code>).</div>
               </div>
             </div>
             <div class="about-pillar-item">
@@ -2448,8 +2785,8 @@
               <div class="tip-body">Tap the <b>⚡ Speed Hub</b> in the Cinema pill bar to switch between Slow (0.6x), Normal (1.0x), Fast (1.6x), or Instant playback for fast-paced comedic skits.</div>
             </div>
             <div class="tip-card">
-              <div class="tip-title">🎥 Auto-Camera Punch-In</div>
-              <div class="tip-body">Keep <code>🎥 Cam: ON</code> to let the studio automatically punch-in zoom during dramatic lines, quest alerts, and climactic moments.</div>
+              <div class="tip-title">📹 Screen Shake, Glitch &amp; Flash FX</div>
+              <div class="tip-body">Keep <code>📹 FX: ON</code> to trigger crisp screen shake, chromatic glitch, and impact flashes during dramatic lines, SFX bursts, and quest alerts without distorting zoom.</div>
             </div>
             <div class="tip-card">
               <div class="tip-title">💾 One-Click JSON Backup</div>
@@ -2707,33 +3044,73 @@
 <div class="modal-backdrop" id="marketplaceModal" style="z-index:10022;">
   <div class="modal-window studio-modal-wide mkt-modal-window">
     <div class="modal-header" style="padding:14px 18px; border-bottom:1px solid #1e293b;">
-      <div style="display:flex; align-items:center; gap:8px;">
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
         <button type="button" class="modal-back-btn" onclick="navigateModalBack()" title="Back to previous screen">← Back</button>
         <div>
           <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-            <span class="modal-title" style="font-size:15.5px; font-weight:900; color:#f8fafc;">🏪 Creator Marketplace</span>
-            <span class="mkt-header-badge">LAUNCH EDITION • 100% FREE</span>
+            <span class="modal-title" style="font-size:15.5px; font-weight:900; color:#f8fafc;">⚡ SYSTEM VAULT • Marketplace</span>
+            <span class="mkt-wallet-pill">🪙 <b id="mktCoinBal">120</b></span>
+            <span class="mkt-streak-pill">🔥 Day <b id="mktStreakBal">1</b></span>
           </div>
-          <div style="font-size:11px; color:#94a3b8;">Get free characters, stickers, themes & scripts — or build & share your own packs</div>
+          <div style="font-size:11px; color:#94a3b8;">Summon Mythic, Rage &amp; God-Lvl packs • Spin Daily Wheel • Publish &amp; Earn</div>
         </div>
       </div>
-      <button type="button" class="modal-close-btn" onclick="closeMarketplaceModal()">✕</button>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <button type="button" class="mkt-admin-lock-btn" id="mktAdminLockBtn" onclick="toggleMarketplaceAdminPin()" title="Creator Admin PIN Controls">🔐 <span id="mktAdminBtnLbl">Admin</span></button>
+        <button type="button" class="modal-close-btn" onclick="closeMarketplaceModal()">✕</button>
+      </div>
+    </div>
+
+    <div class="mkt-admin-pin-bar" id="mktAdminPinBar" style="display:none;">
+      <span style="font-size:11px; font-weight:800; color:#fde047;">🔐 Creator Admin PIN:</span>
+      <input type="password" class="form-input" id="mktAdminPinInput" placeholder="Enter PIN (default 2026)" style="width:150px; padding:4px 8px; font-size:11.5px;" onkeydown="if(event.key==='Enter') submitMarketplaceAdminPin()">
+      <button type="button" class="btn-primary-comic" style="padding:4px 10px; font-size:11px;" onclick="submitMarketplaceAdminPin()">Unlock</button>
+      <button type="button" class="btn-secondary-comic" style="padding:4px 8px; font-size:11px;" onclick="toggleMarketplaceAdminPin(false)">✕</button>
+    </div>
+
+    <div class="mkt-admin-panel" id="mktAdminPanel" style="display:none;">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+        <span style="font-size:11.5px; font-weight:900; color:#fde047;">👑 CREATOR ADMIN MODE UNLOCKED — Live Tier Colors &amp; Overrides</span>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <button type="button" class="stage-chip-btn" onclick="grantMarketplaceAdminCoins(500)">+500 🪙</button>
+          <button type="button" class="stage-chip-btn" onclick="resetMarketplaceTierColors()">↺ Reset Colors</button>
+          <button type="button" class="stage-chip-btn" style="border-color:#ef4444; color:#fca5a5;" onclick="lockMarketplaceAdmin()">🔒 Lock</button>
+        </div>
+      </div>
+      <div class="mkt-admin-colors-row" id="mktAdminColorsRow"></div>
+      <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:6px;">
+        <select class="form-input" id="mktAdminPackSel" style="flex:1; min-width:160px; padding:4px 8px; font-size:11px;"></select>
+        <select class="form-input" id="mktAdminTierSel" style="width:130px; padding:4px 8px; font-size:11px;">
+          <option value="auto">Auto Tier</option>
+          <option value="mythic">👑 Mythic</option>
+          <option value="rage">🔥 Rage</option>
+          <option value="god">⚡ God-Lvl</option>
+          <option value="mysterious">🌀 Mysterious</option>
+        </select>
+        <button type="button" class="stage-chip-btn" style="background:#0284c7; border-color:#38bdf8; color:#fff;" onclick="applyMarketplacePackTierOverride()">Apply Tier</button>
+        <input type="text" class="form-input" id="mktAdminNewPinInp" placeholder="New PIN" maxlength="12" style="width:82px; padding:4px 7px; font-size:11px;">
+        <button type="button" class="stage-chip-btn" onclick="updateMarketplaceAdminPin()">Set PIN</button>
+      </div>
     </div>
 
     <div class="mkt-tab-bar">
       <button type="button" class="mkt-tab-btn active" id="mktTabBtn_browse" onclick="switchMarketplaceTab('browse')">🛍️ Discover Packs</button>
+      <button type="button" class="mkt-tab-btn mkt-tab-gacha" id="mktTabBtn_gacha" onclick="switchMarketplaceTab('gacha')">🎰 Gate &amp; Wheel</button>
       <button type="button" class="mkt-tab-btn" id="mktTabBtn_create" onclick="switchMarketplaceTab('create')">✨ Create Pack</button>
-      <button type="button" class="mkt-tab-btn" id="mktTabBtn_myshop" onclick="switchMarketplaceTab('myshop')">💼 My Shop & Installed</button>
+      <button type="button" class="mkt-tab-btn" id="mktTabBtn_myshop" onclick="switchMarketplaceTab('myshop')">💼 My Shop &amp; Installed</button>
     </div>
 
     <!-- TAB 1: DISCOVER -->
     <div class="mkt-tab-panel active" id="mktPanel_browse">
-      <div class="mkt-launch-banner">
+      <div class="mkt-launch-banner mkt-gacha-teaser">
         <div>
-          <div class="mkt-launch-title">🎁 Early Access: Everything in the Marketplace is FREE right now!</div>
-          <div class="mkt-launch-sub">One-tap install into your Studio, or package your own art & scripts in <b>Create Pack</b> (80% Creator / 20% Platform commission tier ready when paid sales unlock later).</div>
+          <div class="mkt-launch-title">🌀 Daily Mystery Gate + 🎡 Lucky Wheel Ready!</div>
+          <div class="mkt-launch-sub" id="mktDailyTeaserSub">Claim your Daily Check-In (+50 🪙), open today's Mystery Gate, and spin for Mythic / Rage / God-Lvl drops!</div>
         </div>
-        <button type="button" class="btn-primary-comic" style="padding:7px 13px; font-size:11.5px; white-space:nowrap;" onclick="switchMarketplaceTab('create')">+ Make & Publish Pack</button>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="btn-secondary-comic" id="mktCheckinBtn" style="padding:7px 12px; font-size:11.5px; border-color:#fbbf24; color:#fde047;" onclick="claimMarketplaceDailyCheckin()">📅 Check-In +50 🪙</button>
+          <button type="button" class="btn-primary-comic" style="padding:7px 13px; font-size:11.5px; white-space:nowrap; background:linear-gradient(135deg,#7c3aed,#db2777);" onclick="switchMarketplaceTab('gacha')">🎰 Summon &amp; Spin</button>
+        </div>
       </div>
 
       <div class="mkt-toolbar">
@@ -2761,10 +3138,62 @@
           </div>
           <span id="mktCatalogCountLabel" style="font-size:11px; color:#38bdf8; font-weight:800;">Loading packs...</span>
         </div>
+        <div class="mkt-tier-filter-row" id="mktTierFilterRow">
+          <button type="button" class="mkt-tier-pill active" data-tier="all" onclick="setMarketplaceTierFilter('all')">✨ All Tiers</button>
+          <button type="button" class="mkt-tier-pill" data-tier="mythic" onclick="setMarketplaceTierFilter('mythic')">👑 Mythic</button>
+          <button type="button" class="mkt-tier-pill" data-tier="rage" onclick="setMarketplaceTierFilter('rage')">🔥 Rage</button>
+          <button type="button" class="mkt-tier-pill" data-tier="god" onclick="setMarketplaceTierFilter('god')">⚡ God-Lvl</button>
+          <button type="button" class="mkt-tier-pill" data-tier="mysterious" onclick="setMarketplaceTierFilter('mysterious')">🌀 Mysterious</button>
+        </div>
       </div>
 
       <div class="mkt-grid" id="mktBrowseGrid"></div>
       <div class="mkt-pagination-bar" id="mktBrowsePagination"></div>
+    </div>
+
+    <!-- TAB 1B: DAILY MYSTERY GATE & LUCKY WHEEL -->
+    <div class="mkt-tab-panel" id="mktPanel_gacha">
+      <div class="mkt-gacha-grid">
+        <div class="mkt-gacha-card mkt-gate-card">
+          <div class="mkt-section-head">
+            <span>🌀 Daily Mystery Gate Summon</span>
+            <span class="mkt-pity-badge" id="mktPityCounterBadge">🎯 Pity: 0 / 10</span>
+          </div>
+          <div class="mkt-gate-portal" id="mktGatePortalVisual">
+            <div class="mkt-gate-ring"></div>
+            <div class="mkt-gate-core">🌀</div>
+          </div>
+          <div class="mkt-gacha-result" id="mktGateResultBox">Open a Gate to summon Mythic, Rage, God-Lvl or Mysterious packs &amp; bonus coins!</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn-primary-comic" id="mktFreeGateBtn" style="flex:1; background:linear-gradient(135deg,#0284c7,#7c3aed);" onclick="summonMarketplaceGate('daily')">🌀 Free Daily Gate</button>
+            <button type="button" class="btn-secondary-comic" style="flex:1; border-color:#fbbf24; color:#fde047;" onclick="summonMarketplaceGate('coins')">🪙 Summon (60)</button>
+          </div>
+        </div>
+
+        <div class="mkt-gacha-card mkt-wheel-card">
+          <div class="mkt-section-head">
+            <span>🎡 Lucky Vault Wheel</span>
+            <span class="mkt-header-badge" id="mktFreeSpinBadge">1 FREE SPIN</span>
+          </div>
+          <div class="mkt-wheel-stage">
+            <div class="mkt-wheel-pointer">▼</div>
+            <div class="mkt-spin-wheel" id="mktSpinWheelEl"></div>
+          </div>
+          <div class="mkt-gacha-result" id="mktWheelResultBox">Spin for Studio Coins, Rage Packs, or an instant God-Lvl Drop!</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn-primary-comic" id="mktFreeSpinBtn" style="flex:1; background:linear-gradient(135deg,#db2777,#f59e0b);" onclick="spinMarketplaceWheel('daily')">🎡 Free Daily Spin</button>
+            <button type="button" class="btn-secondary-comic" style="flex:1; border-color:#fbbf24; color:#fde047;" onclick="spinMarketplaceWheel('coins')">🪙 Spin (40)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="mkt-flash-section">
+        <div class="mkt-section-head" style="margin-bottom:8px;">
+          <span>⚡ Limited 24h Flash Vault (High-Tier Drops)</span>
+          <span class="mkt-flash-timer" id="mktFlashTimer">⏳ 23:59:59</span>
+        </div>
+        <div class="mkt-grid" id="mktFlashVaultGrid"></div>
+      </div>
     </div>
 
     <!-- TAB 2: CREATE PACK -->
@@ -2912,26 +3341,25 @@
 </div>
 
 <!-- ===================================================================== -->
-<!-- MODAL: GUIDED FULL-BODY CUTOUT & BACKGROUND REMOVER STUDIO            -->
+<!-- MODAL: SMART 99% AI + PRECISION CUTOUT STUDIO                         -->
 <!-- ===================================================================== -->
-<div class="modal-backdrop" id="fullBodyCutoutModal" style="z-index:10032;">
-  <div class="modal-window studio-modal-wide" style="max-width:740px;">
+<div class="modal-backdrop" id="fullBodyCutoutModal" style="z-index:10055;">
+  <div class="modal-window studio-modal-wide cutout-modal-win" style="max-width:780px; max-height:94dvh;">
     <div class="modal-header" style="background:linear-gradient(135deg,#0f172a 0%,#1e1b4b 100%); border-bottom:1px solid #334155;">
       <div style="display:flex; align-items:center; gap:8px;">
-        <span class="modal-title" style="color:#f8fafc;">✂️ Full-Body Stage Sprite Studio</span>
+        <span class="modal-title" style="color:#f8fafc;">✂️ Smart Cutout &amp; Sprite Studio</span>
+        <span class="cast-role-tag" style="font-size:10px; background:rgba(56,189,248,0.16); color:#7dd3fc;">Full-Body • Chibi • Photos</span>
         <span class="cast-role-tag" id="cutoutTargetCharTag" style="font-size:10.5px;">Character</span>
       </div>
       <button type="button" class="modal-close-btn" onclick="window.ChatHubCutout && window.ChatHubCutout.closeModal()">✕</button>
     </div>
 
-    <div class="modal-body" style="padding:14px 16px; overflow-y:auto; display:flex; flex-direction:column; gap:12px;">
-      <!-- Beginner Spec Guide -->
-      <div style="background:rgba(14,165,233,0.12); border:1px solid rgba(56,189,248,0.4); border-radius:10px; padding:9px 12px; font-size:11.5px; color:#e0f2fe; line-height:1.45;">
-        <strong>📐 What Image Works Best?</strong> Vertical full-body photo or anime art (<strong>2:3 ratio</strong>, e.g. <code>500&times;900 px</code> PNG/WebP). Place head inside the <b>Top Head Guide</b> and feet near the <b>Bottom Floor Line</b>. If your image has a white/black background, click <b>🪄 Magic Cutout</b> below!
-      </div>
+    <div class="modal-body" style="padding:12px 14px; overflow-y:auto; display:flex; flex-direction:column; gap:10px;">
+      <!-- Quick Pose Strip (Switch & inspect poses without closing modal) -->
+      <div class="cutout-pose-strip" id="cutoutPoseStatusBar"></div>
 
       <div class="cutout-studio-grid">
-        <!-- Left: Live Checkerboard Frame Preview + Head/Feet Overlay -->
+        <!-- Left: Live Checkerboard Frame + Interactive Brush/Tap Canvas -->
         <div class="cutout-canvas-stage">
           <div class="cutout-canvas-box" id="cutoutCanvasBox">
             <canvas id="cutoutPreviewCanvas" width="320" height="480"></canvas>
@@ -2939,22 +3367,38 @@
               <div class="cutout-guide-line top"><span>HEAD TOP</span></div>
               <div class="cutout-guide-line bottom"><span>FEET ON FLOOR</span></div>
             </div>
+            <div class="cutout-ai-banner" id="cutoutAiStatusBanner" style="display:none;"></div>
           </div>
-          <div style="display:flex; justify-content:space-between; align-items:center; width:100%; font-size:10.5px; color:#94a3b8; margin-top:5px;">
-            <label style="display:flex; align-items:center; gap:5px; cursor:pointer;"><input type="checkbox" id="cutoutGuidesChk" checked onchange="document.getElementById('cutoutFrameGuides').style.display=this.checked?'block':'none'"> Show Height Guides</label>
-            <span id="cutoutImgInfoLbl">No image loaded</span>
+
+          <div class="cutout-tool-bar">
+            <button type="button" class="stage-chip-btn is-active" data-cutout-tool="move" onclick="window.ChatHubCutout && window.ChatHubCutout.setToolMode('move')" title="Drag & position character">✋ Move</button>
+            <button type="button" class="stage-chip-btn" id="cutoutSampleBtn" data-cutout-tool="tap" onclick="window.ChatHubCutout && window.ChatHubCutout.setToolMode('tap')" title="Sticky eraser: tap any enclosed BG pocket repeatedly">🧪 Tap BG</button>
+            <button type="button" class="stage-chip-btn" data-cutout-tool="erase" onclick="window.ChatHubCutout && window.ChatHubCutout.setToolMode('erase')" title="Erase leftover spots manually">🖌️ Erase</button>
+            <button type="button" class="stage-chip-btn" data-cutout-tool="restore" onclick="window.ChatHubCutout && window.ChatHubCutout.setToolMode('restore')" title="Restore missing parts from original image">🩹 Restore</button>
+            <button type="button" class="stage-chip-btn" id="cutoutUndoBtn" onclick="window.ChatHubCutout && window.ChatHubCutout.undo()" disabled>↩️ Undo</button>
+          </div>
+
+          <div class="stage-studio-slider-row" id="cutoutBrushRow" style="display:none; width:100%; margin-top:5px;">
+            <span>Brush:</span>
+            <input type="range" id="cutoutBrushSlider" min="8" max="48" step="2" value="22" oninput="window.ChatHubCutout && window.ChatHubCutout.setBrushSize(this.value)">
+            <span id="cutoutBrushVal">22px</span>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; width:100%; font-size:10px; color:#94a3b8; margin-top:5px; gap:6px;">
+            <label style="display:flex; align-items:center; gap:4px; cursor:pointer; flex-shrink:0;"><input type="checkbox" id="cutoutGuidesChk" checked onchange="document.getElementById('cutoutFrameGuides').style.display=this.checked?'block':'none'"> Guides</label>
+            <span id="cutoutImgInfoLbl" style="text-align:right; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">No image loaded</span>
           </div>
         </div>
 
-        <!-- Right: Step-by-Step Controls -->
-        <div style="display:flex; flex-direction:column; gap:10px;">
+        <!-- Right: Step-by-Step Smart Controls -->
+        <div style="display:flex; flex-direction:column; gap:8px;">
           <div class="stage-dock-card">
-            <div class="stage-studio-sec-lbl">1️⃣ Choose Full-Body Image &amp; Pose</div>
-            <div style="display:flex; gap:6px; align-items:center;">
+            <div class="stage-studio-sec-lbl">1️⃣ Choose Image, Pose &amp; Proportion</div>
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
               <input type="file" id="cutoutFileInput" accept="image/png,image/webp,image/jpeg,image/*" style="display:none;">
-              <button type="button" class="stage-chip-btn" style="background:#0284c7; border-color:#38bdf8; color:#fff; flex:1; padding:7px;" onclick="document.getElementById('cutoutFileInput').click()">📁 Pick Image From Device</button>
-              <select class="form-select" id="cutoutPoseSelect" style="width:130px; font-size:11px; padding:6px;">
-                <option value="normal">🙂 Normal Pose</option>
+              <button type="button" class="stage-chip-btn" style="background:#0284c7; border-color:#38bdf8; color:#fff; flex:1; padding:7px;" onclick="document.getElementById('cutoutFileInput').click()">📁 Pick Photo / Art</button>
+              <select class="form-select" id="cutoutPoseSelect" style="width:118px; font-size:11px; padding:6px;">
+                <option value="normal">🙂 Normal</option>
                 <option value="shock">😱 Shock</option>
                 <option value="angry">😡 Angry</option>
                 <option value="smirk">😏 Smirk</option>
@@ -2963,35 +3407,52 @@
                 <option value="shadow">🌑 Shadow</option>
               </select>
             </div>
+            <div style="display:flex; gap:6px; align-items:center; margin-top:6px;">
+              <input type="text" class="form-input" id="cutoutCustomPoseInp" placeholder="Or type custom emotion tag (e.g. blush, sleepy)" style="flex:1; font-size:10.5px; padding:5px 8px;">
+              <label style="font-size:10px; color:#bae6fd; display:flex; align-items:center; gap:4px; white-space:nowrap; cursor:pointer;" title="Auto-crop head portrait as circular avatar & matching expression face">
+                <input type="checkbox" id="cutoutAlsoCircleChk" checked> 🔵 + Circle DP
+              </label>
+            </div>
+            <div style="display:flex; align-items:center; gap:6px; margin-top:6px;">
+              <span style="font-size:10.5px; color:#94a3b8;">Stage Height Mode:</span>
+              <select class="form-select" id="cutoutProportionSelect" style="flex:1; font-size:10.5px; padding:4px 6px;" onchange="window.ChatHubCutout && window.ChatHubCutout.setProportionMode(this.value)">
+                <option value="auto">📐 Auto (Tall Full-Body / Cute Chibi)</option>
+                <option value="fullbody">🧍 Full-Body Tall (84% height)</option>
+                <option value="chibi">🧸 Chibi / Compact (60% height)</option>
+              </select>
+            </div>
           </div>
 
           <div class="stage-dock-card">
-            <div class="stage-studio-sec-lbl">2️⃣ Background Remover (1-Click Cutout)</div>
-            <div style="display:flex; gap:5px; flex-wrap:wrap; margin-bottom:7px;">
-              <button type="button" class="stage-chip-btn" style="background:#4338ca; border-color:#818cf8; color:#fff;" onclick="window.ChatHubCutout && window.ChatHubCutout.autoRemoveBg('auto')">🪄 Magic Auto</button>
-              <button type="button" class="stage-chip-btn" onclick="window.ChatHubCutout && window.ChatHubCutout.autoRemoveBg('white')">⬜ White BG</button>
-              <button type="button" class="stage-chip-btn" onclick="window.ChatHubCutout && window.ChatHubCutout.autoRemoveBg('black')">⬛ Black BG</button>
-              <button type="button" class="stage-chip-btn" onclick="window.ChatHubCutout && window.ChatHubCutout.autoRemoveBg('green')">🟩 Green BG</button>
-              <button type="button" class="stage-chip-btn" id="cutoutSampleBtn" onclick="window.ChatHubCutout && window.ChatHubCutout.toggleSampleMode()" title="Click background pixel on preview to erase">🧪 Tap Color</button>
-              <button type="button" class="stage-chip-btn" onclick="window.ChatHubCutout && window.ChatHubCutout.resetCutout()">↺ Restore BG</button>
+            <div class="stage-studio-sec-lbl">2️⃣ 99% Smart Background Remover</div>
+            <button type="button" id="cutoutAiBtn" class="btn-primary-comic" style="width:100%; padding:8px 10px; font-size:12px; margin-bottom:7px; background:linear-gradient(135deg,#6366f1 0%,#ec4899 100%); border:none;" onclick="window.ChatHubCutout && window.ChatHubCutout.runAiCutout()">🧠 AI 99% Auto Cutout (White Clothes &amp; Real Photos Safe)</button>
+            <div style="display:flex; gap:5px; flex-wrap:wrap; margin-bottom:6px;">
+              <button type="button" class="stage-chip-btn" style="background:#1e3a8a; border-color:#60a5fa; color:#fff;" onclick="window.ChatHubCutout && window.ChatHubCutout.autoRemoveBg('auto')">🪄 Edge Auto</button>
+              <button type="button" class="stage-chip-btn" onclick="window.ChatHubCutout && window.ChatHubCutout.autoRemoveBg('white')">⬜ White</button>
+              <button type="button" class="stage-chip-btn" onclick="window.ChatHubCutout && window.ChatHubCutout.autoRemoveBg('black')">⬛ Black</button>
+              <button type="button" class="stage-chip-btn" onclick="window.ChatHubCutout && window.ChatHubCutout.autoRemoveBg('green')">🟩 Green</button>
+            </div>
+            <div style="display:flex; gap:5px; flex-wrap:wrap; margin-bottom:6px;">
+              <button type="button" class="stage-chip-btn" onclick="window.ChatHubCutout && window.ChatHubCutout.trimAndCenterWork()">✂️ Crop Trim</button>
+              <button type="button" class="stage-chip-btn" onclick="window.ChatHubCutout && window.ChatHubCutout.cleanEdgesDeHalo()">🧹 Clean Halo</button>
+              <button type="button" class="stage-chip-btn" onclick="window.ChatHubCutout && window.ChatHubCutout.resetCutout()">↺ Reset BG</button>
             </div>
             <div class="stage-studio-slider-row">
-              <span>Cutout Strength:</span>
-              <input type="range" id="cutoutTolSlider" min="6" max="90" step="2" value="30" oninput="window.ChatHubCutout && window.ChatHubCutout.setTolerance(this.value)">
-              <span id="cutoutTolVal">30</span>
+              <span>Edge Strength:</span>
+              <input type="range" id="cutoutTolSlider" min="6" max="90" step="2" value="32" oninput="window.ChatHubCutout && window.ChatHubCutout.setTolerance(this.value)">
+              <span id="cutoutTolVal">32</span>
             </div>
           </div>
 
           <div class="stage-dock-card">
-            <div class="stage-studio-sec-lbl">3️⃣ Size, Drag &amp; Floor Alignment</div>
-            <div style="font-size:10.5px; color:#94a3b8; margin-bottom:5px;">Drag character inside the preview to align head &amp; feet inside the guide lines.</div>
+            <div class="stage-studio-sec-lbl">3️⃣ Zoom &amp; Floor Alignment</div>
             <div class="stage-studio-slider-row">
               <span>Zoom Size:</span>
-              <input type="range" id="cutoutScaleSlider" min="40" max="180" step="2" value="100" oninput="window.ChatHubCutout && window.ChatHubCutout.setScale(this.value / 100)">
+              <input type="range" id="cutoutScaleSlider" min="30" max="220" step="2" value="100" oninput="window.ChatHubCutout && window.ChatHubCutout.setScale(this.value / 100)">
               <span id="cutoutScaleVal">100%</span>
             </div>
             <div style="display:flex; gap:6px; margin-top:7px;">
-              <button type="button" class="stage-chip-btn" style="flex:1;" onclick="window.ChatHubCutout && window.ChatHubCutout.fitFloor()">⬇ Snap Feet to Floor</button>
+              <button type="button" class="stage-chip-btn" style="flex:1;" onclick="window.ChatHubCutout && window.ChatHubCutout.fitFloor()">⬇ Snap Feet</button>
               <button type="button" class="stage-chip-btn" onclick="window.ChatHubCutout && window.ChatHubCutout.flipHorizontal()">↔ Flip</button>
               <button type="button" class="stage-chip-btn" onclick="window.ChatHubCutout && window.ChatHubCutout.centerFraming()">⌖ Center</button>
             </div>
@@ -2999,7 +3460,367 @@
 
           <div style="display:flex; gap:8px; margin-top:auto;">
             <button type="button" class="btn-secondary-comic" style="flex:1;" onclick="window.ChatHubCutout && window.ChatHubCutout.closeModal()">Cancel</button>
-            <button type="button" class="btn-primary-comic" style="flex:1.5; background:linear-gradient(135deg,#0284c7 0%,#4f46e5 100%);" onclick="window.ChatHubCutout && window.ChatHubCutout.saveCutoutToChar()">💾 Save Full-Body Sprite</button>
+            <button type="button" class="btn-primary-comic" style="flex:1.6; background:linear-gradient(135deg,#0284c7 0%,#4f46e5 100%);" onclick="window.ChatHubCutout && window.ChatHubCutout.saveCutoutToChar()">💾 Save Cutout Sprite</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================================================================== -->
+<!-- MODAL: MOBILE HOME SCREEN STUDIO & AUTO-PLAY PREVIEW                  -->
+<!-- ===================================================================== -->
+<div class="modal-backdrop" id="mobileHomeModal" style="z-index:10026;">
+  <div class="modal-window studio-modal-wide mh-studio-window">
+    <div class="modal-header" style="background:linear-gradient(135deg,#0f172a 0%,#0c4a6e 100%); border-bottom:1px solid #1e293b;">
+      <div style="display:flex; align-items:center; gap:8px;">
+        <button type="button" class="modal-back-btn" onclick="navigateModalBack()" title="Back to previous screen">← Back</button>
+        <div>
+          <div class="modal-title" style="font-size:15px; font-weight:900; color:#f8fafc;">📱 Mobile Home Screen Studio &amp; Preview</div>
+          <div style="font-size:11px; color:#bae6fd; font-weight:600;">Shown during Auto-Play when MC opens phone or switches apps • Hidden while editing</div>
+        </div>
+      </div>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <button type="button" class="stage-chip-btn" onclick="window.ChatHubMobileHome && window.ChatHubMobileHome.resetToDefaults()" title="Reset all apps, icons & settings to defaults">↺ Reset</button>
+        <button type="button" class="modal-close-btn" onclick="window.ChatHubMobileHome && window.ChatHubMobileHome.closeStudioModal()">✕</button>
+      </div>
+    </div>
+
+    <div class="modal-body mh-studio-body">
+      <!-- LEFT COLUMN: LIVE INTERACTIVE PHONE PREVIEW + ANIMATION TESTER -->
+      <div class="mh-studio-preview-col">
+        <div style="display:flex; justify-content:space-between; align-items:center; width:100%; font-size:11px; color:#94a3b8; font-weight:800;">
+          <span>📲 Interactive Grid Preview</span>
+          <span style="color:#38bdf8;">Drag / Tap Icons</span>
+        </div>
+
+        <div class="mh-preview-phone-frame preview-stage-backdrop" id="mhStudioPreviewHost"></div>
+
+        <div style="width:100%; font-size:10px; font-weight:800; color:#94a3b8; text-transform:uppercase; margin-top:2px;">Preview Auto-Play Animations</div>
+        <div class="mh-preview-anim-bar">
+          <button type="button" class="mh-preview-anim-btn" onclick="window.ChatHubMobileHome && window.ChatHubMobileHome.previewAnimation('open')" title="Preview Stage -> Phone Open -> Tap WhatsApp">▶ Open Phone</button>
+          <button type="button" class="mh-preview-anim-btn" onclick="window.ChatHubMobileHome && window.ChatHubMobileHome.previewAnimation('switch')" title="Preview Close App -> Tap ChatGPT -> Open">▶ App Switch</button>
+          <button type="button" class="mh-preview-anim-btn" onclick="window.ChatHubMobileHome && window.ChatHubMobileHome.previewAnimation('close')" title="Preview Close App -> Lower Phone to Stage">▶ Close Phone</button>
+        </div>
+
+        <div class="mh-info-callout" style="width:100%; font-size:10.8px;">
+          <b>Tip:</b> Drag any app icon onto another cell or dock slot to swap/move it, or tap an empty dashed <b>+</b> slot to add a new app right there!
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN: FULL CUSTOMIZER TABS -->
+      <div class="mh-studio-editor-col">
+        <div class="mh-studio-tabs">
+          <button type="button" class="mh-studio-tab-btn active" id="mhTabBtn_apps" onclick="window.ChatHubMobileHome && window.ChatHubMobileHome.switchStudioTab('apps')">📱 Apps &amp; Grid</button>
+          <button type="button" class="mh-studio-tab-btn" id="mhTabBtn_hud" onclick="window.ChatHubMobileHome && window.ChatHubMobileHome.switchStudioTab('hud')">🖼️ Wallpaper &amp; HUD</button>
+          <button type="button" class="mh-studio-tab-btn" id="mhTabBtn_anim" onclick="window.ChatHubMobileHome && window.ChatHubMobileHome.switchStudioTab('anim')">🎬 Auto-Play &amp; Examples</button>
+        </div>
+
+        <!-- TAB 1: APPS & GRID -->
+        <div class="mh-studio-panel active" id="mhPanel_apps">
+          <div class="mh-card">
+            <div class="mh-card-title">
+              <span>🧩 Quick App Selector (<span style="color:#f8fafc;">Click to Edit</span>)</span>
+              <button type="button" class="stage-chip-btn" style="background:#059669; border-color:#34d399; color:#fff; padding:4px 9px;" onclick="window.ChatHubMobileHome && window.ChatHubMobileHome.addNewApp()">+ Add App</button>
+            </div>
+            <div class="mh-apps-chip-list" id="mhAppsChipList"></div>
+          </div>
+
+          <div class="mh-card">
+            <div class="mh-card-title">
+              <span>✏️ Edit Selected App</span>
+              <button type="button" class="stage-chip-btn" style="border-color:#991b1b; color:#fca5a5; padding:3px 8px;" onclick="window.ChatHubMobileHome && window.ChatHubMobileHome.removeSelectedApp()">🗑️ Remove App</button>
+            </div>
+
+            <div style="display:flex; gap:10px; align-items:center;">
+              <div id="mhSelectedIconPreview" style="width:52px; height:52px; border-radius:14px; display:flex; align-items:center; justify-content:center; flex-shrink:0; border:1.5px solid rgba(255,255,255,0.2); overflow:hidden;"></div>
+              <div style="flex:1; display:grid; grid-template-columns:1fr 78px; gap:6px;">
+                <div>
+                  <div style="font-size:10px; color:#94a3b8; margin-bottom:2px;">App Name</div>
+                  <input type="text" class="form-input" id="mhEditAppName" style="padding:5px 8px; font-size:11.5px;" maxlength="22" oninput="window.ChatHubMobileHome && window.ChatHubMobileHome.updateSelectedApp({ name: this.value })">
+                </div>
+                <div>
+                  <div style="font-size:10px; color:#94a3b8; margin-bottom:2px;">Badge #</div>
+                  <input type="number" class="form-input" id="mhEditAppBadge" min="0" max="99" style="padding:5px 8px; font-size:11.5px;" oninput="window.ChatHubMobileHome && window.ChatHubMobileHome.updateSelectedApp({ badge: Math.max(0, Math.min(99, parseInt(this.value, 10) || 0)) })">
+                </div>
+              </div>
+            </div>
+
+            <div class="mh-row-2">
+              <div>
+                <div style="font-size:10px; color:#94a3b8; margin-bottom:2px;">Opens Story Scene</div>
+                <select class="form-select" id="mhEditAppTarget" style="padding:5px 7px; font-size:11px;" onchange="window.ChatHubMobileHome && window.ChatHubMobileHome.updateSelectedApp({ targetApp: this.value })">
+                  <option value="whatsapp">💬 WhatsApp Scene</option>
+                  <option value="chatgpt">🤖 ChatGPT Scene</option>
+                  <option value="gemini">✨ Gemini Scene</option>
+                  <option value="stage">🏠 Main Mode</option>
+                  <option value="none">📱 Home Icon Only (Decorative)</option>
+                </select>
+              </div>
+              <div>
+                <div style="font-size:10px; color:#94a3b8; margin-bottom:2px;">Area &amp; Grid Move</div>
+                <div style="display:flex; gap:4px; align-items:center;">
+                  <select class="form-select" id="mhEditAppZone" style="padding:5px 6px; font-size:11px; width:74px;" onchange="window.ChatHubMobileHome && window.ChatHubMobileHome.updateSelectedApp({ zone: this.value })">
+                    <option value="grid">Grid</option>
+                    <option value="dock">Dock</option>
+                  </select>
+                  <div class="mh-nudge-pad">
+                    <button type="button" class="stage-chip-btn" onclick="window.ChatHubMobileHome && window.ChatHubMobileHome.nudgeSelectedApp(-1, 0)" title="Move Left">⬅️</button>
+                    <button type="button" class="stage-chip-btn" onclick="window.ChatHubMobileHome && window.ChatHubMobileHome.nudgeSelectedApp(0, -1)" title="Move Up">⬆️</button>
+                    <button type="button" class="stage-chip-btn" onclick="window.ChatHubMobileHome && window.ChatHubMobileHome.nudgeSelectedApp(0, 1)" title="Move Down">⬇️</button>
+                    <button type="button" class="stage-chip-btn" onclick="window.ChatHubMobileHome && window.ChatHubMobileHome.nudgeSelectedApp(1, 0)" title="Move Right">➡️</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div style="font-size:10px; color:#94a3b8;">Choose Preset SVG Icon</div>
+            <div class="mh-icon-picker-grid" id="mhIconPresetGrid"></div>
+
+            <div class="mh-row-2" style="margin-top:2px;">
+              <div style="display:flex; gap:5px; align-items:center;">
+                <input type="text" class="form-input" id="mhEditAppEmoji" placeholder="Emoji (e.g. 🎮)" maxlength="4" style="padding:5px 7px; font-size:11px; width:92px;" oninput="if(this.value.trim()){ window.ChatHubMobileHome && window.ChatHubMobileHome.updateSelectedApp({ iconKey: 'emoji', customIcon: this.value.trim() }); }">
+                <button type="button" class="stage-chip-btn" style="background:#0284c7; border-color:#38bdf8; color:#fff; flex:1; padding:5px 8px;" onclick="document.getElementById('mhCustomIconFileInp').click()">⬆ Upload Icon</button>
+                <input type="file" id="mhCustomIconFileInp" accept="image/*" style="display:none;" onchange="window.ChatHubMobileHome && window.ChatHubMobileHome.handleCustomIconUpload(this)">
+              </div>
+              <input type="text" class="form-input" id="mhEditAppIconUrl" placeholder="Or paste icon image URL..." style="padding:5px 7px; font-size:11px;" onchange="if(this.value.trim()){ window.ChatHubMobileHome && window.ChatHubMobileHome.updateSelectedApp({ iconKey: 'custom', customIcon: this.value.trim() }); }">
+            </div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-top:2px;">
+              <div class="mh-swatch-row" id="mhAppColorSwatches"></div>
+              <label style="font-size:10.5px; color:#94a3b8; display:flex; align-items:center; gap:4px;">Custom BG <input type="color" value="#3b82f6" onchange="window.ChatHubMobileHome && window.ChatHubMobileHome.updateSelectedApp({ bg: this.value })" style="width:28px; height:24px; border:none; background:transparent; cursor:pointer;"></label>
+            </div>
+          </div>
+
+          <div class="mh-card">
+            <div class="mh-card-title">📐 Grid &amp; Icon Layout</div>
+            <div class="mh-row-3">
+              <div>
+                <div style="font-size:10px; color:#94a3b8; margin-bottom:2px;">Columns</div>
+                <select class="form-select" id="mhGridColsSel" style="padding:5px 6px; font-size:11px;" onchange="window.ChatHubMobileHome && window.ChatHubMobileHome.updateConfig({ gridCols: parseInt(this.value, 10) })">
+                  <option value="3">3 Columns</option>
+                  <option value="4">4 Columns</option>
+                  <option value="5">5 Columns</option>
+                </select>
+              </div>
+              <div>
+                <div style="font-size:10px; color:#94a3b8; margin-bottom:2px;">Rows</div>
+                <select class="form-select" id="mhGridRowsSel" style="padding:5px 6px; font-size:11px;" onchange="window.ChatHubMobileHome && window.ChatHubMobileHome.updateConfig({ gridRows: parseInt(this.value, 10) })">
+                  <option value="3">3 Rows</option>
+                  <option value="4">4 Rows</option>
+                  <option value="5">5 Rows</option>
+                </select>
+              </div>
+              <div>
+                <div style="font-size:10px; color:#94a3b8; margin-bottom:2px;">Icon Shape</div>
+                <select class="form-select" id="mhIconShapeSel" style="padding:5px 6px; font-size:11px;" onchange="window.ChatHubMobileHome && window.ChatHubMobileHome.updateConfig({ iconShape: this.value })">
+                  <option value="squircle">Squircle (iOS)</option>
+                  <option value="circle">Circle (Pixel)</option>
+                  <option value="rounded">Rounded Square</option>
+                </select>
+              </div>
+            </div>
+            <div class="stage-studio-slider-row">
+              <span>Icon Size:</span>
+              <input type="range" id="mhIconSizeSlider" min="38" max="60" step="1" value="48" oninput="window.ChatHubMobileHome && window.ChatHubMobileHome.updateConfig({ iconSize: parseInt(this.value, 10) })">
+              <span id="mhIconSizeVal">48px</span>
+            </div>
+            <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center; font-size:11px; color:#cbd5e1;">
+              <label style="display:flex; align-items:center; gap:5px; cursor:pointer;"><input type="checkbox" id="mhShowLabelsChk" checked onchange="window.ChatHubMobileHome && window.ChatHubMobileHome.updateConfig({ showLabels: this.checked })"> Show App Names</label>
+              <label style="display:flex; align-items:center; gap:5px; cursor:pointer;"><input type="checkbox" id="mhShowDockChk" checked onchange="window.ChatHubMobileHome && window.ChatHubMobileHome.updateConfig({ showDock: this.checked })"> Show Bottom Dock</label>
+              <label style="display:flex; align-items:center; gap:4px;">Label Color <input type="color" id="mhLabelColorInp" value="#f8fafc" onchange="window.ChatHubMobileHome && window.ChatHubMobileHome.updateConfig({ labelColor: this.value })" style="width:26px; height:22px; border:none; background:transparent;"></label>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: WALLPAPER & HUD -->
+        <div class="mh-studio-panel" id="mhPanel_hud">
+          <div class="mh-card">
+            <div class="mh-card-title">🖼️ Mobile Wallpaper</div>
+            <div class="mh-wall-grid" id="mhWallPresetGrid"></div>
+            <div style="display:flex; gap:6px; margin-top:4px;">
+              <button type="button" class="stage-chip-btn" style="background:#0284c7; border-color:#38bdf8; color:#fff; padding:6px 10px;" onclick="document.getElementById('mhCustomWallFileInp').click()">⬆ Upload Wallpaper</button>
+              <input type="file" id="mhCustomWallFileInp" accept="image/*" style="display:none;" onchange="window.ChatHubMobileHome && window.ChatHubMobileHome.handleCustomWallUpload(this)">
+              <input type="text" class="form-input" id="mhWallUrlInp" placeholder="Paste wallpaper image URL..." style="flex:1; padding:5px 8px; font-size:11px;" onchange="if(this.value.trim()){ window.ChatHubMobileHome && window.ChatHubMobileHome.updateConfig({ wallpaperPreset: 'custom', customWallpaperUrl: this.value.trim() }); }">
+            </div>
+            <div class="stage-studio-slider-row">
+              <span>Blur:</span>
+              <input type="range" id="mhWallBlurSlider" min="0" max="16" step="1" value="0" oninput="window.ChatHubMobileHome && window.ChatHubMobileHome.updateConfig({ wallpaperBlur: parseInt(this.value, 10) })">
+              <span id="mhWallBlurVal">0px</span>
+            </div>
+            <div class="stage-studio-slider-row">
+              <span>Brightness:</span>
+              <input type="range" id="mhWallBrightSlider" min="35" max="115" step="2" value="95" oninput="window.ChatHubMobileHome && window.ChatHubMobileHome.updateConfig({ wallpaperBrightness: Number(this.value) / 100 })">
+              <span id="mhWallBrightVal">95%</span>
+            </div>
+          </div>
+
+          <div class="mh-card">
+            <div class="mh-card-title">
+              <span>📶 Top Status Bar</span>
+              <label style="font-size:10.5px; color:#cbd5e1; text-transform:none; display:flex; align-items:center; gap:4px; cursor:pointer;"><input type="checkbox" id="mhShowStatusChk" checked onchange="window.ChatHubMobileHome && window.ChatHubMobileHome.updateConfig({ showStatusBar: this.checked })"> Visible</label>
+            </div>
+            <div class="mh-row-2">
+              <div>
+                <div style="font-size:10px; color:#94a3b8; margin-bottom:2px;">Status Time</div>
+                <input type="text" class="form-input" id="mhStatusTimeInp" style="padding:5px 8px; font-size:11px;" oninput="window.ChatHubMobileHome && window.ChatHubMobileHome.updateConfig({ statusTime: this.value })">
+              </div>
+              <div>
+                <div style="font-size:10px; color:#94a3b8; margin-bottom:2px;">Network Label</div>
+                <input type="text" class="form-input" id="mhStatusCarrierInp" style="padding:5px 8px; font-size:11px;" oninput="window.ChatHubMobileHome && window.ChatHubMobileHome.updateConfig({ statusCarrier: this.value })">
+              </div>
+            </div>
+            <div class="stage-studio-slider-row">
+              <span>Battery %:</span>
+              <input type="range" id="mhStatusBatSlider" min="5" max="100" step="1" value="84" oninput="window.ChatHubMobileHome && window.ChatHubMobileHome.updateConfig({ statusBattery: parseInt(this.value, 10) })">
+              <span id="mhStatusBatVal">84%</span>
+            </div>
+            <div style="display:flex; gap:14px; font-size:11px; color:#cbd5e1;">
+              <label style="display:flex; align-items:center; gap:5px; cursor:pointer;"><input type="checkbox" id="mhShowSignalChk" checked onchange="window.ChatHubMobileHome && window.ChatHubMobileHome.updateConfig({ showSignal: this.checked })"> Signal Bars</label>
+              <label style="display:flex; align-items:center; gap:5px; cursor:pointer;"><input type="checkbox" id="mhShowWifiChk" checked onchange="window.ChatHubMobileHome && window.ChatHubMobileHome.updateConfig({ showWifi: this.checked })"> Wi-Fi</label>
+            </div>
+          </div>
+
+          <div class="mh-card">
+            <div class="mh-card-title">
+              <span>🕒 Home Clock / Widget</span>
+              <label style="font-size:10.5px; color:#cbd5e1; text-transform:none; display:flex; align-items:center; gap:4px; cursor:pointer;"><input type="checkbox" id="mhShowWidgetChk" checked onchange="window.ChatHubMobileHome && window.ChatHubMobileHome.updateConfig({ showWidget: this.checked })"> Visible</label>
+            </div>
+            <div class="mh-row-2">
+              <div>
+                <div style="font-size:10px; color:#94a3b8; margin-bottom:2px;">Widget Style</div>
+                <select class="form-select" id="mhWidgetStyleSel" style="padding:5px 7px; font-size:11px;" onchange="window.ChatHubMobileHome && window.ChatHubMobileHome.updateConfig({ widgetStyle: this.value })">
+                  <option value="clock_weather">🕒 Clock &amp; Weather/Date</option>
+                  <option value="clock_clean">✨ Minimal Clean Clock</option>
+                  <option value="search_pill">🔍 Clock + Search Bar</option>
+                  <option value="system_pill">💠 Manhwa System HUD Pill</option>
+                </select>
+              </div>
+              <div>
+                <div style="font-size:10px; color:#94a3b8; margin-bottom:2px;">Widget Time</div>
+                <input type="text" class="form-input" id="mhWidgetTimeInp" style="padding:5px 8px; font-size:11px;" oninput="window.ChatHubMobileHome && window.ChatHubMobileHome.updateConfig({ widgetTime: this.value })">
+              </div>
+            </div>
+            <div>
+              <div style="font-size:10px; color:#94a3b8; margin-bottom:2px;">Date / Weather / Custom Note</div>
+              <input type="text" class="form-input" id="mhWidgetSubInp" style="padding:5px 8px; font-size:11px;" oninput="window.ChatHubMobileHome && window.ChatHubMobileHome.updateConfig({ widgetSubtitle: this.value })">
+            </div>
+          </div>
+
+          <div class="mh-card">
+            <div class="mh-card-title">
+              <span>🔒 Lock Screen Wake &amp; Notification</span>
+              <label style="font-size:10.5px; color:#cbd5e1; text-transform:none; display:flex; align-items:center; gap:4px; cursor:pointer;"><input type="checkbox" id="mhShowLockChk" checked onchange="window.ChatHubMobileHome && window.ChatHubMobileHome.updateConfig({ showLockScreen: this.checked })"> Enable on Wake</label>
+            </div>
+            <div class="mh-row-2">
+              <div>
+                <div style="font-size:10px; color:#94a3b8; margin-bottom:2px;">Unlock Action</div>
+                <select class="form-select" id="mhLockModeSel" style="padding:5px 7px; font-size:11px;" onchange="window.ChatHubMobileHome && window.ChatHubMobileHome.updateConfig({ lockUnlockMode: this.value })">
+                  <option value="swipe_unlock">🔓 FaceID / Swipe Up → Home</option>
+                  <option value="tap_notification">👆 Tap Notification → App</option>
+                </select>
+              </div>
+              <div>
+                <div style="font-size:10px; color:#94a3b8; margin-bottom:2px;">Lock Screen Date</div>
+                <input type="text" class="form-input" id="mhLockDateInp" style="padding:5px 8px; font-size:11px;" oninput="window.ChatHubMobileHome && window.ChatHubMobileHome.updateConfig({ lockDateText: this.value })">
+              </div>
+            </div>
+            <label style="display:flex; align-items:center; gap:6px; font-size:11px; color:#cbd5e1; cursor:pointer; margin-top:2px;">
+              <input type="checkbox" id="mhLockAutoNotifChk" checked onchange="window.ChatHubMobileHome && window.ChatHubMobileHome.updateConfig({ lockAutoPreviewMsg: this.checked })">
+              <span>Auto-pull upcoming story message onto Lock Notification</span>
+            </label>
+            <div class="mh-row-2">
+              <div>
+                <div style="font-size:10px; color:#94a3b8; margin-bottom:2px;">Fallback Sender / Title</div>
+                <input type="text" class="form-input" id="mhLockNotifTitleInp" placeholder="e.g. WhatsApp or Doraemon" style="padding:5px 8px; font-size:11px;" oninput="window.ChatHubMobileHome && window.ChatHubMobileHome.updateConfig({ lockNotifTitle: this.value })">
+              </div>
+              <div>
+                <div style="font-size:10px; color:#94a3b8; margin-bottom:2px;">Fallback Notification Text</div>
+                <input type="text" class="form-input" id="mhLockNotifTextInp" placeholder="e.g. 3 new messages waiting" style="padding:5px 8px; font-size:11px;" oninput="window.ChatHubMobileHome && window.ChatHubMobileHome.updateConfig({ lockNotifText: this.value })">
+              </div>
+            </div>
+            <div class="stage-studio-slider-row">
+              <span>Lock Hold:</span>
+              <input type="range" id="mhLockHoldSlider" min="250" max="2200" step="50" value="750" oninput="window.ChatHubMobileHome && window.ChatHubMobileHome.updateConfig({ lockHoldMs: parseInt(this.value, 10) })">
+              <span id="mhLockHoldVal">0.75s</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: ANIMATIONS & EXAMPLES -->
+        <div class="mh-studio-panel" id="mhPanel_anim">
+          <div class="mh-card">
+            <div class="mh-card-title">🎬 Auto-Play Transition Rules</div>
+            <label style="display:flex; align-items:center; gap:7px; font-size:11.5px; color:#e2e8f0; cursor:pointer;">
+              <input type="checkbox" id="mhAutoStageOpenChk" checked onchange="window.ChatHubMobileHome && window.ChatHubMobileHome.updateConfig({ autoTriggerFromStage: this.checked })">
+              <span><b>Stage → Phone Open:</b> Show Mobile Home Screen &amp; tap icon when MC opens an app from Stage</span>
+            </label>
+            <label style="display:flex; align-items:center; gap:7px; font-size:11.5px; color:#e2e8f0; cursor:pointer;">
+              <input type="checkbox" id="mhAutoSwitchAppsChk" checked onchange="window.ChatHubMobileHome && window.ChatHubMobileHome.updateConfig({ autoAnimateAppSwitch: this.checked })">
+              <span><b>App ↔ App Switching:</b> Animate closing/switching between WhatsApp, ChatGPT &amp; Gemini</span>
+            </label>
+            <label style="display:flex; align-items:center; gap:7px; font-size:11.5px; color:#e2e8f0; cursor:pointer;">
+              <input type="checkbox" id="mhAutoCloseStageChk" checked onchange="window.ChatHubMobileHome && window.ChatHubMobileHome.updateConfig({ autoCloseToStage: this.checked })">
+              <span><b>App → Stage Close:</b> Smoothly close app and lower phone back into the Stage Room</span>
+            </label>
+
+            <div class="mh-row-2" style="margin-top:4px;">
+              <div>
+                <div style="font-size:10px; color:#94a3b8; margin-bottom:2px;">App Switch Animation</div>
+                <select class="form-select" id="mhSwitchStyleSel" style="padding:5px 7px; font-size:11px;" onchange="window.ChatHubMobileHome && window.ChatHubMobileHome.updateConfig({ switchStyle: this.value })">
+                  <option value="close_to_home">🏠 Close to Home &amp; Tap Next</option>
+                  <option value="app_switcher">🗂️ Recents Cards Switcher</option>
+                  <option value="quick_slide">⚡ Quick Glass Slide</option>
+                </select>
+              </div>
+              <div>
+                <div style="font-size:10px; color:#94a3b8; margin-bottom:2px;">Click / Tap Visual</div>
+                <select class="form-select" id="mhTapStyleSel" style="padding:5px 7px; font-size:11px;" onchange="window.ChatHubMobileHome && window.ChatHubMobileHome.updateConfig({ tapStyle: this.value })">
+                  <option value="finger_ring">👆 Finger Tap Dot + Ripple</option>
+                  <option value="pointer_cursor">🖱️ Pointer Cursor + Ripple</option>
+                  <option value="pulse_only">✨ Icon Pulse Glow Only</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="mh-row-2" style="margin-top:4px; align-items:end;">
+              <div>
+                <div style="font-size:10px; color:#94a3b8; margin-bottom:2px;">Phone Screen-Off Close</div>
+                <select class="form-select" id="mhScreenOffSel" style="padding:5px 7px; font-size:11px;" onchange="window.ChatHubMobileHome && window.ChatHubMobileHome.updateConfig({ screenOffStyle: this.value })">
+                  <option value="crt_line">⬛ Side-Button OLED Beam Off</option>
+                  <option value="fade_black">🌑 Quick Black Screen Fade</option>
+                  <option value="none">💨 Direct Lower (No Screen Off)</option>
+                </select>
+              </div>
+              <div style="display:flex; flex-direction:column; gap:5px; padding-bottom:2px;">
+                <label style="display:flex; align-items:center; gap:6px; font-size:11px; color:#e2e8f0; cursor:pointer;"><input type="checkbox" id="mhSoundFxChk" checked onchange="window.ChatHubMobileHome && window.ChatHubMobileHome.updateConfig({ soundFxEnabled: this.checked })"> 🔊 Realistic Phone Sound FX</label>
+                <label style="display:flex; align-items:center; gap:6px; font-size:11px; color:#e2e8f0; cursor:pointer;"><input type="checkbox" id="mhSyncClockChk" checked onchange="window.ChatHubMobileHome && window.ChatHubMobileHome.updateConfig({ syncClockWithStory: this.checked })"> 🕒 Sync Clock With Story Time</label>
+                <label style="display:flex; align-items:center; gap:6px; font-size:11px; color:#e2e8f0; cursor:pointer;"><input type="checkbox" id="mhAutoClearBadgeChk" checked onchange="window.ChatHubMobileHome && window.ChatHubMobileHome.updateConfig({ autoClearBadgeOnOpen: this.checked })"> 🔔 Auto-Clear Badges Once Read</label>
+              </div>
+            </div>
+
+            <div class="stage-studio-slider-row">
+              <span>Phone Open Hold:</span>
+              <input type="range" id="mhOpenHoldSlider" min="250" max="2500" step="50" value="850" oninput="window.ChatHubMobileHome && window.ChatHubMobileHome.updateConfig({ openHoldMs: parseInt(this.value, 10) })">
+              <span id="mhOpenHoldVal">0.85s</span>
+            </div>
+            <div class="stage-studio-slider-row">
+              <span>Switch Hold:</span>
+              <input type="range" id="mhSwitchHoldSlider" min="200" max="1800" step="40" value="520" oninput="window.ChatHubMobileHome && window.ChatHubMobileHome.updateConfig({ switchHoldMs: parseInt(this.value, 10) })">
+              <span id="mhSwitchHoldVal">0.52s</span>
+            </div>
+          </div>
+
+          <div class="mh-card">
+            <div class="mh-card-title">🌟 Live Story Examples &amp; Quick Cue</div>
+            <div style="font-size:11.5px; color:#cbd5e1; line-height:1.45;">
+              Your story begins in <b>Stage</b> by default. Any <code>[SCENE: whatsapp]</code>, <code>[SCENE: chatgpt]</code>, or <code>[SCENE: gemini]</code> automatically triggers this Mobile Home animation during <b>🎬 Play</b>! You can also insert <code>[MOBILE_HOME: 1.8s]</code> if you want an extra pause on the Home Screen.
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;">
+              <button type="button" class="btn-primary-comic" style="flex:1; min-width:170px; padding:9px 12px; font-size:12px; background:linear-gradient(135deg,#0284c7,#7c3aed);" onclick="window.ChatHubMobileHome && window.ChatHubMobileHome.playExampleStory(true)">▶ Play Stage → Phone → Apps Example</button>
+              <button type="button" class="btn-secondary-comic" style="padding:9px 12px; font-size:12px;" onclick="window.ChatHubMobileHome && window.ChatHubMobileHome.closeStudioModal(); if(typeof promptMobileHomeScene==='function') promptMobileHomeScene();">+ Insert [MOBILE_HOME]</button>
+            </div>
           </div>
         </div>
       </div>
@@ -3008,9 +3829,13 @@
 </div>
 
 <script src="storage.js?v=1.3"></script>
+<script src="motion-engine.js?v=1.0"></script>
+<script src="mobile-home.js?v=1.0"></script>
 <script src="sakuga-vfx/core.js?v=1.6"></script>
 <script src="system-windows.js?v=1.0"></script>
 <script src="stage-cutout.js?v=1.0"></script>
+<script src="canva-elements.js?v=1.0"></script>
+<script src="sheet-slicer.js?v=1.0"></script>
 <script src="stage-scene.js?v=2.0"></script>
 <script src="app.js?v=3.4.8"></script>
 <script src="sakuga-vfx/sakuga-studio.js?v=1.5"></script>

@@ -68,6 +68,20 @@
     { key: 'laugh', label: 'Laughing / Joy', emoji: '🤣' }
   ];
 
+  const LEGACY_OPAQUE_SPRITE_REMAP = {
+    'assets/characters/valerie_noble_body.png': 'assets/characters/valerie_smirk.png',
+    'assets/characters/valerie_normal.png': 'assets/characters/valerie_sparkle.png',
+    'assets/characters/valerie_tea.png': 'assets/characters/valerie_disdain.png',
+    'assets/characters/valerie_cry.png': 'assets/characters/valerie_tantrum.png',
+    'assets/characters/knight_cutout.png': 'assets/characters/clean_knight.png',
+    'assets/characters/barbarian_cutout.png': 'assets/characters/clean_barbarian.png',
+    'assets/characters/ren_street_body.png': 'assets/characters/ren_smirk.png',
+    'assets/characters/ren_normal.png': 'assets/characters/ren_smirk.png',
+    'assets/characters/ren_angry.png': 'assets/characters/ren_shadow.png',
+    'assets/characters/ren_combat.png': 'assets/characters/ren_shock.png',
+    'assets/characters/ren_sad.png': 'assets/characters/ren_shadow.png'
+  };
+
   function ensureCharacterExpressions(char) {
     if (!char) return;
     if (!char.expressions || typeof char.expressions !== 'object') {
@@ -75,6 +89,13 @@
     }
     if (!char.stageSprites || typeof char.stageSprites !== 'object') {
       char.stageSprites = {};
+    }
+    Object.keys(char.stageSprites).forEach(k => {
+      const remapped = LEGACY_OPAQUE_SPRITE_REMAP[char.stageSprites[k]];
+      if (remapped) char.stageSprites[k] = remapped;
+    });
+    if (char.stageBodyUrl && LEGACY_OPAQUE_SPRITE_REMAP[char.stageBodyUrl]) {
+      char.stageBodyUrl = LEGACY_OPAQUE_SPRITE_REMAP[char.stageBodyUrl];
     }
     const nameLower = (char.name || '').toLowerCase();
     const bg = char.color || '#38bdf8';
@@ -373,30 +394,68 @@
   let cinemaSpamDelayMs = parseInt(safeGetStorage('wh_cinema_spam_delay') || '280', 10);
   let cinemaCameraEngineEnabled = safeGetStorage('wh_cinema_cam_engine') !== 'false';
   let cinemaCamTimeout = null;
+  let camFxTimer = null;
 
   /* =====================================================================
-     DYNAMIC 3-5s CINEMA CAMERA ENGINE (AUTO-ZOOM)
+     CINEMA CAMERA SCREEN FX (SHAKE, GLITCH, CHROMATIC, IMPACT FLASH — NO ZOOM)
      ===================================================================== */
-  function setCinemaCamera(camClass, durationMs = 0) {
+  function clearCinemaCameraFx() {
+    if (camFxTimer) {
+      clearTimeout(camFxTimer);
+      camFxTimer = null;
+    }
+    const rig = document.getElementById('phoneCameraRig');
+    const ov = document.getElementById('camFxOverlay');
+    if (rig) {
+      rig.classList.remove('cam-fx-shake', 'cam-fx-heavy-shake', 'cam-fx-glitch', 'cam-fx-chromatic');
+      rig.style.transform = '';
+    }
+    if (ov) {
+      ov.classList.remove('fx-glitch', 'fx-flash', 'fx-chromatic');
+    }
+  }
+
+  function triggerCameraFx(kind = 'shake', force = false) {
+    if (!force && !cinemaCameraEngineEnabled) return;
+    if (typeof document !== 'undefined' && document.body && document.body.classList.contains('chathub-fast-mode')) return;
+    const rig = document.getElementById('phoneCameraRig') || document.getElementById('phoneWrapper');
+    const ov = document.getElementById('camFxOverlay');
+    if (!rig) return;
+
+    const rigClsMap = {
+      shake: 'cam-fx-shake',
+      heavy_shake: 'cam-fx-heavy-shake',
+      glitch: 'cam-fx-glitch',
+      chromatic: 'cam-fx-chromatic',
+      flash: ''
+    };
+    const ovClsMap = {
+      glitch: 'fx-glitch',
+      flash: 'fx-flash',
+      chromatic: 'fx-chromatic',
+      heavy_shake: 'fx-flash'
+    };
+
+    const rigCls = rigClsMap[kind] !== undefined ? rigClsMap[kind] : 'cam-fx-shake';
+    const ovCls = ovClsMap[kind] || '';
+
+    clearCinemaCameraFx();
+    requestAnimationFrame(() => {
+      if (rig && rig.isConnected && rigCls) rig.classList.add(rigCls);
+      if (ov && ov.isConnected && ovCls) ov.classList.add(ovCls);
+    });
+    camFxTimer = setTimeout(() => {
+      clearCinemaCameraFx();
+    }, 390);
+  }
+  window.triggerCameraFx = triggerCameraFx;
+
+  function setCinemaCamera(fxClass) {
     if (!cinemaCameraEngineEnabled) return;
-    const wrapper = document.getElementById('phoneWrapper');
-    if (!wrapper) return;
-    if (cinemaCamTimeout) {
-      clearTimeout(cinemaCamTimeout);
-      cinemaCamTimeout = null;
-    }
-    wrapper.classList.remove('cam-zoom-left', 'cam-zoom-right', 'cam-zoom-climax', 'cam-normal');
-    if (camClass === 'cam-normal') {
-      wrapper.classList.add('cam-normal');
-      return;
-    }
-    wrapper.classList.add(camClass);
-    if (durationMs > 0) {
-      cinemaCamTimeout = setTimeout(() => {
-        if (!isCinemaPlaying) return;
-        wrapper.classList.remove('cam-zoom-left', 'cam-zoom-right', 'cam-zoom-climax');
-        wrapper.classList.add('cam-normal');
-      }, durationMs / cinemaSpeedMultiplier);
+    if (fxClass === 'glitch' || fxClass === 'shake' || fxClass === 'heavy_shake' || fxClass === 'flash' || fxClass === 'chromatic') {
+      triggerCameraFx(fxClass);
+    } else {
+      clearCinemaCameraFx();
     }
   }
 
@@ -405,11 +464,7 @@
       clearTimeout(cinemaCamTimeout);
       cinemaCamTimeout = null;
     }
-    const wrapper = document.getElementById('phoneWrapper');
-    if (wrapper) {
-      wrapper.classList.remove('cam-zoom-left', 'cam-zoom-right', 'cam-zoom-climax');
-      wrapper.classList.add('cam-normal');
-    }
+    clearCinemaCameraFx();
   }
 
   function toggleCinemaCameraEngine() {
@@ -417,15 +472,17 @@
     safeSetStorage('wh_cinema_cam_engine', cinemaCameraEngineEnabled ? 'true' : 'false');
     if (!cinemaCameraEngineEnabled) {
       resetCinemaCamera();
+    } else {
+      triggerCameraFx('glitch', true);
     }
     updateCinemaCamBtnUI();
-    showToast(cinemaCameraEngineEnabled ? '🎥 Dynamic Cinema Camera: ON' : '🎥 Dynamic Cinema Camera: OFF');
+    showToast(cinemaCameraEngineEnabled ? '📹 Camera Shake & Glitch FX: ON' : '📹 Camera Shake & Glitch FX: OFF');
   }
 
   function updateCinemaCamBtnUI() {
     const btn = document.getElementById('cinemaCamToggleBtn');
     if (btn) {
-      btn.textContent = cinemaCameraEngineEnabled ? '🎥 Cam: ON' : '🎥 Cam: OFF';
+      btn.textContent = cinemaCameraEngineEnabled ? '📹 FX: ON' : '📹 FX: OFF';
       btn.style.borderColor = cinemaCameraEngineEnabled ? '#38bdf8' : '#475569';
       btn.style.color = cinemaCameraEngineEnabled ? '#38bdf8' : '#94a3b8';
     }
@@ -534,6 +591,9 @@
     // Close the current modal
     if (currentModal) {
       currentModal.classList.remove('open');
+      if (currentModalId === 'mobileHomeModal' && window.ChatHubMobileHome && typeof window.ChatHubMobileHome.closeStudioModal === 'function') {
+        window.ChatHubMobileHome.closeStudioModal();
+      }
       if (currentModalId === 'assetManagerModal' && typeof stopCurrentAudio === 'function') {
         stopCurrentAudio();
       }
@@ -589,7 +649,7 @@
   /* =====================================================================
      MULTIVERSE STORY ENGINE: MULTI-APP SCENE & MULTI-THREAD SYSTEM
      ===================================================================== */
-  let activeAppMode = safeGetStorage('chathub_active_app') || 'whatsapp'; // 'stage' | 'whatsapp' | 'chatgpt' | 'gemini'
+  let activeAppMode = safeGetStorage('chathub_active_app') || 'stage'; // 'stage' | 'whatsapp' | 'chatgpt' | 'gemini'
   let activeGptModel = safeGetStorage('chathub_gpt_model') || 'ChatGPT 4o';
   let activeGeminiModel = safeGetStorage('chathub_gemini_model') || 'Gemini 1.5 Pro';
 
@@ -694,9 +754,57 @@
   function isStageTimelineEvent(m) {
     if (!m) return false;
     if (m.sceneContext === 'stage') return true;
-    if (m.type === 'stage_bg' || m.type === 'stage_enter' || m.type === 'stage_exit' || m.type === 'stage_pov' || m.type === 'stage_bubble') return true;
+    if (m.type === 'stage_bg' || m.type === 'stage_enter' || m.type === 'stage_exit' || m.type === 'stage_pov' || m.type === 'stage_bubble' || m.type === 'stage_sys_hide') return true;
     if (m.type === 'app_switch' && m.targetApp === 'stage') return true;
     return false;
+  }
+
+  function sanitizeStoryScenesIsolation() {
+    if (!storyScenes || typeof storyScenes !== 'object') storyScenes = {};
+    if (!Array.isArray(storyScenes.stage)) storyScenes.stage = [];
+    if (!Array.isArray(storyScenes.whatsapp)) storyScenes.whatsapp = [];
+    if (!Array.isArray(storyScenes.episodeTimeline)) storyScenes.episodeTimeline = [];
+
+    storyScenes.stage.forEach(m => {
+      if (m && m.type !== 'app_switch' && m.type !== 'mobile_home' && m.type !== 'chat_mode_switch') {
+        m.sceneContext = 'stage';
+      }
+    });
+    storyScenes.whatsapp.forEach(m => {
+      if (m && !m.sceneContext && m.type !== 'app_switch' && m.type !== 'mobile_home' && !isStageTimelineEvent(m)) {
+        m.sceneContext = 'whatsapp';
+      }
+    });
+
+    if (storyScenes.episodeTimeline.length > 0) {
+      const hasLegacyStarterSwitch = storyScenes.episodeTimeline.some(x => x && x.id === 'm_st_sw_wa');
+      storyScenes.episodeTimeline = storyScenes.episodeTimeline.filter(m => m && !(m.id && String(m.id).startsWith('m_sw_keep_')));
+
+      const stageIds = new Set(storyScenes.stage.map(m => m && m.id).filter(Boolean));
+      const waIds = new Set(storyScenes.whatsapp.map(m => m && m.id).filter(Boolean));
+
+      storyScenes.episodeTimeline.forEach(m => {
+        if (!m || m.type === 'app_switch' || m.type === 'mobile_home' || m.type === 'chat_mode_switch') return;
+        if (stageIds.has(m.id)) m.sceneContext = 'stage';
+        else if (waIds.has(m.id) && !isStageTimelineEvent(m)) m.sceneContext = 'whatsapp';
+      });
+
+      if (hasLegacyStarterSwitch) {
+        storyScenes.episodeTimeline.forEach(m => {
+          if (m && m.sceneContext === 'stage' && m.type !== 'app_switch' && !stageIds.has(m.id)) {
+            storyScenes.stage.push(m);
+            stageIds.add(m.id);
+          }
+        });
+        storyScenes.episodeTimeline = [];
+      } else {
+        const hasRealMultiSwitch = storyScenes.episodeTimeline.some(m => m && (m.type === 'app_switch' || m.type === 'mobile_home'));
+        const distinctExplicitApps = new Set(storyScenes.episodeTimeline.map(m => m && m.sceneContext).filter(Boolean));
+        if (!hasRealMultiSwitch && distinctExplicitApps.size <= 1) {
+          storyScenes.episodeTimeline = [];
+        }
+      }
+    }
   }
 
   function syncMsgPatchToTimeline(msgId, patchObj) {
@@ -713,6 +821,60 @@
     if (Array.isArray(storyScenes.whatsapp)) applyPatch(storyScenes.whatsapp.find(x => x && x.id === msgId));
   }
 
+  function appendCreatedMessageToStores(newMsg) {
+    if (!newMsg) return;
+    if (!newMsg.sceneContext) {
+      newMsg.sceneContext = activeAppMode === 'stage' ? 'stage' : (activeAppMode || 'whatsapp');
+    }
+    messages.push(newMsg);
+    if (activeAppMode === 'stage' && Array.isArray(storyScenes.stage) && storyScenes.stage !== messages) {
+      storyScenes.stage.push(newMsg);
+    } else if (activeAppMode === 'whatsapp' && Array.isArray(storyScenes.whatsapp) && storyScenes.whatsapp !== messages) {
+      storyScenes.whatsapp.push(newMsg);
+    }
+    if (Array.isArray(storyScenes.episodeTimeline) && storyScenes.episodeTimeline.length > 0) {
+      if (activeAppMode === 'stage') {
+        let lastApp = 'stage';
+        let firstNonStageIdx = -1;
+        storyScenes.episodeTimeline.forEach((m, idx) => {
+          if (m && m.type === 'app_switch' && m.targetApp) {
+            lastApp = m.targetApp;
+            if (firstNonStageIdx < 0 && m.targetApp !== 'stage') firstNonStageIdx = idx;
+          } else if (m && m.type === 'chat_mode_switch') {
+            lastApp = 'whatsapp';
+            if (firstNonStageIdx < 0) firstNonStageIdx = idx;
+          } else if (m && m.sceneContext && ['stage', 'whatsapp', 'chatgpt', 'gemini'].includes(m.sceneContext)) {
+            lastApp = m.sceneContext;
+            if (firstNonStageIdx < 0 && m.sceneContext !== 'stage') firstNonStageIdx = idx;
+          }
+        });
+        if (lastApp === 'stage') {
+          storyScenes.episodeTimeline.push(newMsg);
+        } else if (firstNonStageIdx >= 0) {
+          storyScenes.episodeTimeline.splice(firstNonStageIdx, 0, newMsg);
+        } else {
+          storyScenes.episodeTimeline.push(newMsg);
+        }
+      } else {
+        let lastApp = 'stage';
+        storyScenes.episodeTimeline.forEach(m => {
+          if (m && m.type === 'app_switch' && m.targetApp) lastApp = m.targetApp;
+          else if (m && m.sceneContext && ['stage', 'whatsapp', 'chatgpt', 'gemini'].includes(m.sceneContext)) lastApp = m.sceneContext;
+        });
+        if (lastApp !== activeAppMode) {
+          storyScenes.episodeTimeline.push({
+            id: 'm_sw_auto_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+            type: 'app_switch',
+            targetApp: activeAppMode,
+            preDelayMs: 600,
+            delayMs: 900
+          });
+        }
+        storyScenes.episodeTimeline.push(newMsg);
+      }
+    }
+  }
+
   function syncCurrentAppMessagesToStorage() {
     if (activeAppMode === 'stage') {
       storyScenes.stage = messages;
@@ -727,17 +889,22 @@
     }
   }
 
-  function switchAppMode(newApp, isCinemaTransition = false) {
+  let mainComposerBeatMode = 'speech'; // 'speech' | 'thought' | 'banner'
+  let mainComposerFx = ''; // '' | 'shake' | 'heavy_shake' | 'glitch' | 'flash'
+
+  function switchAppMode(newApp, isCinemaTransition = false, skipSave = false) {
     if (!['stage', 'whatsapp', 'chatgpt', 'gemini'].includes(newApp)) return;
 
-    if (!isCinemaTransition) {
+    if (!isCinemaTransition && !skipSave) {
       // 1. Save active scene messages
       syncCurrentAppMessagesToStorage();
     }
 
     // 2. Switch mode
     activeAppMode = newApp;
-    safeSetStorage('chathub_active_app', activeAppMode);
+    if (!skipSave && !isCinemaTransition) {
+      safeSetStorage('chathub_active_app', activeAppMode);
+    }
 
     if (!isCinemaTransition) {
       // 3. Load target messages
@@ -774,10 +941,12 @@
     // 5. Update input placeholder & header labels
     const inputEl = document.getElementById('chatMessageInput');
     if (inputEl) {
-      if (activeAppMode === 'chatgpt') inputEl.placeholder = 'Message ' + activeGptModel + '...';
+      if (activeAppMode === 'stage') inputEl.placeholder = 'Write MAIN scene line, thought, or narrator banner...';
+      else if (activeAppMode === 'chatgpt') inputEl.placeholder = 'Message ' + activeGptModel + '...';
       else if (activeAppMode === 'gemini') inputEl.placeholder = 'Ask ' + activeGeminiModel + '...';
       else inputEl.placeholder = 'Type a message...';
     }
+    if (typeof updateMainComposerStripUI === 'function') updateMainComposerStripUI();
 
     const gptModelLabel = document.getElementById('gptCurrentModelLabel');
     if (gptModelLabel) gptModelLabel.textContent = activeGptModel;
@@ -801,10 +970,12 @@
       renderDirectorStrip();
       renderChatStream();
       updateGlobalSettingsModalUI();
-      saveStudioState();
+      if (!skipSave) {
+        saveStudioState();
 
-      const appTitles = { stage: '🎭 Story Stage / Room', whatsapp: '📱 WhatsApp Scene', chatgpt: '🤖 ChatGPT Scene', gemini: '✨ Gemini Scene' };
-      showToast(appTitles[activeAppMode] || 'Scene Switched');
+        const appTitles = { stage: '🏠 MAIN Mode', whatsapp: '📱 WhatsApp Scene', chatgpt: '🤖 ChatGPT Scene', gemini: '✨ Gemini Scene' };
+        showToast(appTitles[activeAppMode] || 'Scene Switched');
+      }
     }
   }
 
@@ -854,12 +1025,12 @@
 
     const deckBtn = document.getElementById('deckQuickAppBtn');
     if (deckBtn) {
-      const appEmojis = { stage: '🎭 Stage', whatsapp: '💬 WA', chatgpt: '🤖 GPT', gemini: '✨ Gemini' };
+      const appEmojis = { stage: '🏠 Main', whatsapp: '💬 WA', chatgpt: '🤖 GPT', gemini: '✨ Gemini' };
       deckBtn.textContent = appEmojis[activeAppMode] || '📱 App';
     }
 
     const stageStats = document.getElementById('stageSceneStats');
-    if (stageStats) stageStats.textContent = `Full-screen anime room • ${(storyScenes.stage || []).length} lines`;
+    if (stageStats) stageStats.textContent = `Full-screen scene & page studio • ${(storyScenes.stage || []).length} pages`;
 
     const waStats = document.getElementById('waSceneStats');
     if (waStats) waStats.textContent = `Group squad chat • ${(storyScenes.whatsapp || []).length} lines`;
@@ -883,7 +1054,7 @@
     const curIdx = apps.indexOf(activeAppMode);
     const nextApp = apps[(curIdx + 1) % apps.length];
     switchAppMode(nextApp);
-    const appTitles = { stage: 'Story Stage', whatsapp: 'WhatsApp', chatgpt: 'ChatGPT', gemini: 'Google Gemini' };
+    const appTitles = { stage: 'MAIN Mode', whatsapp: 'WhatsApp', chatgpt: 'ChatGPT', gemini: 'Google Gemini' };
     showToast(`📱 Active App: ${appTitles[nextApp]}`);
   }
 
@@ -1800,14 +1971,14 @@ function playSciFiChimeSound() {
     if (nowMs - lastSynthSfxAt < 65) return;
     lastSynthSfxAt = nowMs;
     switch (sfxKey) {
-      case 'punch': playPunchSound(); triggerScreenShake(); break;
-      case 'sword': playSwordSlashSound(); triggerScreenShake(); break;
-      case 'vineboom': playVineBoomSound(); triggerScreenShake(); break;
-      case 'sting': playAnimeStingSound(); break;
-      case 'scifi': playSciFiChimeSound(); break;
+      case 'punch': playPunchSound(); triggerCameraFx('heavy_shake'); break;
+      case 'sword': playSwordSlashSound(); triggerCameraFx('heavy_shake'); break;
+      case 'vineboom': playVineBoomSound(); triggerCameraFx('heavy_shake'); break;
+      case 'sting': playAnimeStingSound(); triggerCameraFx('flash'); break;
+      case 'scifi': playSciFiChimeSound(); triggerCameraFx('glitch'); break;
       case 'boing': playBoingSound(); break;
-      case 'boom': playBoomSound(); triggerScreenShake(); break;
-      case 'shock': playShockSound(); triggerScreenShake(); break;
+      case 'boom': playBoomSound(); triggerCameraFx('heavy_shake'); break;
+      case 'shock': playShockSound(); triggerCameraFx('flash'); break;
       case 'sad': playSadSlideSound(); break;
       case 'sparkle': playSparkleSound(); break;
       default: playPopSound(charPitch); break;
@@ -1867,14 +2038,15 @@ function playSciFiChimeSound() {
       playBoingSound();
     } else if (expr === 'angry' || expr === 'rage' || expr === 'combat') {
       playBoomSound();
-      triggerScreenShake();
+      triggerCameraFx('heavy_shake');
     } else if (expr === 'shock' || expr === 'panic' || expr === 'surprise') {
       playShockSound();
-      triggerScreenShake();
+      triggerCameraFx('flash');
     } else if (expr === 'love' || expr === 'blush' || expr === 'flustered') {
       playSparkleSound();
     } else if (expr === 'shadow' || expr === 'creepy') {
       playScifiSound();
+      triggerCameraFx('glitch');
     } else if (expr === 'smirk' || expr === 'scheming' || expr === 'proud') {
       playPopSound(charPitch * 1.15);
     } else {
@@ -1888,6 +2060,7 @@ function playSciFiChimeSound() {
     const nowMs = performance.now();
     if (nowMs - lastScreenShakeAt < 180) return;
     lastScreenShakeAt = nowMs;
+    triggerCameraFx('shake');
     const wrapper = document.getElementById('phoneWrapper');
     if (!wrapper) return;
     wrapper.classList.remove('screen-shake-active');
@@ -2029,8 +2202,20 @@ function playSciFiChimeSound() {
   function loadStudioState() {
     const raw = safeGetStorage(STORAGE_KEY);
     if (!raw) {
+      ensureAiCastMembers();
       ensureDefaultCastMembers();
       characters.forEach(c => ensureCharacterExpressions(c));
+      // Seed MAIN Mode as default starter while keeping WhatsApp starter separate (zero auto-jump unless scripted)
+      const starterWa = Array.isArray(messages) ? messages.slice() : [];
+      storyScenes.whatsapp = starterWa;
+      const starterStage = [
+        { id: 'm_st_0', type: 'divider', text: 'EPISODE 1: THE 4D POCKET CRISIS', sceneContext: 'stage', delayMs: 1100 },
+        { id: 'm_st_1', type: 'text', charId: 'c1', text: 'Wait... why is my phone blowing up with notifications right now?!', expr: 'shock', sceneContext: 'stage', time: '4:11 PM' }
+      ];
+      storyScenes.stage = starterStage;
+      storyScenes.episodeTimeline = [];
+      sanitizeStoryScenesIsolation();
+      messages = activeAppMode === 'stage' ? storyScenes.stage : starterWa;
       return;
     }
     try {
@@ -2064,6 +2249,7 @@ function playSciFiChimeSound() {
       if (Array.isArray(parsed.messages) && (!storyScenes.whatsapp || storyScenes.whatsapp.length === 0)) {
         storyScenes.whatsapp = parsed.messages;
       }
+      sanitizeStoryScenesIsolation();
       if (parsed.activeAppMode && ['stage', 'whatsapp', 'chatgpt', 'gemini'].includes(parsed.activeAppMode)) {
         activeAppMode = parsed.activeAppMode;
       }
@@ -2503,8 +2689,12 @@ function playSciFiChimeSound() {
     document.getElementById('chatMessageInput').focus();
   }
 
-  function deleteMessageById(msgId, toastLabel = '🗑️ Message deleted') {
+  function deleteMessageById(msgId, toastLabel = '🗑️ Page deleted') {
     if (!msgId) return;
+    const isStageMsg = (activeAppMode === 'stage') || (Array.isArray(storyScenes.stage) && storyScenes.stage.some(m => m && m.id === msgId));
+    if (isStageMsg && typeof pushMainUndoSnapshot === 'function') {
+      pushMainUndoSnapshot('Delete Page');
+    }
     const before = messages.length;
     messages = messages.filter(m => m.id !== msgId);
     let removedFromScenes = false;
@@ -2526,7 +2716,7 @@ function playSciFiChimeSound() {
     saveStudioState();
     renderChatStream();
     updateMultiSelectBarUi();
-    showToast(toastLabel);
+    showToast(toastLabel, isStageMsg ? { actionLabel: '↩ Undo', onAction: undoLastMainAction } : {});
   }
 
   function handleStickerMessageClick(msgId, ev) {
@@ -2887,7 +3077,9 @@ function playSciFiChimeSound() {
       cinemaChoiceAutoTimer = null;
     }
 
-    const msg = messages.find(m => m.id === msgId) || (activeWaitingChoiceMsg && activeWaitingChoiceMsg.id === msgId ? activeWaitingChoiceMsg : null);
+    const msg = (isCinemaPlaying && activeWaitingChoiceMsg && activeWaitingChoiceMsg.id === msgId)
+      ? activeWaitingChoiceMsg
+      : (messages.find(m => m.id === msgId) || (activeWaitingChoiceMsg && activeWaitingChoiceMsg.id === msgId ? activeWaitingChoiceMsg : null));
     if (!msg || !msg.options || !msg.options[optIdx]) return;
 
     msg.selectedIdx = optIdx;
@@ -2912,6 +3104,9 @@ function playSciFiChimeSound() {
           } else {
             check.textContent = isFailChoice ? '✕' : '✓';
           }
+          if (window.ChatHubMotion && typeof window.ChatHubMotion.burstFromElement === 'function') {
+            window.ChatHubMotion.burstFromElement(btn, isFailChoice ? 'reject' : 'accept', 18);
+          }
         } else if (check) {
           check.remove();
         }
@@ -2920,12 +3115,13 @@ function playSciFiChimeSound() {
       if (pill) pill.textContent = '✓ DECIDED';
     }
 
-    saveStudioState();
+    if (!isCinemaPlaying) saveStudioState();
     showToast(`🎮 Selected: "${selectedOpt.label}"!`);
 
     if (isCinemaWaitingForChoice) {
       isCinemaWaitingForChoice = false;
       activeWaitingChoiceMsg = null;
+      const holdChoiceMs = Math.max(480, Math.round(1150 / Math.max(0.4, cinemaSpeedMultiplier || 1)));
       setTimeout(() => {
         if (window.ChatHubStage && typeof window.ChatHubStage.hideSpotlight === 'function') {
           window.ChatHubStage.hideSpotlight();
@@ -2933,7 +3129,7 @@ function playSciFiChimeSound() {
         if (typeof resumeCinemaAfterChoiceCallback === 'function') {
           resumeCinemaAfterChoiceCallback(selectedOpt);
         }
-      }, 520);
+      }, holdChoiceMs);
     }
   }
   window.handleSelectChoiceOption = handleSelectChoiceOption;
@@ -2956,13 +3152,29 @@ function playSciFiChimeSound() {
   }
 
   function buildMessageRowElement(msg, index, listToRender) {
+    if (msg.type === 'mobile_home') {
+      const banner = document.createElement('div');
+      banner.className = 'scene-switch-banner';
+      banner.title = 'Mobile Home Quick Scene (Auto-Play Only — Click to Edit/Delete)';
+      const holdSec = ((Number(msg.delayMs) || 1600) / 1000).toFixed(1).replace(/\.0$/, '');
+      banner.innerHTML = `
+        <div class="scene-switch-pill" style="border-color: rgba(56, 189, 248, 0.55); background: rgba(14, 116, 144, 0.22);">
+          <span class="scene-switch-icon">📱</span>
+          <span class="scene-switch-label" style="color: #7dd3fc;">MOBILE HOME SCREEN (${holdSec}s • AUTO-PLAY)</span>
+          ${msg.note ? `<span class="scene-switch-note">(${escapeHtml(msg.note)})</span>` : ''}
+        </div>
+      `;
+      banner.onclick = () => openMessageEditModal(msg.id);
+      return banner;
+    }
+
     if (msg.type === 'app_switch') {
       const banner = document.createElement('div');
       banner.className = 'scene-switch-banner';
       banner.title = 'Click to edit or delete Scene Transition';
       const targetApp = msg.targetApp || 'whatsapp';
-      const icon = targetApp === 'stage' ? '🎭' : (targetApp === 'chatgpt' ? '🤖' : (targetApp === 'gemini' ? '✨' : '📱'));
-      const appName = targetApp === 'stage' ? 'Story Stage' : (targetApp === 'chatgpt' ? 'ChatGPT' : (targetApp === 'gemini' ? 'Gemini' : 'WhatsApp'));
+      const icon = targetApp === 'stage' ? '🏠' : (targetApp === 'chatgpt' ? '🤖' : (targetApp === 'gemini' ? '✨' : '📱'));
+      const appName = targetApp === 'stage' ? 'MAIN Mode' : (targetApp === 'chatgpt' ? 'ChatGPT' : (targetApp === 'gemini' ? 'Gemini' : 'WhatsApp'));
       banner.innerHTML = `
         <div class="scene-switch-pill">
           <span class="scene-switch-icon">${icon}</span>
@@ -2974,7 +3186,7 @@ function playSciFiChimeSound() {
       return banner;
     }
 
-    if (msg.type === 'stage_bg' || msg.type === 'stage_enter' || msg.type === 'stage_exit' || msg.type === 'stage_pov' || msg.type === 'stage_bubble') {
+    if (msg.type === 'stage_bg' || msg.type === 'stage_enter' || msg.type === 'stage_exit' || msg.type === 'stage_pov' || msg.type === 'stage_bubble' || msg.type === 'stage_sys_hide') {
       const banner = document.createElement('div');
       banner.className = 'scene-switch-banner';
       banner.title = 'Stage Direction Cue (Click to Edit/Delete)';
@@ -2982,7 +3194,8 @@ function playSciFiChimeSound() {
       if (msg.type === 'stage_bg') labelTxt = `🖼️ STAGE BG ➔ ${msg.bgTarget || 'dark_room'}${msg.mood ? ' (' + msg.mood + ')' : ''}`;
       else if (msg.type === 'stage_enter') labelTxt = `🧍 STAGE ENTER ➔ ${msg.charName || msg.charId || 'Cast'} (${msg.side || 'left'}, ${msg.anim || 'auto'})`;
       else if (msg.type === 'stage_exit') labelTxt = `🚪 STAGE EXIT ➔ ${msg.charName || msg.charId || 'Cast'}`;
-      else if (msg.type === 'stage_pov') labelTxt = `👁️ STAGE MC POV ➔ ${msg.povEnabled ? 'ON (First-Person)' : 'OFF'}`;
+      else if (msg.type === 'stage_pov') labelTxt = `👁️ STAGE POV ➔ ${msg.povEnabled ? (`ON (${msg.povCharName || 'MC'})`) : 'OFF'}`;
+      else if (msg.type === 'stage_sys_hide') labelTxt = `🖥️ CLOSE POV SYSTEM HUD`;
       else if (msg.type === 'stage_bubble') labelTxt = `💬 STAGE BUBBLE STYLE ➔ ${msg.bubbleStyle || 'manga_round'}`;
       banner.innerHTML = `
         <div class="scene-switch-pill" style="border-color: rgba(168, 85, 247, 0.45); background: rgba(88, 28, 135, 0.22);">
@@ -3131,7 +3344,7 @@ if (msg.type === 'quest') {
     const row = document.createElement('div');
     row.className = `msg-row ${effectiveSide} expr-style-${expr}${isGroupedFollowup ? ' grouped-followup' : ''}`;
 
-    const tickHtml = effectiveSide === 'right' ? '<span class="read-ticks">✓✓</span>' : '';
+    const tickHtml = (effectiveSide === 'right' && activeAppMode === 'whatsapp') ? '<span class="read-ticks">✓✓</span>' : '';
 
     // Quoted Reply Box HTML
     let replyBoxHtml = '';
@@ -3516,6 +3729,155 @@ if (msg.type === 'quest') {
     }, durationMs);
   }
 
+  let stageAttachCurrentPage = true;
+  let stageComposerSamePage = false;
+  let lastStageSendSig = '';
+  let lastStageSendAt = 0;
+
+  function findTargetStagePageForAttach() {
+    if (activeAppMode !== 'stage') return null;
+    const active = (window.ChatHubStage && typeof window.ChatHubStage.getActivePreviewMsg === 'function')
+      ? window.ChatHubStage.getActivePreviewMsg() : null;
+    if (active) return active;
+    const list = (Array.isArray(storyScenes.stage) && storyScenes.stage.length) ? storyScenes.stage : messages;
+    for (let i = list.length - 1; i >= 0; i--) {
+      if (list[i] && ['text', 'divider', 'system', 'quest', 'sfx', 'syswindow', 'choice', 'image', 'sticker'].includes(list[i].type)) {
+        return list[i];
+      }
+    }
+    return null;
+  }
+
+  function updateStageComposerToggleUi() {
+    const btn = document.getElementById('stageComposerSamePageBtn');
+    if (!btn) return;
+    btn.classList.toggle('is-active', stageComposerSamePage);
+    btn.textContent = stageComposerSamePage ? '📌 Same Page' : '➕ Page';
+  }
+
+  function toggleStageAttachMode(force) {
+    stageAttachCurrentPage = force !== undefined ? Boolean(force) : !stageAttachCurrentPage;
+    renderDrawerContent();
+    showToast(stageAttachCurrentPage
+      ? '📌 Stickers & Images attach onto Current Main Page'
+      : '➕ Stickers & Images create a New Main Page');
+  }
+  window.toggleStageAttachMode = toggleStageAttachMode;
+
+  function toggleStageComposerSamePage(force) {
+    stageComposerSamePage = force !== undefined ? Boolean(force) : !stageComposerSamePage;
+    updateStageComposerToggleUi();
+    showToast(stageComposerSamePage
+      ? '📌 Same-Page Mode ON: typed messages combine into Current Main Page'
+      : '➕ New Page Mode ON: each message adds the next Main Page');
+  }
+  window.toggleStageComposerSamePage = toggleStageComposerSamePage;
+
+  function attachStageStickerToMsg(targetMsg, char, stickerObj, exprToUse) {
+    if (!targetMsg || !stickerObj) return false;
+    const cleanStk = {
+      id: stickerObj.id || null,
+      emoji: stickerObj.emoji || null,
+      imageUrl: stickerObj.imageUrl || stickerObj.data || stickerObj.url || null,
+      label: stickerObj.label || '',
+      bg: stickerObj.bg || null,
+      sfx: stickerObj.sfx || null,
+      customAudioData: stickerObj.customAudioData || null,
+      customAudioLabel: stickerObj.customAudioLabel || null
+    };
+    if (targetMsg.type === 'sticker') {
+      targetMsg.charId = (char && char.id) || targetMsg.charId;
+      targetMsg.stickerData = cleanStk;
+      targetMsg.sfx = cleanStk.sfx;
+      targetMsg.customAudioData = cleanStk.customAudioData;
+      targetMsg.customAudioLabel = cleanStk.customAudioLabel;
+      syncMsgPatchToTimeline(targetMsg.id, {
+        charId: targetMsg.charId,
+        stickerData: cleanStk,
+        sfx: cleanStk.sfx,
+        customAudioData: cleanStk.customAudioData,
+        customAudioLabel: cleanStk.customAudioLabel
+      });
+    } else {
+      targetMsg.attachedSticker = {
+        charId: (char && char.id) || targetMsg.charId,
+        stickerData: cleanStk,
+        expr: exprToUse || 'normal',
+        sfx: cleanStk.sfx,
+        customAudioData: cleanStk.customAudioData,
+        customAudioLabel: cleanStk.customAudioLabel
+      };
+      syncMsgPatchToTimeline(targetMsg.id, { attachedSticker: targetMsg.attachedSticker });
+    }
+    return true;
+  }
+
+  function attachStageImageToMsg(targetMsg, imageUrl, label) {
+    if (!targetMsg || !imageUrl) return false;
+    if (targetMsg.type === 'image') {
+      targetMsg.imageUrl = imageUrl;
+      targetMsg.label = label || targetMsg.label || 'Photo';
+      syncMsgPatchToTimeline(targetMsg.id, { imageUrl: targetMsg.imageUrl, label: targetMsg.label });
+    } else {
+      targetMsg.attachedImageUrl = imageUrl;
+      targetMsg.attachedImageLabel = label || 'Photo';
+      syncMsgPatchToTimeline(targetMsg.id, { attachedImageUrl: targetMsg.attachedImageUrl, attachedImageLabel: targetMsg.attachedImageLabel });
+    }
+    return true;
+  }
+
+  function updateMainComposerStripUI() {
+    const strip = document.getElementById('stageComposerStrip');
+    if (strip) {
+      strip.querySelectorAll('.stage-beat-pill').forEach(btn => {
+        btn.classList.toggle('is-active', btn.dataset.beat === mainComposerBeatMode);
+      });
+    }
+    const fxBtn = document.getElementById('stageComposerFxBtn');
+    if (fxBtn) {
+      const fxMeta = {
+        '': { label: '📹 No FX', cls: false },
+        shake: { label: '💢 Shake', cls: true },
+        heavy_shake: { label: '💥 Slam', cls: true },
+        glitch: { label: '⚡ Glitch', cls: true },
+        flash: { label: '🌟 Flash', cls: true }
+      }[mainComposerFx] || { label: '📹 No FX', cls: false };
+      fxBtn.textContent = fxMeta.label;
+      fxBtn.classList.toggle('has-fx', fxMeta.cls);
+    }
+    const locBadge = document.getElementById('stageComposerLocBadge');
+    if (locBadge) {
+      const stList = (activeAppMode === 'stage' ? messages : (storyScenes.stage || [])) || [];
+      const count = stList.filter(m => m && ['text', 'divider', 'system', 'quest', 'sfx', 'syswindow', 'choice', 'image', 'sticker'].includes(m.type)).length;
+      locBadge.textContent = count > 0 ? `🎬 MAIN • #${count}` : '🎬 MAIN SCENE';
+    }
+  }
+
+  function setMainComposerBeatMode(mode) {
+    if (!['speech', 'thought', 'banner'].includes(mode)) return;
+    mainComposerBeatMode = mode;
+    updateMainComposerStripUI();
+    const inp = document.getElementById('chatMessageInput');
+    if (inp && activeAppMode === 'stage') {
+      if (mode === 'thought') inp.placeholder = 'Write inner thought bubble for MAIN scene...';
+      else if (mode === 'banner') inp.placeholder = 'Write narrator / scene title banner card...';
+      else inp.placeholder = 'Write MAIN scene line, thought, or narrator banner...';
+      inp.focus();
+    }
+  }
+
+  function cycleMainComposerFx() {
+    const order = ['', 'shake', 'heavy_shake', 'glitch', 'flash'];
+    const nextIdx = (order.indexOf(mainComposerFx) + 1) % order.length;
+    mainComposerFx = order[nextIdx];
+    updateMainComposerStripUI();
+    if (mainComposerFx && typeof triggerCameraFx === 'function') {
+      triggerCameraFx(mainComposerFx, true);
+    }
+  }
+  window.setMainComposerBeatMode = setMainComposerBeatMode;
+  window.cycleMainComposerFx = cycleMainComposerFx;
+
   function sendUserMessage() {
     flushPendingLiveMessage();
     const input = document.getElementById('chatMessageInput');
@@ -3527,12 +3889,19 @@ if (msg.type === 'quest') {
       if (!qText) return;
       input.value = '';
       autoResizeComposerInput(input);
-      messages.push({
+      const questMsg = {
         id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
         type: 'quest',
+        sceneContext: activeAppMode === 'stage' ? 'stage' : activeAppMode,
         title: 'SYSTEM QUEST ALERT',
         text: qText
-      });
+      };
+      if (activeAppMode === 'stage' && mainComposerFx) {
+        questMsg.cameraFx = mainComposerFx;
+        mainComposerFx = '';
+        updateMainComposerStripUI();
+      }
+      appendCreatedMessageToStores(questMsg);
       saveStudioState();
       renderChatStream();
       if (window.ChatHubVfx) {
@@ -3546,11 +3915,77 @@ if (msg.type === 'quest') {
     const char = characters.find(c => c.id === currentCharId) || characters[0];
     const exprToUse = currentExpr;
     const replyIdToUse = activeReplyMsgId;
+    if (activeAppMode === 'stage') {
+      const sig = `${char.id}|${text}|${mainComposerBeatMode}`;
+      const now = Date.now();
+      if (sig === lastStageSendSig && (now - lastStageSendAt) < 650) return;
+      lastStageSendSig = sig;
+      lastStageSendAt = now;
+    }
     input.value = '';
     autoResizeComposerInput(input);
     clearActiveReply();
 
     const commitFn = () => {
+      if (activeAppMode === 'stage' && mainComposerBeatMode === 'banner') {
+        const bannerMsg = {
+          id: 'm_div_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          type: 'divider',
+          text,
+          sceneContext: 'stage',
+          delayMs: 1450
+        };
+        if (mainComposerFx) {
+          bannerMsg.cameraFx = mainComposerFx;
+          mainComposerFx = '';
+          updateMainComposerStripUI();
+        }
+        appendCreatedMessageToStores(bannerMsg);
+        scheduleSaveStudioState();
+        if (window.ChatHubStage && typeof window.ChatHubStage.renderPreviewSnapshot === 'function') {
+          const stageList = (storyScenes.stage && storyScenes.stage.length) ? storyScenes.stage : messages;
+          const stepCount = stageList.filter(m => ['text', 'divider', 'system', 'quest', 'sfx', 'syswindow', 'choice', 'image', 'sticker'].includes(m.type)).length;
+          window.ChatHubStage.renderPreviewSnapshot(stageList, Math.max(0, stepCount - 1));
+        }
+        if (soundEnabled) playSciFiChimeSound();
+        showToast('📢 Narrator Banner added to MAIN Scene!');
+        return;
+      }
+
+      if (activeAppMode === 'stage' && stageComposerSamePage) {
+        const targetMsg = findTargetStagePageForAttach();
+        if (targetMsg && targetMsg.type === 'text') {
+          if (typeof pushMainUndoSnapshot === 'function') pushMainUndoSnapshot('Combine onto Page');
+          if (targetMsg.charId === char.id) {
+            targetMsg.text = targetMsg.text ? `${targetMsg.text}\n${text}` : text;
+            if (exprToUse) targetMsg.expr = exprToUse;
+            if (mainComposerFx) targetMsg.cameraFx = mainComposerFx;
+            syncMsgPatchToTimeline(targetMsg.id, { text: targetMsg.text, expr: targetMsg.expr, cameraFx: targetMsg.cameraFx });
+          } else {
+            if (!Array.isArray(targetMsg.stageCoLines)) targetMsg.stageCoLines = [];
+            targetMsg.stageCoLines.push({
+              id: `${targetMsg.id}_co_${Date.now().toString(36)}`,
+              charId: char.id,
+              text,
+              expr: exprToUse || 'normal'
+            });
+            targetMsg.stageCoLines = targetMsg.stageCoLines.slice(-2);
+            if (mainComposerFx) targetMsg.cameraFx = mainComposerFx;
+            syncMsgPatchToTimeline(targetMsg.id, { stageCoLines: targetMsg.stageCoLines, cameraFx: targetMsg.cameraFx });
+          }
+          if (mainComposerFx) {
+            mainComposerFx = '';
+            updateMainComposerStripUI();
+          }
+          scheduleSaveStudioState();
+          if (window.ChatHubStage && typeof window.ChatHubStage.renderPreviewSnapshot === 'function') {
+            window.ChatHubStage.renderPreviewSnapshot(messages);
+          }
+          if (soundEnabled) playPopSound(char.pitch || 1.05);
+          showToast('📌 Combined text into Current Main Page!', { actionLabel: '↩ Undo', onAction: undoLastMainAction });
+          return;
+        }
+      }
       const newMsg = {
         id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
         type: 'text',
@@ -3561,20 +3996,19 @@ if (msg.type === 'quest') {
         replyToId: replyIdToUse || null,
         time: getNextStoryTime()
       };
-      if (['think', 'thought'].includes(String(exprToUse || '').toLowerCase())) {
+      if (['think', 'thought'].includes(String(exprToUse || '').toLowerCase()) || (activeAppMode === 'stage' && mainComposerBeatMode === 'thought')) {
         newMsg.stageBubbleType = 'thought';
       }
-      messages.push(newMsg);
-      if (activeAppMode === 'stage' && Array.isArray(storyScenes.stage) && storyScenes.stage !== messages) {
-        storyScenes.stage.push(newMsg);
+      if (activeAppMode === 'stage' && mainComposerFx) {
+        newMsg.cameraFx = mainComposerFx;
+        mainComposerFx = '';
+        updateMainComposerStripUI();
       }
-      if (Array.isArray(storyScenes.episodeTimeline) && storyScenes.episodeTimeline.length > 0) {
-        storyScenes.episodeTimeline.push(newMsg);
-      }
+      appendCreatedMessageToStores(newMsg);
       scheduleSaveStudioState();
       if (activeAppMode === 'stage' && window.ChatHubStage && typeof window.ChatHubStage.renderPreviewSnapshot === 'function') {
         const stageList = (storyScenes.stage && storyScenes.stage.length) ? storyScenes.stage : messages;
-        const stepCount = stageList.filter(m => ['text', 'divider', 'system', 'quest', 'sfx'].includes(m.type)).length;
+        const stepCount = stageList.filter(m => ['text', 'divider', 'system', 'quest', 'sfx', 'syswindow', 'choice', 'image', 'sticker'].includes(m.type)).length;
         window.ChatHubStage.renderPreviewSnapshot(stageList, Math.max(0, stepCount - 1));
         if (soundEnabled) playPopSound(char.pitch || 1.05);
         return;
@@ -3600,6 +4034,25 @@ if (msg.type === 'quest') {
     const char = characters.find(c => c.id === currentCharId) || characters[0];
     const exprToUse = stickerObj.expr || currentExpr;
 
+    if (activeAppMode === 'stage' && stageAttachCurrentPage) {
+      const targetMsg = findTargetStagePageForAttach();
+      if (targetMsg) {
+        attachStageStickerToMsg(targetMsg, char, stickerObj, exprToUse);
+        clearActiveReply();
+        scheduleSaveStudioState();
+        const drw = document.getElementById('stickerDrawer');
+        if (drw) drw.classList.remove('open');
+        if (window.ChatHubStage && typeof window.ChatHubStage.renderPreviewSnapshot === 'function') {
+          window.ChatHubStage.renderPreviewSnapshot(messages);
+        }
+        if (stickerObj.customAudioData) playCustomAudio(stickerObj.customAudioData);
+        else if (stickerObj.sfx) triggerSfxByName(stickerObj.sfx, char.pitch || 1.05);
+        else playPopSound(char.pitch || 1.05);
+        showToast('📌 Attached Emoji/Sticker to Current Page!');
+        return;
+      }
+    }
+
     const newMsg = {
       id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
       type: 'sticker',
@@ -3613,18 +4066,18 @@ if (msg.type === 'quest') {
       replyToId: activeReplyMsgId || null,
       time: getNextStoryTime()
     };
-    messages.push(newMsg);
-    if (activeAppMode === 'stage' && Array.isArray(storyScenes.stage) && storyScenes.stage !== messages) {
-      storyScenes.stage.push(newMsg);
-    }
-    if (Array.isArray(storyScenes.episodeTimeline) && storyScenes.episodeTimeline.length > 0) {
-      storyScenes.episodeTimeline.push(newMsg);
-    }
+    appendCreatedMessageToStores(newMsg);
 
     clearActiveReply();
     scheduleSaveStudioState();
     if (activeAppMode === 'stage' && window.ChatHubStage && typeof window.ChatHubStage.showCharacterFx === 'function') {
-      window.ChatHubStage.showCharacterFx(newMsg);
+      const drw = document.getElementById('stickerDrawer');
+      if (drw) drw.classList.remove('open');
+      if (typeof window.ChatHubStage.renderPreviewSnapshot === 'function') {
+        window.ChatHubStage.renderPreviewSnapshot(messages);
+      } else {
+        window.ChatHubStage.showCharacterFx(newMsg);
+      }
       if (stickerObj.customAudioData) playCustomAudio(stickerObj.customAudioData);
       else if (stickerObj.sfx) triggerSfxByName(stickerObj.sfx, char.pitch || 1.05);
       else playPopSound(char.pitch || 1.05);
@@ -3655,13 +4108,21 @@ if (msg.type === 'quest') {
       text: burstObj.text,
       expr: burstObj.expr || 'angry',
       sfx: burstObj.sfx || 'boom',
+      sceneContext: activeAppMode === 'stage' ? 'stage' : activeAppMode,
       delayMs: 1350,
       replyToId: activeReplyMsgId || null,
       time: getNextStoryTime()
     };
-    messages.push(newMsg);
+    appendCreatedMessageToStores(newMsg);
     clearActiveReply();
     scheduleSaveStudioState();
+    if (activeAppMode === 'stage' && window.ChatHubStage && typeof window.ChatHubStage.renderPreviewSnapshot === 'function') {
+      const drw = document.getElementById('stickerDrawer');
+      if (drw) drw.classList.remove('open');
+      window.ChatHubStage.renderPreviewSnapshot(messages);
+      triggerSfxByName(burstObj.sfx || 'boom', char.pitch || 1.05);
+      return;
+    }
     const rowEl = appendMessageRowToStream(newMsg);
     const bubbleEl = rowEl ? rowEl.querySelector('.sfx-burst-bubble, .speech-bubble') : null;
     triggerSfxByName(burstObj.sfx || 'boom', char.pitch || 1.05);
@@ -3761,36 +4222,55 @@ if (msg.type === 'quest') {
           customStickers.unshift(newMediaItem);
         }
 
-        // Send directly to chat stream
+        // Send directly to chat stream (or attach onto Current Stage Page without making an extra page)
         flushPendingLiveMessage();
         const char = characters.find(c => c.id === currentCharId) || characters[0];
-        const newMsg = {
-          id: 'm_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 6),
-          type: mType,
-          charId: char.id,
-          expr: currentExpr || 'normal',
-          replyToId: activeReplyMsgId || null,
-          time: getNextStoryTime(),
-          imageUrl: (mType === 'image') ? newMediaItem.imageUrl : null,
-          videoUrl: (mType === 'video') ? newMediaItem.imageUrl : null,
-          audioUrl: (mType === 'audio') ? newMediaItem.data : null,
-          label: baseLabel,
-          caption: (idx === 0) ? pendingCaption : ''
-        };
-        messages.push(newMsg);
+        let attachedInPlace = false;
+        if (activeAppMode === 'stage' && stageAttachCurrentPage && mType === 'image' && idx === 0) {
+          const targetMsg = findTargetStagePageForAttach();
+          if (targetMsg) {
+            attachStageImageToMsg(targetMsg, newMediaItem.imageUrl, baseLabel);
+            attachedInPlace = true;
+          }
+        }
+        if (!attachedInPlace) {
+          const newMsg = {
+            id: 'm_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 6),
+            type: mType,
+            charId: char.id,
+            expr: currentExpr || 'normal',
+            sceneContext: activeAppMode === 'stage' ? 'stage' : activeAppMode,
+            replyToId: activeReplyMsgId || null,
+            time: getNextStoryTime(),
+            imageUrl: (mType === 'image') ? newMediaItem.imageUrl : null,
+            videoUrl: (mType === 'video') ? newMediaItem.imageUrl : null,
+            audioUrl: (mType === 'audio') ? newMediaItem.data : null,
+            label: baseLabel,
+            caption: (idx === 0) ? pendingCaption : ''
+          };
+          appendCreatedMessageToStores(newMsg);
+        }
 
         processed++;
         if (processed === files.length) {
           clearActiveReply();
           saveStudioState();
-          renderChatStream();
+          if (activeAppMode === 'stage' && window.ChatHubStage && typeof window.ChatHubStage.renderPreviewSnapshot === 'function') {
+            window.ChatHubStage.renderPreviewSnapshot(messages);
+          } else {
+            renderChatStream();
+          }
           renderDrawerContent();
           if (mType === 'audio') {
             playCustomAudio(newMediaItem.data);
           } else {
             playPopSound(char.pitch || 1.05);
           }
-          showToast(`📎 Attached & sent ${files.length} item${files.length > 1 ? 's' : ''} to chat!`);
+          showToast(attachedInPlace
+            ? '📌 Attached Photo to Current Page!'
+            : (activeAppMode === 'stage'
+              ? `🎭 Added ${files.length} ${mType}${files.length > 1 ? 's' : ''} to Stage!`
+              : `📎 Attached & sent ${files.length} item${files.length > 1 ? 's' : ''} to chat!`));
         }
       };
       reader.readAsDataURL(file);
@@ -3813,6 +4293,26 @@ if (msg.type === 'quest') {
 
     const pairedAudio = mediaItem.customAudioData;
     const pairedSfx = mediaItem.sfx;
+    const imgUrl = isImage ? (mediaItem.imageUrl || mediaItem.data || mediaItem.url || '') : null;
+
+    if (activeAppMode === 'stage' && stageAttachCurrentPage && isImage && imgUrl) {
+      const targetMsg = findTargetStagePageForAttach();
+      if (targetMsg) {
+        attachStageImageToMsg(targetMsg, imgUrl, mediaItem.label || mediaItem.name || 'Photo');
+        clearActiveReply();
+        scheduleSaveStudioState();
+        const drw = document.getElementById('stickerDrawer');
+        if (drw) drw.classList.remove('open');
+        if (window.ChatHubStage && typeof window.ChatHubStage.renderPreviewSnapshot === 'function') {
+          window.ChatHubStage.renderPreviewSnapshot(messages);
+        }
+        if (pairedAudio) playCustomAudio(pairedAudio);
+        else if (pairedSfx) triggerSfxByName(pairedSfx, char.pitch || 1.05);
+        else playPopSound(char.pitch || 1.05);
+        showToast('📌 Attached Image to Current Page!');
+        return;
+      }
+    }
 
     const newMsg = {
       id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
@@ -3821,7 +4321,7 @@ if (msg.type === 'quest') {
       expr: currentExpr || 'normal',
       replyToId: activeReplyMsgId || null,
       time: getNextStoryTime(),
-      imageUrl: isImage ? (mediaItem.imageUrl || mediaItem.data || mediaItem.url || '') : null,
+      imageUrl: imgUrl,
       videoUrl: isVideo ? (mediaItem.videoUrl || mediaItem.data || mediaItem.imageUrl || mediaItem.url || '') : null,
       audioUrl: isAudio ? (mediaItem.data || mediaItem.audioUrl || mediaItem.url || '') : null,
       customAudioData: pairedAudio || null,
@@ -3831,9 +4331,25 @@ if (msg.type === 'quest') {
       caption: ''
     };
 
-    messages.push(newMsg);
+    newMsg.sceneContext = activeAppMode === 'stage' ? 'stage' : activeAppMode;
+    appendCreatedMessageToStores(newMsg);
     clearActiveReply();
     scheduleSaveStudioState();
+    if (activeAppMode === 'stage' && window.ChatHubStage) {
+      const drw = document.getElementById('stickerDrawer');
+      if (drw) drw.classList.remove('open');
+      if (typeof window.ChatHubStage.renderPreviewSnapshot === 'function') {
+        window.ChatHubStage.renderPreviewSnapshot(messages);
+      } else if (isImage && newMsg.imageUrl && typeof window.ChatHubStage.showEvidenceImage === 'function') {
+        window.ChatHubStage.showEvidenceImage(newMsg.imageUrl, newMsg);
+      }
+      if (isAudio && newMsg.audioUrl) playCustomAudio(newMsg.audioUrl);
+      else if (pairedAudio) playCustomAudio(pairedAudio);
+      else if (pairedSfx) triggerSfxByName(pairedSfx, char.pitch || 1.05);
+      else playPopSound(char.pitch || 1.05);
+      showToast(`Sent ${newMsgType} to Main Mode`);
+      return;
+    }
     appendMessageRowToStream(newMsg);
 
     if (isAudio && (newMsg.audioUrl)) {
@@ -3924,6 +4440,22 @@ if (msg.type === 'quest') {
             <span id="drawerStickerSizeLabel" style="font-size:10px; font-weight:800; color:#facc15; min-width:30px;">${chatStickerSize}px</span>
           `;
           subBar.appendChild(sliderWrap);
+        }
+
+        if (activeAppMode === 'stage' && ['stickers', 'images', 'uploads'].includes(activeDrawerTab)) {
+          const attachBtn = document.createElement('button');
+          attachBtn.type = 'button';
+          attachBtn.className = `subbar-pill ${stageAttachCurrentPage ? 'active' : ''}`;
+          attachBtn.style.cssText = stageAttachCurrentPage
+            ? 'background:#0284c7; color:#fff; border-color:#38bdf8; font-weight:800;'
+            : 'background:#1e293b; color:#cbd5e1; font-weight:700;';
+          attachBtn.textContent = stageAttachCurrentPage ? '📌 Current Page' : '➕ New Page';
+          attachBtn.title = 'Attach to Current Page without adding extra pages, or switch to New Page';
+          attachBtn.onclick = (e) => {
+            e.stopPropagation();
+            toggleStageAttachMode();
+          };
+          subBar.appendChild(attachBtn);
         }
 
         // Edit Mode Toggle Button
@@ -4722,43 +5254,189 @@ if (msg.type === 'quest') {
 
   /* === QUICK PRESET CHARACTERS === */
   function addPresetCharacter(presetKey) {
+    // ONLY verified A0=0 transparent PNG full-body & chibi sprites
     const presets = {
-      jinwoo: { name: 'Sung Jinwoo', color: '#8b5cf6', pitch: 0.85, emoji: '⚔️', role: 'Shadow Monarch' },
-      gojo: { name: 'Gojo Satoru', color: '#0ea5e9', pitch: 1.15, emoji: '⚡', role: 'Special Grade' },
+      jinwoo: {
+        name: 'MC Boy', color: '#8b5cf6', pitch: 0.85, emoji: '⚔️', role: 'Shadow Monarch',
+        stageProportion: 'fullbody',
+        avatar: 'assets/story_24h/chars/mc_normal.png',
+        stageSprites: {
+          normal: 'assets/story_24h/fullbody/mc_normal.png',
+          shock: 'assets/story_24h/fullbody/mc_shock.png',
+          angry: 'assets/story_24h/fullbody/mc_angry.png',
+          shadow: 'assets/story_24h/fullbody/mc_shadow.png'
+        }
+      },
+      waifu: {
+        name: 'Sera', color: '#f43f5e', pitch: 1.32, emoji: '🌸', role: 'Heroine',
+        stageProportion: 'fullbody',
+        avatar: 'assets/story_24h/chars/sera_normal.png',
+        stageSprites: {
+          normal: 'assets/story_24h/fullbody/sera_normal.png',
+          smirk: 'assets/story_24h/fullbody/sera_smirk.png',
+          shock: 'assets/story_24h/fullbody/sera_shock.png',
+          love: 'assets/story_24h/fullbody/sera_love.png'
+        }
+      },
+      sylvie: {
+        name: 'Sylvie', color: '#10b981', pitch: 1.30, emoji: '🔮', role: 'Mage Girl',
+        stageProportion: 'fullbody',
+        avatar: 'assets/characters/sylvie_normal.png',
+        autoHeadCircle: true,
+        stageSprites: {
+          normal: 'assets/characters/sylvie_normal.png',
+          love: 'assets/characters/sylvie_smile.png',
+          laugh: 'assets/characters/sylvie_giggle.png',
+          shock: 'assets/characters/sylvie_surprised.png'
+        }
+      },
+      eileen: {
+        name: 'Eileen', color: '#22c55e', pitch: 1.22, emoji: '💚', role: 'Healer',
+        stageProportion: 'fullbody',
+        avatar: 'assets/characters/eileen_happy.png',
+        autoHeadCircle: true,
+        stageSprites: {
+          normal: 'assets/characters/eileen_happy.png',
+          love: 'assets/characters/eileen_vhappy.png',
+          cry: 'assets/characters/eileen_concerned.png'
+        }
+      },
+      lucy: {
+        name: 'Lucy', color: '#f97316', pitch: 1.18, emoji: '🔥', role: 'Striker',
+        stageProportion: 'fullbody',
+        avatar: 'assets/characters/lucy_happy.png',
+        autoHeadCircle: true,
+        stageSprites: {
+          normal: 'assets/characters/lucy_happy.png',
+          laugh: 'assets/characters/lucy_happy.png',
+          angry: 'assets/characters/lucy_mad.png'
+        }
+      },
+      valerie: {
+        name: 'Valerie', color: '#ec4899', pitch: 1.24, emoji: '👑', role: 'Villainess',
+        stageProportion: 'fullbody',
+        avatar: 'assets/characters/valerie_smirk.png',
+        autoHeadCircle: true,
+        stageSprites: {
+          normal: 'assets/characters/valerie_smirk.png',
+          smirk: 'assets/characters/valerie_smirk.png',
+          love: 'assets/characters/valerie_sparkle.png',
+          angry: 'assets/characters/valerie_tantrum.png',
+          shadow: 'assets/characters/valerie_disdain.png'
+        },
+        exprIcons: { shadow: '😒' }
+      },
+      ren: {
+        name: 'Ren', color: '#ef4444', pitch: 0.96, emoji: '🥋', role: 'Shadow Rogue',
+        stageProportion: 'fullbody',
+        avatar: 'assets/characters/ren_smirk.png',
+        autoHeadCircle: true,
+        stageSprites: {
+          normal: 'assets/characters/ren_smirk.png',
+          smirk: 'assets/characters/ren_smirk.png',
+          laugh: 'assets/characters/ren_laugh.png',
+          love: 'assets/characters/ren_love.png',
+          shock: 'assets/characters/ren_shock.png',
+          shadow: 'assets/characters/ren_shadow.png'
+        }
+      },
+      kenji: {
+        name: 'Kenji', color: '#f59e0b', pitch: 1.28, emoji: '🧸', role: 'Chibi Hero',
+        stageProportion: 'chibi',
+        avatar: 'assets/characters/kenji_normal.png',
+        autoHeadCircle: true,
+        stageSprites: {
+          normal: 'assets/characters/kenji_chibi_body.png',
+          angry: 'assets/characters/kenji_angry.png',
+          cry: 'assets/characters/kenji_cry.png',
+          laugh: 'assets/characters/kenji_laugh.png',
+          love: 'assets/characters/kenji_love.png',
+          shock: 'assets/characters/kenji_shock.png',
+          smirk: 'assets/characters/kenji_smirk.png',
+          sleepy: 'assets/characters/kenji_sleepy.png',
+          happy: 'assets/characters/kenji_happy.png',
+          confused: 'assets/characters/kenji_confused.png',
+          combat: 'assets/characters/kenji_combat.png',
+          panic: 'assets/characters/kenji_panic.png'
+        },
+        exprIcons: { sleepy: '💤', happy: '😊', confused: '😵‍💫', combat: '⚔️', panic: '😨' }
+      },
+      knight: {
+        name: 'Sir Alistair', color: '#38bdf8', pitch: 0.88, emoji: '🛡️', role: 'Royal Knight',
+        stageProportion: 'fullbody',
+        avatar: 'assets/characters/knight_transparent.png',
+        autoHeadCircle: true,
+        stageSprites: { normal: 'assets/characters/clean_knight.png' }
+      },
+      barbarian: {
+        name: 'Gorgon', color: '#f97316', pitch: 0.85, emoji: '🪓', role: 'Berserker',
+        stageProportion: 'fullbody',
+        avatar: 'assets/characters/barbarian_transparent.png',
+        autoHeadCircle: true,
+        stageSprites: { normal: 'assets/characters/clean_barbarian.png' }
+      },
+      gojo: { name: 'Gojo Satoru', color: '#0ea5e9', pitch: 1.15, emoji: '⚡', role: 'Special Grade', stageSprites: { normal: 'assets/characters/clean_boy.png' } },
       chatgpt: { name: 'ChatGPT 4o', color: '#10a37f', pitch: 0.95, emoji: '🤖', role: 'AI Sage' },
       gemini: { name: 'Gemini', color: '#4285f4', pitch: 1.10, emoji: '✨', role: 'Lore Master' },
       doraemon: { name: 'Doraemon', color: '#38bdf8', pitch: 0.92, emoji: '🚪', role: 'Gadget Master' },
-      nobita: { name: 'Nobita', color: '#facc15', pitch: 1.25, emoji: '👦', role: 'Protagonist' },
-      waifu: { name: 'Sakura', color: '#f43f5e', pitch: 1.35, emoji: '🌸', role: 'Heroine' }
+      nobita: { name: 'Nobita', color: '#facc15', pitch: 1.25, emoji: '👦', role: 'Protagonist' }
     };
 
     const p = presets[presetKey] || presets.jinwoo;
-    const newId = (presetKey === 'chatgpt') ? 'c_gpt' : ((presetKey === 'gemini') ? 'c_gem' : 'c_' + Date.now());
+    const isRichNamed = Boolean(p.avatar || p.stageSprites);
+    const newId = (presetKey === 'chatgpt') ? 'c_gpt' : ((presetKey === 'gemini') ? 'c_gem' : (isRichNamed ? ('c_preset_' + presetKey) : ('c_' + Date.now())));
 
-    // If previously deleted AI cast, clear its exclusion so it can be re-added
     if (Array.isArray(deletedCastIds)) {
       deletedCastIds = deletedCastIds.filter(id => id !== newId);
     }
 
-    const existing = characters.find(c => c.id === newId);
-    if (existing) {
-      existing.name = p.name;
-      existing.color = p.color;
-      existing.pitch = p.pitch;
-      existing.role = p.role;
-      existing.avatar = makeComicAvatarDataUri(p.name, p.color, p.emoji);
-      currentCharId = existing.id;
+    let targetChar = characters.find(c => c.id === newId);
+    if (targetChar) {
+      targetChar.name = p.name;
+      targetChar.color = p.color;
+      targetChar.pitch = p.pitch;
+      targetChar.role = p.role;
+      if (p.stageProportion) targetChar.stageProportion = p.stageProportion;
+      targetChar.avatar = p.avatar || makeComicAvatarDataUri(p.name, p.color, p.emoji);
+      if (p.stageSprites) targetChar.stageSprites = { ...p.stageSprites };
+      if (p.expressions) targetChar.expressions = { ...p.expressions };
+      if (p.exprIcons) targetChar.exprIcons = { ...(targetChar.exprIcons || {}), ...p.exprIcons };
+      ensureCharacterExpressions(targetChar);
+      currentCharId = targetChar.id;
     } else {
-      characters.push({
+      targetChar = {
         id: newId,
         name: p.name,
         side: characters.length % 2 === 0 ? 'left' : 'right',
         color: p.color,
         pitch: p.pitch,
         role: p.role,
-        avatar: makeComicAvatarDataUri(p.name, p.color, p.emoji)
-      });
+        stageProportion: p.stageProportion || 'auto',
+        avatar: p.avatar || makeComicAvatarDataUri(p.name, p.color, p.emoji),
+        expressions: p.expressions ? { ...p.expressions } : {},
+        stageSprites: p.stageSprites ? { ...p.stageSprites } : {},
+        exprIcons: p.exprIcons ? { ...p.exprIcons } : {}
+      };
+      ensureCharacterExpressions(targetChar);
+      characters.push(targetChar);
       currentCharId = newId;
+    }
+
+    if (p.autoHeadCircle && targetChar.stageSprites) {
+      Object.keys(targetChar.stageSprites).forEach((k) => {
+        const src = targetChar.stageSprites[k];
+        if (!src) return;
+        cropImageToCircleHeadDataUrl(src, p.color || '#0f172a').then((circleUrl) => {
+          if (!circleUrl) return;
+          targetChar.expressions[k] = circleUrl;
+          if (k === 'normal') targetChar.avatar = circleUrl;
+          saveStudioState();
+          renderCastModalList();
+          renderHubCastList();
+          renderDirectorStrip();
+          renderGroupHeader();
+        });
+      });
     }
 
     saveStudioState();
@@ -4766,7 +5444,10 @@ if (msg.type === 'quest') {
     renderHubCastList();
     renderGroupHeader();
     renderDirectorStrip();
-    showToast('✨ Added Cast: ' + p.name + '!');
+    if (window.ChatHubStage && typeof window.ChatHubStage.syncCastInspectorLists === 'function') {
+      window.ChatHubStage.syncCastInspectorLists();
+    }
+    showToast('✨ Added Transparent Full-Body + Circle Cast: ' + p.name + '!');
   }
 
   /* === UNIVERSAL CAST CARD BUILDER === */
@@ -4875,6 +5556,9 @@ if (msg.type === 'quest') {
     renderGroupHeader();
     renderDirectorStrip();
     renderChatStream();
+    if (window.ChatHubStage && typeof window.ChatHubStage.syncCastInspectorLists === 'function') {
+      window.ChatHubStage.syncCastInspectorLists();
+    }
   }
 
   function addNewCharacter(customOpts = {}) {
@@ -5125,6 +5809,168 @@ if (msg.type === 'quest') {
     dismissLingeringModals();
   }
 
+  const DEFAULT_EXPR_EMOJI_MAP = {
+    normal: '🙂', happy: '😊', laugh: '🤣', cry: '😭', angry: '😡',
+    shock: '😱', love: '😍', smirk: '😏', shadow: '🌑', whisper: '🤫',
+    sleepy: '💤', confused: '😵‍💫', blush: '😳', combat: '⚔️', disdain: '😒'
+  };
+
+  function getCharExprMeta(char, key) {
+    const k = String(key || 'normal').toLowerCase();
+    const icons = (char && char.exprIcons) || {};
+    const labels = (char && char.exprLabels) || {};
+    return {
+      icon: icons[k] || DEFAULT_EXPR_EMOJI_MAP[k] || '✨',
+      label: labels[k] || (k.charAt(0).toUpperCase() + k.slice(1).replace(/_/g, ' '))
+    };
+  }
+
+  function cropImageToCircleHeadDataUrl(srcUrl, bgColor = '#0f172a') {
+    return new Promise((resolve) => {
+      if (!srcUrl) { resolve(''); return; }
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        try {
+          const w = img.naturalWidth || img.width || 256;
+          const h = img.naturalHeight || img.height || 256;
+          const scan = document.createElement('canvas');
+          const sScale = Math.min(1, 200 / Math.max(w, h));
+          const sw = Math.max(16, Math.round(w * sScale));
+          const sh = Math.max(16, Math.round(h * sScale));
+          scan.width = sw;
+          scan.height = sh;
+          const sctx = scan.getContext('2d');
+          sctx.drawImage(img, 0, 0, sw, sh);
+          const d = sctx.getImageData(0, 0, sw, sh).data;
+
+          let minY = sh, maxY = -1, minX = sw, maxX = -1;
+          for (let y = 0; y < sh; y++) {
+            for (let x = 0; x < sw; x++) {
+              if (d[(y * sw + x) * 4 + 3] > 28) {
+                if (y < minY) minY = y;
+                if (y > maxY) maxY = y;
+                if (x < minX) minX = x;
+                if (x > maxX) maxX = x;
+              }
+            }
+          }
+          let cropX = 0, cropY = 0, cropSize = Math.min(w, h);
+          if (maxY > minY) {
+            const figH = ((maxY - minY) / sScale);
+            const figW = ((maxX - minX) / sScale);
+            const topOrig = minY / sScale;
+            // Smart top head-region center of mass
+            const headEndScan = Math.min(sh - 1, Math.round(minY + (maxY - minY) * 0.36));
+            let hxSum = 0, hxCnt = 0;
+            for (let y = minY; y <= headEndScan; y++) {
+              for (let x = 0; x < sw; x++) {
+                if (d[(y * sw + x) * 4 + 3] > 28) { hxSum += x; hxCnt++; }
+              }
+            }
+            const centerX = hxCnt > 0 ? ((hxSum / hxCnt) / sScale) : ((minX + maxX) * 0.5 / sScale);
+            const isTallBody = figH > figW * 1.32 || h > w * 1.25;
+            cropSize = isTallBody
+              ? Math.max(96, Math.min(w, Math.round(Math.max(figW * 0.85, figH * 0.34))))
+              : Math.max(96, Math.min(w, h, Math.round(Math.max(figW, figH) * 0.88)));
+            const padTop = isTallBody ? Math.round(cropSize * 0.06) : Math.round((cropSize - Math.min(cropSize, figH)) * 0.25);
+            cropY = Math.max(0, Math.min(h - cropSize, Math.round(topOrig - padTop)));
+            cropX = Math.max(0, Math.min(w - cropSize, Math.round(centerX - cropSize / 2)));
+          } else {
+            cropX = Math.round((w - cropSize) / 2);
+            cropY = 0;
+          }
+
+          const out = document.createElement('canvas');
+          out.width = 256;
+          out.height = 256;
+          const octx = out.getContext('2d');
+          const grad = octx.createRadialGradient(128, 100, 18, 128, 128, 128);
+          grad.addColorStop(0, '#1e293b');
+          grad.addColorStop(1, bgColor || '#090d16');
+          octx.fillStyle = grad;
+          octx.fillRect(0, 0, 256, 256);
+          octx.drawImage(img, cropX, cropY, cropSize, cropSize, 0, 0, 256, 256);
+          resolve(out.toDataURL('image/png'));
+        } catch (err) {
+          resolve(srcUrl);
+        }
+      };
+      img.onerror = () => resolve(srcUrl);
+      img.src = srcUrl;
+    });
+  }
+
+  async function setSpriteAsCircleDp(charId, poseKey, alsoProfileDp = true) {
+    const ch = characters.find(x => x.id === charId);
+    if (!ch) return false;
+    ensureCharacterExpressions(ch);
+    const k = String(poseKey || 'normal').toLowerCase();
+    const src = (ch.stageSprites && ch.stageSprites[k]) || (ch.expressions && ch.expressions[k]) || ch.avatar;
+    if (!src) return false;
+    const circleUrl = await cropImageToCircleHeadDataUrl(src, ch.color || '#0f172a');
+    ch.expressions[k] = circleUrl;
+    if (alsoProfileDp || k === 'normal') ch.avatar = circleUrl;
+    saveStudioState();
+    if (currentCharWardrobeId === ch.id) renderCharacterExpressionWardrobe(ch.id);
+    renderCastModalList();
+    renderHubCastList();
+    renderDirectorStrip();
+    renderGroupHeader();
+    showToast(`🔵 Cropped [${ch.name}:${k}] into Circle DP!`);
+    return circleUrl;
+  }
+
+  function updateCharEmotionMeta(charId, exprKey, field, rawVal) {
+    const ch = characters.find(x => x.id === charId);
+    if (!ch) return;
+    ensureCharacterExpressions(ch);
+    const k = String(exprKey || 'normal').toLowerCase();
+    if (field === 'icon') {
+      ch.exprIcons = ch.exprIcons || {};
+      const val = String(rawVal || '').trim();
+      if (val) ch.exprIcons[k] = val.slice(0, 4);
+      else delete ch.exprIcons[k];
+      saveStudioState();
+      if (window.ChatHubStage && typeof window.ChatHubStage.syncCastInspectorLists === 'function') window.ChatHubStage.syncCastInspectorLists();
+      showToast(`🎨 Updated icon for [${ch.name}:${k}]`);
+      return;
+    }
+    if (field === 'label') {
+      ch.exprLabels = ch.exprLabels || {};
+      const val = String(rawVal || '').trim();
+      if (val) ch.exprLabels[k] = val.slice(0, 28);
+      else delete ch.exprLabels[k];
+      saveStudioState();
+      if (window.ChatHubStage && typeof window.ChatHubStage.syncCastInspectorLists === 'function') window.ChatHubStage.syncCastInspectorLists();
+      showToast(`✏️ Updated emotion label for [${ch.name}:${k}]`);
+      return;
+    }
+    if (field === 'tag') {
+      const cleanKey = String(rawVal || '').trim().toLowerCase().replace(/[^a-z0-9_]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '');
+      if (!cleanKey || cleanKey === k) return;
+      if (ch.expressions && ch.expressions[k]) {
+        ch.expressions[cleanKey] = ch.expressions[k];
+        if (!['normal', 'cry', 'shock', 'angry', 'love', 'laugh'].includes(k)) delete ch.expressions[k];
+      }
+      if (ch.stageSprites && ch.stageSprites[k]) {
+        ch.stageSprites[cleanKey] = ch.stageSprites[k];
+        if (!['normal', 'shock', 'angry', 'smirk', 'love', 'cry', 'shadow'].includes(k)) delete ch.stageSprites[k];
+      }
+      ch.exprIcons = ch.exprIcons || {};
+      if (ch.exprIcons[k]) ch.exprIcons[cleanKey] = ch.exprIcons[k];
+      ch.exprLabels = ch.exprLabels || {};
+      ch.exprLabels[cleanKey] = cleanKey.charAt(0).toUpperCase() + cleanKey.slice(1).replace(/_/g, ' ');
+      if (Array.isArray(messages)) {
+        messages.forEach(m => { if (m && m.charId === ch.id && m.expr === k) m.expr = cleanKey; });
+      }
+      saveStudioState();
+      if (currentCharWardrobeId === ch.id) renderCharacterExpressionWardrobe(ch.id);
+      renderChatStream();
+      showToast(`🏷️ Emotion script tag -> [${ch.name}:${cleanKey}]`);
+    }
+  }
+
   function renderCharacterExpressionWardrobe(charId) {
     const char = characters.find(c => c.id === charId);
     if (!char) return;
@@ -5141,21 +5987,27 @@ if (msg.type === 'quest') {
       stageKeys.forEach(k => {
         const hasStage = Boolean(char.stageSprites && char.stageSprites[k]);
         const previewSrc = hasStage ? char.stageSprites[k] : ((char.expressions && char.expressions[k]) || char.avatar);
-        const displayLabel = k.charAt(0).toUpperCase() + k.slice(1).replace(/_/g, ' ');
+        const meta = getCharExprMeta(char, k);
         const card = document.createElement('div');
         card.className = 'char-expr-card';
         card.innerHTML = `
-          <div class="char-expr-img-wrap" style="background:repeating-conic-gradient(#0f172a 0% 25%, #1e293b 0% 50%) 50% / 14px 14px;" onclick="startStageSpriteUpload('${char.id}', '${k}')" title="Open Guided Full-Body Cutout & BG Remover for ${displayLabel}">
-            <img class="char-expr-img" src="${previewSrc}" alt="${displayLabel}" style="object-fit:contain; ${hasStage ? '' : 'opacity:0.35; filter:grayscale(0.6);'}">
+          <div class="char-expr-img-wrap" style="background:repeating-conic-gradient(#0f172a 0% 25%, #1e293b 0% 50%) 50% / 14px 14px;" onclick="startStageSpriteUpload('${char.id}', '${k}')" title="Open Guided Full-Body Cutout & BG Remover for ${escapeHtml(meta.label)}">
+            <img class="char-expr-img" src="${previewSrc}" alt="${escapeHtml(meta.label)}" style="object-fit:contain; ${hasStage ? '' : 'opacity:0.35; filter:grayscale(0.6);'}">
             <div class="char-expr-overlay">${hasStage ? '✂️ EDIT' : '➕ CUTOUT'}</div>
           </div>
-          <div class="char-expr-name" title="${displayLabel}">${displayLabel}</div>
-          <div class="char-expr-tag" style="color:${hasStage ? '#4ade80' : '#facc15'};">${hasStage ? '✔ Full-Body PNG' : 'Needs Full-Body'}</div>
-          <div style="display:flex; gap:4px; width:100%;">
-            <button type="button" class="char-expr-crop-btn" style="flex:1;" onclick="startStageSpriteUpload('${char.id}', '${k}')" title="Open Cutout & Background Remover">
-              ✂️ Cutout
-            </button>
-            ${hasStage ? `<button type="button" class="char-expr-crop-btn" style="width:28px; padding:4px 0; background:#450a0a; border-color:#991b1b; color:#fca5a5;" onclick="clearStageSpriteSlot('${char.id}', '${k}')" title="Remove stage sprite">✕</button>` : ''}
+          <div style="display:flex; gap:3px; width:100%; align-items:center;">
+            <input type="text" class="form-input" value="${escapeHtml(meta.icon)}" maxlength="4" style="width:30px; padding:2px; font-size:13px; text-align:center;" onchange="updateCharEmotionMeta('${char.id}', '${k}', 'icon', this.value)" title="Edit emotion icon">
+            <input type="text" class="form-input" value="${escapeHtml(meta.label)}" style="flex:1; min-width:0; padding:2px 5px; font-size:10.5px; font-weight:800;" onchange="updateCharEmotionMeta('${char.id}', '${k}', 'label', this.value)" title="Edit emotion display text">
+          </div>
+          <div style="display:flex; align-items:center; gap:3px; width:100%;">
+            <span style="font-size:9px; color:#64748b;">[${escapeHtml(char.name)}:</span>
+            <input type="text" class="form-input" value="${escapeHtml(k)}" style="flex:1; min-width:0; padding:1px 4px; font-size:9.5px; color:#facc15; background:#090d16;" onchange="updateCharEmotionMeta('${char.id}', '${k}', 'tag', this.value)" title="Edit script emotion tag name">
+            <span style="font-size:9px; color:#64748b;">]</span>
+          </div>
+          <div style="display:flex; gap:3px; width:100%;">
+            <button type="button" class="char-expr-crop-btn" style="flex:1; padding:4px 3px;" onclick="startStageSpriteUpload('${char.id}', '${k}')" title="Open Cutout & Background Remover">✂️ Cut</button>
+            ${hasStage ? `<button type="button" class="char-expr-crop-btn" style="flex:1; padding:4px 3px; background:#0369a1; border-color:#38bdf8; color:#fff;" onclick="setSpriteAsCircleDp('${char.id}', '${k}', ${k === 'normal'})" title="Smart Head-Crop & Sync into Circle DP + Face">🔵 Circle</button>` : ''}
+            ${hasStage ? `<button type="button" class="char-expr-crop-btn" style="width:24px; padding:4px 0; background:#450a0a; border-color:#991b1b; color:#fca5a5;" onclick="clearStageSpriteSlot('${char.id}', '${k}')" title="Remove stage sprite">✕</button>` : ''}
           </div>
         `;
         grid.appendChild(card);
@@ -5163,66 +6015,34 @@ if (msg.type === 'quest') {
       return;
     }
 
-    const standardExprs = [
-      { key: 'normal', label: 'Normal / Default' },
-      { key: 'cry', label: 'Crying / Sad' },
-      { key: 'shock', label: 'Shocked / Stunned' },
-      { key: 'angry', label: 'Angry / Raging' },
-      { key: 'love', label: 'Love / Blushing' },
-      { key: 'laugh', label: 'Laughing / Joy' }
-    ];
+    const baseKeys = ['normal', 'cry', 'shock', 'angry', 'love', 'laugh'];
+    const allFaceKeys = [...baseKeys];
+    Object.keys(char.expressions || {}).forEach(k => { if (!allFaceKeys.includes(k)) allFaceKeys.push(k); });
 
-    const processedKeys = new Set();
-
-    standardExprs.forEach(std => {
-      processedKeys.add(std.key);
-      const imgData = char.expressions[std.key] || char.avatar;
+    allFaceKeys.forEach(k => {
+      const imgData = char.expressions[k] || char.avatar;
+      const meta = getCharExprMeta(char, k);
+      const isBase = baseKeys.includes(k);
       const card = document.createElement('div');
       card.className = 'char-expr-card';
       card.innerHTML = `
-        <div class="char-expr-img-wrap" onclick="startAvatarCrop('${char.id}__expr__${std.key}')" title="Click to upload & crop ${std.label}">
-          <img class="char-expr-img" src="${imgData}" alt="${std.label}">
+        <div class="char-expr-img-wrap" onclick="startAvatarCrop('${char.id}__expr__${k}')" title="Click to upload & crop ${escapeHtml(meta.label)}">
+          <img class="char-expr-img" src="${imgData}" alt="${escapeHtml(meta.label)}">
           <div class="char-expr-overlay">✂️ CROP</div>
         </div>
-        <div class="char-expr-name" title="${std.label}">${std.label}</div>
-        <div class="char-expr-tag">[${escapeHtml(char.name)}:${std.key}]</div>
-        <div style="display:flex; gap:4px; width:100%;">
-          <button type="button" class="char-expr-crop-btn" style="flex:1;" onclick="startAvatarCrop('${char.id}__expr__${std.key}')" title="Change ${std.label} image">
-            ✂️ Crop
-          </button>
-          <button type="button" class="char-expr-edit-btn" style="padding:4px 8px;" onclick="openExprEditModal('${char.id}', '${std.key}')" title="Edit expression">
-            ✏️
-          </button>
+        <div style="display:flex; gap:3px; width:100%; align-items:center;">
+          <input type="text" class="form-input" value="${escapeHtml(meta.icon)}" maxlength="4" style="width:30px; padding:2px; font-size:13px; text-align:center;" onchange="updateCharEmotionMeta('${char.id}', '${k}', 'icon', this.value)" title="Edit emotion emoji">
+          <input type="text" class="form-input" value="${escapeHtml(meta.label)}" style="flex:1; min-width:0; padding:2px 5px; font-size:10.5px; font-weight:800;" onchange="updateCharEmotionMeta('${char.id}', '${k}', 'label', this.value)" title="Edit emotion text name">
         </div>
-      `;
-      grid.appendChild(card);
-    });
-
-    const allKeys = Object.keys(char.expressions || {});
-    allKeys.forEach(k => {
-      if (processedKeys.has(k)) return;
-      processedKeys.add(k);
-      const imgData = char.expressions[k];
-      const displayLabel = k.charAt(0).toUpperCase() + k.slice(1).replace(/_/g, ' ');
-      const card = document.createElement('div');
-      card.className = 'char-expr-card';
-      card.innerHTML = `
-        <div class="char-expr-img-wrap" onclick="startAvatarCrop('${char.id}__expr__${k}')" title="Click to upload & crop ${displayLabel}">
-          <img class="char-expr-img" src="${imgData}" alt="${displayLabel}">
-          <div class="char-expr-overlay">✂️ CROP</div>
+        <div style="display:flex; align-items:center; gap:3px; width:100%;">
+          <span style="font-size:9px; color:#64748b;">[${escapeHtml(char.name)}:</span>
+          <input type="text" class="form-input" value="${escapeHtml(k)}" style="flex:1; min-width:0; padding:1px 4px; font-size:9.5px; color:#facc15; background:#090d16;" onchange="updateCharEmotionMeta('${char.id}', '${k}', 'tag', this.value)" title="Edit script emotion tag">
+          <span style="font-size:9px; color:#64748b;">]</span>
         </div>
-        <div class="char-expr-name" title="${displayLabel}">${displayLabel}</div>
-        <div class="char-expr-tag">[${escapeHtml(char.name)}:${k}]</div>
         <div style="display:flex; gap:4px; width:100%;">
-          <button type="button" class="char-expr-crop-btn" style="flex:1;" onclick="startAvatarCrop('${char.id}__expr__${k}')" title="Change face image">
-            ✂️ Crop
-          </button>
-          <button type="button" class="char-expr-edit-btn" style="padding:4px 8px;" onclick="openExprEditModal('${char.id}', '${k}')" title="Rename or edit expression tag">
-            ✏️
-          </button>
-          <button type="button" class="char-expr-crop-btn" style="width:28px; padding:4px 0; background:#450a0a; border-color:#991b1b; color:#fca5a5;" onclick="removeCustomEmotionFromCurrentChar('${k}')" title="Remove this emotion">
-            ✕
-          </button>
+          <button type="button" class="char-expr-crop-btn" style="flex:1;" onclick="startAvatarCrop('${char.id}__expr__${k}')" title="Change ${escapeHtml(meta.label)} circle image">✂️ Crop</button>
+          <button type="button" class="char-expr-crop-btn" style="padding:4px 6px; background:#0369a1; border-color:#38bdf8; color:#fff;" onclick="setSpriteAsCircleDp('${char.id}', '${k}', true)" title="Set as Main Circle Profile DP">🔵 DP</button>
+          ${!isBase ? `<button type="button" class="char-expr-crop-btn" style="width:26px; padding:4px 0; background:#450a0a; border-color:#991b1b; color:#fca5a5;" onclick="removeCustomEmotionFromCurrentChar('${k}')" title="Remove this emotion">✕</button>` : ''}
         </div>
       `;
       grid.appendChild(card);
@@ -5316,9 +6136,11 @@ if (msg.type === 'quest') {
     ensureCharacterExpressions(char);
 
     const input = document.getElementById('newCustomExprNameInput');
+    const emojiInp = document.getElementById('newCustomExprEmojiInput');
     const raw = (input.value || '').trim();
+    const icon = (emojiInp && emojiInp.value) ? emojiInp.value.trim().slice(0, 4) : '✨';
     if (!raw) {
-      showToast('⚠️ Please enter an emotion name (e.g. Bruised, Dorayaki Bliss, Smirk)!');
+      showToast('⚠️ Please enter an emotion name (e.g. blush, sleepy, rage_aura)!');
       return;
     }
 
@@ -5328,17 +6150,33 @@ if (msg.type === 'quest') {
       return;
     }
 
-    if (char.expressions[cleanKey]) {
+    if (char.expressions[cleanKey] && (currentCharWardrobeMode !== 'stage' || (char.stageSprites && char.stageSprites[cleanKey]))) {
       showToast(`⚠️ Emotion '${cleanKey}' already exists for ${char.name}!`);
       return;
     }
 
-    char.expressions[cleanKey] = makeComicAvatarDataUri(char.name, char.color || '#38bdf8', '✨');
+    char.exprIcons = char.exprIcons || {};
+    char.exprLabels = char.exprLabels || {};
+    char.exprIcons[cleanKey] = icon || '✨';
+    char.exprLabels[cleanKey] = raw.slice(0, 28);
+    if (!char.expressions[cleanKey]) {
+      char.expressions[cleanKey] = makeComicAvatarDataUri(char.name, char.color || '#38bdf8', icon || '✨');
+    }
     input.value = '';
     saveStudioState();
     renderCharacterExpressionWardrobe(currentCharWardrobeId);
-    showToast(`✨ Added emotion '${cleanKey}'! Tap ✂️ CROP to upload your custom image.`);
+    if (window.ChatHubStage && typeof window.ChatHubStage.syncCastInspectorLists === 'function') {
+      window.ChatHubStage.syncCastInspectorLists();
+    }
+    showToast(`✨ Added emotion '${cleanKey}' (${char.exprIcons[cleanKey]})!`);
+    if (currentCharWardrobeMode === 'stage' && window.ChatHubCutout && typeof window.ChatHubCutout.openModal === 'function') {
+      window.ChatHubCutout.openModal(char.id, cleanKey);
+    }
   }
+
+  window.updateCharEmotionMeta = updateCharEmotionMeta;
+  window.setSpriteAsCircleDp = setSpriteAsCircleDp;
+  window.cropImageToCircleHeadDataUrl = cropImageToCircleHeadDataUrl;
 
   function removeCustomEmotionFromCurrentChar(exprKey) {
     if (!currentCharWardrobeId) return;
@@ -5627,7 +6465,7 @@ if (msg.type === 'quest') {
     updateMsgEditExprOptions(msg.charId, msg.expr || 'normal');
 
     const contentGroup = document.getElementById('msgEditContentGroup');
-    const isCueWithoutText = ['pause', 'app_switch', 'chat_mode_switch', 'stage_bg', 'stage_enter', 'stage_exit', 'stage_pov', 'stage_bubble'].includes(msg.type);
+    const isCueWithoutText = ['pause', 'app_switch', 'mobile_home', 'chat_mode_switch', 'stage_bg', 'stage_enter', 'stage_exit', 'stage_pov', 'stage_bubble', 'stage_sys_hide'].includes(msg.type);
     const isNonSpeechCue = isCueWithoutText || ['divider', 'system', 'quest', 'choice'].includes(msg.type);
 
     if (isNonSpeechCue) {
@@ -5780,7 +6618,7 @@ if (msg.type === 'quest') {
           msg.question = parts[0];
         }
       }
-    } else if (['pause', 'app_switch', 'chat_mode_switch', 'stage_bg', 'stage_enter', 'stage_exit', 'stage_pov', 'stage_bubble'].includes(msg.type)) {
+    } else if (['pause', 'app_switch', 'mobile_home', 'chat_mode_switch', 'stage_bg', 'stage_enter', 'stage_exit', 'stage_pov', 'stage_bubble', 'stage_sys_hide'].includes(msg.type)) {
       // Cue message: timing updated cleanly without changing cue type or properties
     } else if (msg.type === 'divider' || msg.type === 'system' || msg.type === 'quest') {
       if (newText) msg.text = newText;
@@ -5938,13 +6776,74 @@ if (msg.type === 'quest') {
     return id;
   }
 
+  let hasPreCinemaRpgSnapshot = false;
+  let preCinemaRpgSnapshot = null;
+
+  function clonePlaybackQueueForDemo(srcList) {
+    const deep = (v) => (typeof structuredClone === 'function' ? structuredClone(v) : JSON.parse(JSON.stringify(v)));
+    return (srcList || []).map(orig => {
+      const m = deep(orig);
+      if (m && m.type === 'choice') {
+        m.intendedChoiceIdx = (m.selectedIdx !== null && m.selectedIdx !== undefined) ? Number(m.selectedIdx) : 0;
+        m.selectedIdx = null;
+      } else if (m && m.type === 'syswindow' && m.systemConfig) {
+        const cfg = m.systemConfig;
+        if (cfg.rpgLink && cfg.rpgLink.enabled && cfg.rpgLink.autoAction !== 'none') {
+          if (cfg.rpgLink.resolvedOutcome === 'fail') cfg.rpgLink.autoAction = 'fail';
+          cfg.rpgLink.resolvedOutcome = '';
+          cfg.selectedButtonIdx = null;
+        } else if (Array.isArray(cfg.buttons) && cfg.buttons.length > 0 && cfg.selectedButtonIdx !== null && cfg.selectedButtonIdx !== undefined) {
+          cfg.intendedBtnIdx = Number(cfg.selectedButtonIdx);
+          cfg.selectedButtonIdx = null;
+        }
+        if (Array.isArray(cfg.shopItems) && cfg.shopItems.length > 0 && !cfg.shopItems.some(it => !it.locked && !it.owned)) {
+          const firstUnlocked = cfg.shopItems.find(it => !it.locked);
+          if (firstUnlocked) firstUnlocked.owned = false;
+        }
+      }
+      return m;
+    });
+  }
+
+  function getCinemaPlaybackSource() {
+    const timelineList = Array.isArray(storyScenes.episodeTimeline) ? storyScenes.episodeTimeline : [];
+    if (timelineList.length === 0) {
+      return (messages && messages.length > 0)
+        ? messages
+        : ((storyScenes.stage && storyScenes.stage.length > 0) ? storyScenes.stage : (storyScenes.whatsapp || []));
+    }
+    const timelineHasRealMultiSwitch = timelineList.some(m => m && (m.type === 'app_switch' || m.type === 'mobile_home'));
+    const timelineIds = new Set(timelineList.map(m => m && m.id).filter(Boolean));
+    const currentNonSwitchUnsynced = Array.isArray(messages) && messages.some(m => m && m.id && m.type !== 'app_switch' && m.type !== 'mobile_home' && !timelineIds.has(m.id));
+    if (!timelineHasRealMultiSwitch || currentNonSwitchUnsynced) {
+      if (messages && messages.length > 0) return messages;
+    }
+    if (activeAppMode === 'stage' && messages && messages.length > 0 && !timelineList.some(isStageTimelineEvent)) {
+      return messages;
+    }
+    return timelineList;
+  }
+
   function startCinemaPlayback() {
-    const playbackSource = (Array.isArray(storyScenes.episodeTimeline) && storyScenes.episodeTimeline.length > 0)
-      ? storyScenes.episodeTimeline
-      : ((messages && messages.length > 0) ? messages : ((storyScenes.stage && storyScenes.stage.length > 0) ? storyScenes.stage : (storyScenes.whatsapp || [])));
+    const playbackSource = getCinemaPlaybackSource();
     if (playbackSource.length === 0) {
       showToast('⚠️ Add some messages first before playing!');
       return;
+    }
+    if (hasPreCinemaRpgSnapshot) {
+      if (!storyScenes || typeof storyScenes !== 'object') storyScenes = {};
+      if (preCinemaRpgSnapshot === null) delete storyScenes.rpgState;
+      else storyScenes.rpgState = JSON.parse(JSON.stringify(preCinemaRpgSnapshot));
+    } else {
+      try {
+        preCinemaRpgSnapshot = storyScenes && storyScenes.rpgState
+          ? JSON.parse(JSON.stringify(storyScenes.rpgState))
+          : null;
+        hasPreCinemaRpgSnapshot = true;
+      } catch (_) {
+        preCinemaRpgSnapshot = null;
+        hasPreCinemaRpgSnapshot = true;
+      }
     }
     cinemaSessionId++;
     const sessionId = cinemaSessionId;
@@ -5958,6 +6857,10 @@ if (msg.type === 'quest') {
     resetCinemaCamera();
     hideSpeedPopover();
     hideAppSwitchTransition();
+    if (window.ChatHubMobileHome) {
+      if (typeof window.ChatHubMobileHome.resetSessionState === 'function') window.ChatHubMobileHome.resetSessionState();
+      if (typeof window.ChatHubMobileHome.hideOverlay === 'function') window.ChatHubMobileHome.hideOverlay();
+    }
     closeCastPickerPopover();
     exitMessageSelectMode();
     isCinemaPlaying = true;
@@ -6004,12 +6907,36 @@ if (msg.type === 'quest') {
     updateCinemaSpeedUI();
     resetCinemaAutoHideTimer();
 
-    const fullQueue = [...playbackSource];
+    const fullQueue = clonePlaybackQueueForDemo(playbackSource);
     const stream = document.getElementById('chatStream');
     stream.innerHTML = ''; // Start clean for scene recording
 
-    // Multi-App Scene Isolation: Keep each app's conversation separated
-    let currentCinemaApp = activeAppMode || 'whatsapp';
+    // Multi-App Scene Isolation: Keep Main Mode inside Main & each message inside its authored scene
+    let currentCinemaApp = activeAppMode || 'stage';
+    const queueFirst = Array.isArray(fullQueue) && fullQueue[0];
+    const isPureCurrentScene = (playbackSource === messages) || (playbackSource === storyScenes[activeAppMode]);
+    const queueFirstApp = queueFirst
+      ? ((queueFirst.sceneContext && ['stage', 'whatsapp', 'chatgpt', 'gemini'].includes(queueFirst.sceneContext))
+        ? queueFirst.sceneContext
+        : (isStageTimelineEvent(queueFirst) ? 'stage' : null))
+      : null;
+
+    if (!isPureCurrentScene && queueFirstApp && queueFirstApp !== currentCinemaApp) {
+      switchAppMode(queueFirstApp, true);
+      currentCinemaApp = queueFirstApp;
+    } else if (currentCinemaApp === 'stage' && !isPureCurrentScene && !fullQueue.some(isStageTimelineEvent) && queueFirst && queueFirst.type !== 'app_switch' && queueFirst.type !== 'mobile_home') {
+      const fallbackApp = (queueFirst.sceneContext && ['whatsapp', 'chatgpt', 'gemini'].includes(queueFirst.sceneContext))
+        ? queueFirst.sceneContext
+        : 'whatsapp';
+      switchAppMode(fallbackApp, true);
+      currentCinemaApp = fallbackApp;
+    }
+    if (currentCinemaApp === 'stage' && window.ChatHubStage) {
+      const hasCastDirectives = Array.isArray(fullQueue) && fullQueue.some(m => m && (m.type === 'stage_enter' || m.type === 'stage_exit'));
+      if (!hasCastDirectives && typeof window.ChatHubStage.restorePinnedSlotsToStage === 'function') {
+        window.ChatHubStage.restorePinnedSlotsToStage();
+      }
+    }
     const appSceneStreams = {
       stage: [],
       whatsapp: [],
@@ -6057,6 +6984,51 @@ if (msg.type === 'quest') {
       }
       stream.innerHTML = '';
       nodes.forEach(node => stream.appendChild(node));
+      stream.scrollTop = stream.scrollHeight;
+    }
+
+    function commitCinemaAppContext(targetApp) {
+      if (!['stage', 'whatsapp', 'chatgpt', 'gemini'].includes(targetApp) || targetApp === currentCinemaApp) return;
+      if (currentCinemaApp === 'whatsapp') {
+        saveCurrentWaStream();
+      } else {
+        appSceneStreams[currentCinemaApp] = Array.from(stream.children);
+      }
+
+      switchAppMode(targetApp, true);
+      currentCinemaApp = targetApp;
+
+      const dd = document.getElementById('directorDeck');
+      if (dd) dd.classList.add('hidden');
+      const switchWaBar = document.getElementById('waInputBar');
+      if (switchWaBar) switchWaBar.style.display = 'flex';
+      if (dock) dock.classList.add('active');
+
+      if (window.ChatHubStage) {
+        window.ChatHubStage.hideSpotlight();
+        window.ChatHubStage.hideBanner();
+        if (targetApp !== 'stage') window.ChatHubStage.hideBubble();
+        else if (typeof window.ChatHubStage.restorePinnedSlotsToStage === 'function') {
+          window.ChatHubStage.restorePinnedSlotsToStage();
+        }
+      }
+
+      stream.innerHTML = '';
+      if (targetApp === 'gemini') {
+        const hero = cachedGeminiHeroNode ? cachedGeminiHeroNode.cloneNode(true) : document.getElementById('geminiHeroContainer');
+        if (hero) stream.appendChild(hero);
+      }
+
+      if (targetApp === 'whatsapp') {
+        restoreWaStream(currentWaChatMode, currentWaPrivateCharId);
+      } else if (appSceneStreams[targetApp] && appSceneStreams[targetApp].length > 0) {
+        appSceneStreams[targetApp].forEach(node => {
+          if (node.id !== 'geminiHeroContainer') {
+            stream.appendChild(node);
+          }
+        });
+      }
+
       stream.scrollTop = stream.scrollHeight;
     }
 
@@ -6161,29 +7133,20 @@ if (msg.type === 'quest') {
       }
 
       const nextMsg = fullQueue[stepIndex];
+      const prevPlayedMsg = stepIndex > 0 ? fullQueue[stepIndex - 1] : null;
+      if (currentCinemaApp === 'stage' && prevPlayedMsg && (prevPlayedMsg.type === 'text' || prevPlayedMsg.type === 'sfx') && window.ChatHubStage && typeof window.ChatHubStage.consumePovSysDialogueLine === 'function') {
+        window.ChatHubStage.consumePovSysDialogueLine();
+      }
       const statusText = document.getElementById('cinemaStatusText');
       if (statusText) statusText.textContent = `Line ${stepIndex + 1}/${fullQueue.length}`;
 
-      // Dynamic Camera
-      if (nextMsg.type === 'quest' || nextMsg.type === 'syswindow') {
-        setCinemaCamera('cam-zoom-climax', 3200);
-      } else if (nextMsg.expr === 'angry' || nextMsg.expr === 'shock' || nextMsg.expr === 'cry' || nextMsg.type === 'sfx') {
-        const char = characters.find(c => c.id === nextMsg.charId) || characters[0];
-        const effectiveSide = getEffectiveSideForMessage(char, activeAppMode);
-        const sideClass = (effectiveSide === 'left') ? 'cam-zoom-left' : 'cam-zoom-right';
-        setCinemaCamera(sideClass, 2800);
-      } else if (nextMsg.type === 'text' || nextMsg.type === 'sticker') {
-        const char = characters.find(c => c.id === nextMsg.charId) || characters[0];
-        const effectiveSide = getEffectiveSideForMessage(char, activeAppMode);
-        const prevMsg = stepIndex > 0 ? fullQueue[stepIndex - 1] : null;
-        const prevChar = prevMsg ? (characters.find(c => c.id === prevMsg.charId) || null) : null;
-        const prevEffectiveSide = prevChar ? getEffectiveSideForMessage(prevChar, activeAppMode) : null;
-        if (!prevChar || prevEffectiveSide !== effectiveSide) {
-          const sideClass = (effectiveSide === 'left') ? 'cam-zoom-left' : 'cam-zoom-right';
-          setCinemaCamera(sideClass, 3200);
-        }
-      } else {
-        setCinemaCamera('cam-normal');
+      // Dynamic Screen FX (Shake / Glitch / Flash — Zero Zoom)
+      if (nextMsg.type === 'app_switch' || nextMsg.type === 'mobile_home' || nextMsg.type === 'chat_mode_switch') {
+        resetCinemaCamera();
+      } else if (nextMsg.type === 'quest' || nextMsg.type === 'syswindow' || nextMsg.type === 'system') {
+        triggerCameraFx('glitch');
+      } else if (nextMsg.cameraFx) {
+        triggerCameraFx(nextMsg.cameraFx);
       }
 
       // Chat Mode Scene Switch (WhatsApp Group <-> Private DM <-> Global Channel)
@@ -6235,8 +7198,8 @@ if (msg.type === 'quest') {
         return;
       }
 
-      // Stage Room Direction Cues ([STAGE_BG], [STAGE_ENTER], [STAGE_EXIT], [STAGE_POV], [STAGE_BUBBLE])
-      if (nextMsg.type === 'stage_bg' || nextMsg.type === 'stage_enter' || nextMsg.type === 'stage_exit' || nextMsg.type === 'stage_pov' || nextMsg.type === 'stage_bubble') {
+      // Stage Room Direction Cues ([STAGE_BG], [STAGE_ENTER], [STAGE_EXIT], [STAGE_POV], [STAGE_BUBBLE], [STAGE_SYS: hide])
+      if (nextMsg.type === 'stage_bg' || nextMsg.type === 'stage_enter' || nextMsg.type === 'stage_exit' || nextMsg.type === 'stage_pov' || nextMsg.type === 'stage_bubble' || nextMsg.type === 'stage_sys_hide') {
         const isInstantCue = (cinemaPlaybackMode === 'instant' || cinemaSpeedMultiplier >= 8.0);
         const cuePreDelay = isInstantCue ? 0 : ((nextMsg.preDelayMs || 0) / cinemaSpeedMultiplier);
         const runStageCue = () => {
@@ -6269,11 +7232,97 @@ if (msg.type === 'quest') {
         return;
       }
 
-      // App Switch Scene Transition (Stage <-> WhatsApp <-> ChatGPT <-> Gemini)
+      function getUpcomingMobileContext(fromIdx, targetAppKey) {
+        let storyTime = '';
+        let lockNotif = null;
+        const mhCfg = (window.ChatHubMobileHome && typeof window.ChatHubMobileHome.getConfig === 'function')
+          ? window.ChatHubMobileHome.getConfig()
+          : null;
+        const wantAutoNotif = !mhCfg || mhCfg.lockAutoPreviewMsg !== false;
+
+        for (let k = fromIdx; k < Math.min(fullQueue.length, fromIdx + 12); k++) {
+          const m = fullQueue[k];
+          if (!m) continue;
+          if (!storyTime && m.time) storyTime = m.time;
+          if (k > fromIdx && m.type === 'app_switch' && m.targetApp && m.targetApp !== targetAppKey) break;
+          if (!lockNotif && wantAutoNotif && (m.type === 'text' || m.type === 'sfx') && m.text && ['whatsapp', 'chatgpt', 'gemini'].includes(targetAppKey)) {
+            const spk = characters.find(c => c.id === m.charId);
+            lockNotif = {
+              app: targetAppKey,
+              title: (spk && spk.name) ? spk.name : (targetAppKey === 'chatgpt' ? 'ChatGPT' : (targetAppKey === 'gemini' ? 'Gemini' : 'WhatsApp')),
+              text: String(m.text).replace(/\s+/g, ' ').trim().slice(0, 96)
+            };
+          }
+        }
+        if (!storyTime) {
+          for (let k = fromIdx - 1; k >= Math.max(0, fromIdx - 6); k--) {
+            if (fullQueue[k] && fullQueue[k].time) { storyTime = fullQueue[k].time; break; }
+          }
+        }
+        return { storyTime, lockNotif };
+      }
+
+      // Mobile Home Screen Quick Scene ([MOBILE_HOME: 1.8s] / [PHONE_OPEN])
+      if (nextMsg.type === 'mobile_home') {
+        const isInstantHome = (cinemaPlaybackMode === 'instant' || cinemaSpeedMultiplier >= 8.0);
+        const preHomeWait = isInstantHome ? 20 : Math.max(0, (nextMsg.preDelayMs || 0) / cinemaSpeedMultiplier);
+        const nextAfter = fullQueue[stepIndex + 1];
+        const nextTargetApp = (nextAfter && nextAfter.type === 'app_switch' && ['whatsapp', 'chatgpt', 'gemini'].includes(nextAfter.targetApp))
+          ? nextAfter.targetApp
+          : 'whatsapp';
+        const keepHomeOpen = Boolean(nextAfter && nextAfter.type === 'app_switch' && ['whatsapp', 'chatgpt', 'gemini'].includes(nextAfter.targetApp));
+        const mobCtx = getUpcomingMobileContext(stepIndex + 1, nextTargetApp);
+        const customNotifObj = nextMsg.notif
+          ? { app: nextTargetApp, title: nextTargetApp === 'chatgpt' ? 'ChatGPT' : (nextTargetApp === 'gemini' ? 'Gemini' : 'WhatsApp'), text: nextMsg.notif }
+          : mobCtx.lockNotif;
+
+        const runMobileHomeCue = () => {
+          if (!isCinemaPlaying || sessionId !== cinemaSessionId) return;
+          if (isCinemaPaused) {
+            cinemaStepTimeout = scheduleCinemaTimeout(runMobileHomeCue, 200, sessionId);
+            return;
+          }
+          if (statusText) statusText.textContent = '📱 Mobile Home';
+          if (window.ChatHubMobileHome && typeof window.ChatHubMobileHome.showExplicitHomeScene === 'function') {
+            window.ChatHubMobileHome.showExplicitHomeScene({
+              fromApp: currentCinemaApp,
+              nextApp: nextTargetApp,
+              streamEl: stream,
+              holdMs: nextMsg.delayMs || 1600,
+              speed: cinemaSpeedMultiplier,
+              isInstant: isInstantHome,
+              keepHomeOpenForNext: keepHomeOpen,
+              storyTime: nextMsg.time || mobCtx.storyTime,
+              lockNotif: customNotifObj,
+              note: nextMsg.note || '',
+              isPaused: () => isCinemaPaused,
+              sessionCheck: () => isCinemaPlaying && sessionId === cinemaSessionId,
+              playWakeSoundFn: () => { if (soundEnabled) playAppSwitchSound(); },
+              onDone: () => {
+                if (!isCinemaPlaying || sessionId !== cinemaSessionId) return;
+                stepIndex++;
+                cinemaStepTimeout = scheduleCinemaTimeout(playNextStep, 60, sessionId);
+              }
+            });
+          } else {
+            stepIndex++;
+            cinemaStepTimeout = scheduleCinemaTimeout(playNextStep, 80, sessionId);
+          }
+        };
+
+        if (preHomeWait > 20) {
+          cinemaStepTimeout = scheduleCinemaTimeout(runMobileHomeCue, preHomeWait, sessionId);
+        } else {
+          runMobileHomeCue();
+        }
+        return;
+      }
+
+      // App Switch Scene Transition (Stage <-> Mobile Home <-> WhatsApp <-> ChatGPT <-> Gemini)
       if (nextMsg.type === 'app_switch') {
         const targetApp = nextMsg.targetApp || 'whatsapp';
         const appInfo = {
-          stage: { title: 'Story Stage', icon: '🎭', sub: 'Entering Full-Screen Room...' },
+          stage: { title: 'MAIN Mode', icon: '🏠', sub: 'Entering Main Scene...' },
           whatsapp: { title: 'WhatsApp', icon: '📱', sub: 'Switching to WhatsApp Group Chat...' },
           chatgpt: { title: 'ChatGPT', icon: '🤖', sub: 'Launching ChatGPT Assistant...' },
           gemini: { title: 'Google Gemini', icon: '✨', sub: 'Launching Google Gemini AI...' }
@@ -6289,6 +7338,10 @@ if (msg.type === 'quest') {
 
         if (statusText && autoReadMs > 0) statusText.textContent = `⏳ Reading message...`;
 
+        function commitTargetAppDom() {
+          commitCinemaAppContext(targetApp);
+        }
+
         function beginAppSwitchTransition() {
           if (isCinemaPaused) {
             cinemaStepTimeout = scheduleCinemaTimeout(beginAppSwitchTransition, 200, sessionId);
@@ -6297,15 +7350,39 @@ if (msg.type === 'quest') {
 
           if (statusText) statusText.textContent = `🚀 ${appInfo.title}`;
 
+          const useMobileHomeAnim = !isOpeningStage
+            && !isInstantSwitch
+            && window.ChatHubMobileHome
+            && typeof window.ChatHubMobileHome.shouldInterceptAppSwitch === 'function'
+            && window.ChatHubMobileHome.shouldInterceptAppSwitch(currentCinemaApp, targetApp, nextMsg);
+
+          if (useMobileHomeAnim) {
+            const mobCtx = getUpcomingMobileContext(stepIndex + 1, targetApp);
+            window.ChatHubMobileHome.runAppSwitchAnimation({
+              fromApp: currentCinemaApp,
+              toApp: targetApp,
+              streamEl: stream,
+              speed: cinemaSpeedMultiplier,
+              isInstant: isInstantSwitch,
+              storyTime: mobCtx.storyTime,
+              lockNotif: mobCtx.lockNotif,
+              isPaused: () => isCinemaPaused,
+              sessionCheck: () => isCinemaPlaying && sessionId === cinemaSessionId,
+              playWakeSoundFn: () => { if (soundEnabled) playAppSwitchSound(); },
+              playTapSoundFn: () => { if (soundEnabled) playPopSound(1.25); },
+              onCommitSwitch: commitTargetAppDom,
+              onDone: () => {
+                if (!isCinemaPlaying || sessionId !== cinemaSessionId) return;
+                stepIndex++;
+                cinemaStepTimeout = scheduleCinemaTimeout(playNextStep, Math.max(120, Math.round(280 / cinemaSpeedMultiplier)), sessionId);
+              }
+            });
+            return;
+          }
+
           if (!isOpeningStage) {
             playAppSwitchSound();
             showAppSwitchTransition(targetApp, appInfo);
-          }
-
-          if (currentCinemaApp === 'whatsapp') {
-            saveCurrentWaStream();
-          } else {
-            appSceneStreams[currentCinemaApp] = Array.from(stream.children);
           }
 
           const transitionHold = (isInstantSwitch || isOpeningStage)
@@ -6313,38 +7390,7 @@ if (msg.type === 'quest') {
             : (Math.max(900, (nextMsg.delayMs || 1200)) / cinemaSpeedMultiplier);
 
           scheduleCinemaTimeout(() => {
-            switchAppMode(targetApp, true);
-            currentCinemaApp = targetApp;
-
-            document.getElementById('directorDeck').classList.add('hidden');
-            const switchWaBar = document.getElementById('waInputBar');
-            if (switchWaBar) switchWaBar.style.display = 'flex';
-            if (dock) dock.classList.add('active');
-
-            if (window.ChatHubStage) {
-              window.ChatHubStage.hideSpotlight();
-              window.ChatHubStage.hideBanner();
-              if (targetApp !== 'stage') window.ChatHubStage.hideBubble();
-            }
-
-            stream.innerHTML = '';
-
-            if (targetApp === 'gemini') {
-              const hero = cachedGeminiHeroNode ? cachedGeminiHeroNode.cloneNode(true) : document.getElementById('geminiHeroContainer');
-              if (hero) stream.appendChild(hero);
-            }
-
-            if (targetApp === 'whatsapp') {
-              restoreWaStream(currentWaChatMode, currentWaPrivateCharId);
-            } else if (appSceneStreams[targetApp] && appSceneStreams[targetApp].length > 0) {
-              appSceneStreams[targetApp].forEach(node => {
-                if (node.id !== 'geminiHeroContainer') {
-                  stream.appendChild(node);
-                }
-              });
-            }
-
-            stream.scrollTop = stream.scrollHeight;
+            commitTargetAppDom();
 
             scheduleCinemaTimeout(() => {
               hideAppSwitchTransition();
@@ -6374,6 +7420,14 @@ if (msg.type === 'quest') {
         stepIndex++;
         cinemaStepTimeout = setTimeout(playNextStep, pauseMs);
         return;
+      }
+
+      // Per-message sceneContext enforcement: Main messages NEVER play inside WhatsApp & vice-versa
+      const expectedSceneForMsg = (nextMsg.sceneContext && ['stage', 'whatsapp', 'chatgpt', 'gemini'].includes(nextMsg.sceneContext))
+        ? nextMsg.sceneContext
+        : (isStageTimelineEvent(nextMsg) ? 'stage' : null);
+      if (expectedSceneForMsg && expectedSceneForMsg !== currentCinemaApp) {
+        commitCinemaAppContext(expectedSceneForMsg);
       }
 
       if (nextMsg.type === 'divider' || nextMsg.type === 'system' || nextMsg.type === 'quest' || nextMsg.type === 'syswindow') {
@@ -6407,16 +7461,40 @@ if (msg.type === 'quest') {
             return;
           }
 
-          // System Hologram Spotlight Blur & Quest Auto-Action Flow (Stage + All Chat Modes)
+          // System Hologram Spotlight Blur & Quest / Choice / Shop Auto-Demo Flow (Stage + All Chat Modes)
           if (nextMsg.type === 'syswindow' && !isInstantSys && window.ChatHubStage && typeof window.ChatHubStage.showSystemSpotlight === 'function') {
             const cfg = nextMsg.systemConfig || {};
             const rpgLink = cfg.rpgLink || {};
             const hasAutoQuest = Boolean(rpgLink.enabled && !rpgLink.resolvedOutcome && rpgLink.autoAction !== 'none');
+            const hasDemoButtons = Boolean(!hasAutoQuest && Array.isArray(cfg.buttons) && cfg.buttons.length > 0);
+            const hasShopDemo = Boolean(!hasAutoQuest && !hasDemoButtons && Array.isArray(cfg.shopItems) && cfg.shopItems.some(it => !it.locked && !it.owned));
+
+            const finalizeSysSpotlight = (delayBeforeNextMs = 300) => {
+              if (!isCinemaPlaying || sessionId !== cinemaSessionId) return;
+              const slot = document.getElementById(isStageNow ? 'stageSpotlightSlot' : 'chatSpotlightSlot');
+              const cardToKeep = slot ? slot.querySelector('.manhwa-sys-win, .quest-card') : null;
+              window.ChatHubStage.hideSpotlight();
+              if (isStageNow && window.ChatHubStage.state && window.ChatHubStage.state.povMode && cardToKeep && typeof window.ChatHubStage.dockSystemInPov === 'function') {
+                window.ChatHubStage.dockSystemInPov(nextMsg, cardToKeep);
+              } else if (!isStageNow && cardToKeep) {
+                stream.appendChild(cardToKeep);
+                if (appSceneStreams[currentCinemaApp]) appSceneStreams[currentCinemaApp].push(cardToKeep);
+                scrollStreamBottomNow(stream);
+              }
+              if (isStageNow && cardToKeep && appSceneStreams[currentCinemaApp]) {
+                appSceneStreams[currentCinemaApp].push(cardToKeep);
+              }
+              stepIndex++;
+              scheduleNextCinemaAdvance(delayBeforeNextMs / cinemaSpeedMultiplier);
+            };
 
             window.ChatHubStage.showSystemSpotlight(el, {
               isStage: isStageNow,
-              statusLabel: hasAutoQuest ? '⏳ Waiting for Decision...' : '◈ SYSTEM WINDOW ACTIVE'
+              statusLabel: hasAutoQuest ? '⏳ Auto-Quest Active...' : (hasDemoButtons ? '⚡ System Decision...' : (hasShopDemo ? '🛒 System Shop Active...' : '◈ SYSTEM WINDOW ACTIVE'))
             });
+            if (window.ChatHubMotion && typeof window.ChatHubMotion.animateEntrance === 'function') {
+              window.ChatHubMotion.animateEntrance(el, 'hologram');
+            }
             if (window.ChatHubVfx) {
               requestAnimationFrame(() => {
                 if (window.ChatHubVfx) window.ChatHubVfx.playBubbleVfx('quest', 'shock', el);
@@ -6434,47 +7512,35 @@ if (msg.type === 'quest') {
             }
 
             if (hasAutoQuest) {
-              const rawAutoWait = Number(rpgLink.autoWaitSec) > 0 ? Number(rpgLink.autoWaitSec) : 4;
+              const rawAutoWait = Number(rpgLink.autoWaitSec) > 0 ? Number(rpgLink.autoWaitSec) : 3;
               const waitSec = Math.max(1, Math.min(30, rawAutoWait / Math.min(2, cinemaSpeedMultiplier)));
-              window.ChatHubStage.runQuestAutoActionCountdown(el, rpgLink, { waitSec }).then(() => {
+              window.ChatHubStage.runQuestAutoActionCountdown(el, rpgLink, { waitSec, speed: cinemaSpeedMultiplier }).then(() => {
                 if (!isCinemaPlaying || sessionId !== cinemaSessionId) return;
-                const resultWaitMs = Math.max(1200, Math.round((Number(rpgLink.autoHideDelaySec) || 1.8) * 1000) + Math.round(2500 / Math.min(2, cinemaSpeedMultiplier)));
-                scheduleCinemaTimeout(() => {
-                  if (!isCinemaPlaying || sessionId !== cinemaSessionId) return;
-                  const slot = document.getElementById(isStageNow ? 'stageSpotlightSlot' : 'chatSpotlightSlot');
-                  const cardToKeep = slot ? slot.querySelector('.manhwa-sys-win, .quest-card') : null;
-                  window.ChatHubStage.hideSpotlight();
-                  if (!isStageNow && cardToKeep) {
-                    stream.appendChild(cardToKeep);
-                    if (appSceneStreams[currentCinemaApp]) appSceneStreams[currentCinemaApp].push(cardToKeep);
-                    scrollStreamBottomNow(stream);
-                  } else if (isStageNow && cardToKeep && appSceneStreams[currentCinemaApp]) {
-                    appSceneStreams[currentCinemaApp].push(cardToKeep);
-                  }
-                  stepIndex++;
-                  scheduleNextCinemaAdvance(420 / cinemaSpeedMultiplier);
-                }, resultWaitMs, sessionId);
+                const resultWaitMs = Math.max(1400, Math.round((Number(rpgLink.autoHideDelaySec) || 1.8) * 1000) + Math.round(2500 / Math.min(2, cinemaSpeedMultiplier)));
+                scheduleCinemaTimeout(() => finalizeSysSpotlight(420), resultWaitMs, sessionId);
+              });
+              return;
+            }
+
+            if (hasDemoButtons && typeof window.ChatHubStage.runButtonAutoDemo === 'function') {
+              window.ChatHubStage.runButtonAutoDemo(el, nextMsg, { speed: cinemaSpeedMultiplier }).then(() => {
+                if (!isCinemaPlaying || sessionId !== cinemaSessionId) return;
+                scheduleCinemaTimeout(() => finalizeSysSpotlight(380), 900 / cinemaSpeedMultiplier, sessionId);
+              });
+              return;
+            }
+
+            if (hasShopDemo && typeof window.ChatHubStage.runShopAutoDemo === 'function') {
+              window.ChatHubStage.runShopAutoDemo(el, nextMsg, { speed: cinemaSpeedMultiplier }).then(() => {
+                if (!isCinemaPlaying || sessionId !== cinemaSessionId) return;
+                scheduleCinemaTimeout(() => finalizeSysSpotlight(350), 950 / cinemaSpeedMultiplier, sessionId);
               });
               return;
             }
 
             const baseSpotlightMs = getSystemCardHoldMs(nextMsg);
             const spotlightHold = (nextMsg.customHold ? baseSpotlightMs : Math.max(2600, baseSpotlightMs)) / cinemaSpeedMultiplier;
-            scheduleCinemaTimeout(() => {
-              if (!isCinemaPlaying || sessionId !== cinemaSessionId) return;
-              const slot = document.getElementById(isStageNow ? 'stageSpotlightSlot' : 'chatSpotlightSlot');
-              const cardToKeep = slot ? slot.querySelector('.manhwa-sys-win, .quest-card') : null;
-              window.ChatHubStage.hideSpotlight();
-              if (!isStageNow && cardToKeep) {
-                stream.appendChild(cardToKeep);
-                if (appSceneStreams[currentCinemaApp]) appSceneStreams[currentCinemaApp].push(cardToKeep);
-                scrollStreamBottomNow(stream);
-              } else if (isStageNow && cardToKeep && appSceneStreams[currentCinemaApp]) {
-                appSceneStreams[currentCinemaApp].push(cardToKeep);
-              }
-              stepIndex++;
-              scheduleNextCinemaAdvance(300 / cinemaSpeedMultiplier);
-            }, spotlightHold, sessionId);
+            scheduleCinemaTimeout(() => finalizeSysSpotlight(300), spotlightHold, sessionId);
             return;
           }
 
@@ -6520,12 +7586,18 @@ if (msg.type === 'quest') {
         const el = createMessageRowElement(nextMsg, stepIndex, fullQueue);
         const isStageChoice = (currentCinemaApp === 'stage' && cinemaPlaybackMode !== 'instant' && cinemaSpeedMultiplier < 8.0 && window.ChatHubStage);
         if (isStageChoice) {
-          window.ChatHubStage.showSystemSpotlight(el, { isStage: true, statusLabel: '👉 Tap your choice to continue!' });
+          window.ChatHubStage.showSystemSpotlight(el, {
+            isStage: true,
+            statusLabel: isCinemaStepMode ? '👉 Tap your choice to continue!' : '⚡ Selecting Story Choice...'
+          });
           if (appSceneStreams[currentCinemaApp]) appSceneStreams[currentCinemaApp].push(el);
         } else {
           stream.appendChild(el);
           if (appSceneStreams[currentCinemaApp]) appSceneStreams[currentCinemaApp].push(el);
           scrollStreamBottomNow(stream);
+        }
+        if (window.ChatHubMotion && typeof window.ChatHubMotion.animateEntrance === 'function') {
+          window.ChatHubMotion.animateEntrance(el, 'hologram');
         }
         if (window.ChatHubVfx) {
           requestAnimationFrame(() => {
@@ -6544,16 +7616,28 @@ if (msg.type === 'quest') {
 
         isCinemaWaitingForChoice = true;
         activeWaitingChoiceMsg = nextMsg;
-        showToast('👉 Tap your choice on screen to continue!');
+        if (isCinemaStepMode) {
+          showToast('👉 Tap your choice on screen to continue!');
+        }
 
         if (cinemaChoiceAutoTimer) clearTimeout(cinemaChoiceAutoTimer);
         if (!isCinemaStepMode) {
+          const targetIdx = (nextMsg.intendedChoiceIdx !== undefined && nextMsg.intendedChoiceIdx !== null)
+            ? Number(nextMsg.intendedChoiceIdx)
+            : ((nextMsg.selectedIdx !== null && nextMsg.selectedIdx !== undefined) ? Number(nextMsg.selectedIdx) : 0);
           cinemaChoiceAutoTimer = scheduleCinemaTimeout(() => {
-            if (isCinemaWaitingForChoice) {
-              const fallbackIdx = nextMsg.selectedIdx !== null && nextMsg.selectedIdx !== undefined ? nextMsg.selectedIdx : 0;
-              handleSelectChoiceOption(nextMsg.id, fallbackIdx);
+            if (!isCinemaWaitingForChoice) return;
+            const btns = el.querySelectorAll('.choice-option-btn');
+            const targetBtn = btns[targetIdx] || btns[0];
+            const isFailChoice = targetBtn && /\b(reject|refuse|decline|ignore|fail|distance|abandon|no)\b/i.test(targetBtn.textContent || '');
+            if (targetBtn && window.ChatHubMotion && typeof window.ChatHubMotion.simulateButtonPress === 'function') {
+              window.ChatHubMotion.simulateButtonPress(targetBtn, isFailChoice ? 'reject' : 'accept', { speed: cinemaSpeedMultiplier }).then(() => {
+                if (isCinemaWaitingForChoice) handleSelectChoiceOption(nextMsg.id, targetIdx);
+              });
+            } else {
+              handleSelectChoiceOption(nextMsg.id, targetIdx);
             }
-          }, 8000 / cinemaSpeedMultiplier, sessionId);
+          }, Math.round(1850 / cinemaSpeedMultiplier), sessionId);
         }
 
         return;
@@ -6621,8 +7705,12 @@ if (msg.type === 'quest') {
           const el = createMessageRowElement(nextMsg, stepIndex, fullQueue);
           if (currentCinemaApp === 'stage' && window.ChatHubStage) {
             if (appSceneStreams[currentCinemaApp]) appSceneStreams[currentCinemaApp].push(el);
-            if (nextMsg.type === 'sticker') window.ChatHubStage.showCharacterFx(nextMsg);
-            else if (nextMsg.type === 'image' && nextMsg.imageUrl) window.ChatHubStage.showEvidenceImage(nextMsg.imageUrl);
+            const holdMs = Math.max(450, (nextMsg.delayMs || 1500) / cinemaSpeedMultiplier);
+            if (nextMsg.type === 'sticker') window.ChatHubStage.showCharacterFx(nextMsg, { holdMs });
+            else if (nextMsg.type === 'image' && nextMsg.imageUrl) {
+              window.ChatHubStage.showEvidenceImage(nextMsg.imageUrl, nextMsg);
+              if (window.ChatHubStage.renderAttachedOverlays) window.ChatHubStage.renderAttachedOverlays(nextMsg, false, holdMs);
+            }
           } else {
             stream.appendChild(el);
             if (appSceneStreams[currentCinemaApp]) appSceneStreams[currentCinemaApp].push(el);
@@ -6692,8 +7780,12 @@ if (msg.type === 'quest') {
           const el = createMessageRowElement(nextMsg, stepIndex, fullQueue);
           if (currentCinemaApp === 'stage' && window.ChatHubStage) {
             if (appSceneStreams[currentCinemaApp]) appSceneStreams[currentCinemaApp].push(el);
-            if (nextMsg.type === 'sticker') window.ChatHubStage.showCharacterFx(nextMsg);
-            else if (nextMsg.type === 'image' && nextMsg.imageUrl) window.ChatHubStage.showEvidenceImage(nextMsg.imageUrl);
+            const holdMs = Math.max(450, (nextMsg.delayMs || 1500) / cinemaSpeedMultiplier);
+            if (nextMsg.type === 'sticker') window.ChatHubStage.showCharacterFx(nextMsg, { holdMs });
+            else if (nextMsg.type === 'image' && nextMsg.imageUrl) {
+              window.ChatHubStage.showEvidenceImage(nextMsg.imageUrl, nextMsg);
+              if (window.ChatHubStage.renderAttachedOverlays) window.ChatHubStage.renderAttachedOverlays(nextMsg, false, holdMs);
+            }
           } else {
             stream.appendChild(el);
             if (appSceneStreams[currentCinemaApp]) appSceneStreams[currentCinemaApp].push(el);
@@ -6756,9 +7848,14 @@ if (msg.type === 'quest') {
       const isExplicitFast = Boolean(nextMsg.fast || (nextMsg.delayMs && nextMsg.delayMs <= 200 && !nextMsg.preDelayMs));
       if (isExplicitFast) {
         const el = createMessageRowElement(nextMsg, stepIndex, fullQueue);
-        stream.appendChild(el);
-        if (appSceneStreams[currentCinemaApp]) appSceneStreams[currentCinemaApp].push(el);
-        scrollStreamBottomNow(stream);
+        if (currentCinemaApp === 'stage' && window.ChatHubStage) {
+          window.ChatHubStage.showDialogue(nextMsg);
+          if (appSceneStreams[currentCinemaApp]) appSceneStreams[currentCinemaApp].push(el);
+        } else {
+          stream.appendChild(el);
+          if (appSceneStreams[currentCinemaApp]) appSceneStreams[currentCinemaApp].push(el);
+          scrollStreamBottomNow(stream);
+        }
         if (soundEnabled) playPopSound(char.pitch || 1.05);
         const bubbleEl = el.querySelector('.speech-bubble') || el.querySelector('.sticker-card');
         requestAnimationFrame(() => {
@@ -6796,7 +7893,8 @@ if (msg.type === 'quest') {
           }
           window.ChatHubStage.showDialogue(nextMsg, {
             overrideText: parts[partIdx],
-            partLabel: parts.length > 1 ? `${partIdx + 1}/${parts.length}` : ''
+            partLabel: parts.length > 1 ? `${partIdx + 1}/${parts.length}` : '',
+            fxHoldMs: Math.max(550, totalStageMs)
           });
           if (partIdx === 0) {
             const el = createMessageRowElement(nextMsg, stepIndex, fullQueue);
@@ -6807,6 +7905,11 @@ if (msg.type === 'quest') {
               triggerExpressionEffects(nextMsg.expr || 'normal', char.pitch || 1.05, stageBox, { skipSound: true });
             });
             if (soundEnabled && nextMsg.sfx) triggerSfxByName(nextMsg.sfx, char.pitch || 1.05);
+            if (soundEnabled && nextMsg.attachedSticker) {
+              const stk = nextMsg.attachedSticker;
+              if (stk.customAudioData) playCustomAudio(stk.customAudioData);
+              else if (stk.sfx) triggerSfxByName(stk.sfx, char.pitch || 1.05);
+            }
           } else if (soundEnabled) {
             playPopSound(char.pitch || 1.05);
           }
@@ -6914,6 +8017,8 @@ if (msg.type === 'quest') {
             if (appSceneStreams[currentCinemaApp]) appSceneStreams[currentCinemaApp].push(el);
             scrollStreamBottomNow(stream);
 
+            const readingPause = nextMsg.delayMs ? (nextMsg.delayMs / cinemaSpeedMultiplier) : timing.readingPause;
+
             if (soundEnabled) playPopSound(char.pitch || 1.05);
 
             const bubbleEl = el.querySelector('.speech-bubble') || el.querySelector('.sticker-card');
@@ -6923,7 +8028,6 @@ if (msg.type === 'quest') {
             if (soundEnabled && nextMsg.sfx) triggerSfxByName(nextMsg.sfx, char.pitch || 1.05);
 
             stepIndex++;
-            const readingPause = nextMsg.delayMs ? (nextMsg.delayMs / cinemaSpeedMultiplier) : timing.readingPause;
             scheduleNextCinemaAdvance(readingPause);
           }
           activeTypingTimer = setTimeout(finalizeIncomingMessage, durationMs);
@@ -7042,6 +8146,8 @@ if (msg.type === 'quest') {
                 if (appSceneStreams[currentCinemaApp]) appSceneStreams[currentCinemaApp].push(el);
                 scrollStreamBottomNow(stream);
 
+                const readingPause = nextMsg.delayMs ? (nextMsg.delayMs / cinemaSpeedMultiplier) : timing.readingPause;
+
                 if (soundEnabled) playPopSound(char.pitch || 1.05);
 
                 const bubbleEl = el.querySelector('.speech-bubble') || el.querySelector('.sticker-card');
@@ -7051,7 +8157,6 @@ if (msg.type === 'quest') {
                 if (soundEnabled && nextMsg.sfx) triggerSfxByName(nextMsg.sfx, char.pitch || 1.05);
 
                 stepIndex++;
-                const readingPause = nextMsg.delayMs ? (nextMsg.delayMs / cinemaSpeedMultiplier) : timing.readingPause;
                 scheduleNextCinemaAdvance(readingPause);
               }, sendPause);
             }
@@ -7084,9 +8189,7 @@ if (msg.type === 'quest') {
   }
 
   function restartCinemaPlayback() {
-    const playbackSource = (Array.isArray(storyScenes.episodeTimeline) && storyScenes.episodeTimeline.length > 0)
-      ? storyScenes.episodeTimeline
-      : ((messages && messages.length > 0) ? messages : ((storyScenes.stage && storyScenes.stage.length > 0) ? storyScenes.stage : (storyScenes.whatsapp || [])));
+    const playbackSource = getCinemaPlaybackSource();
     if (playbackSource.length === 0) {
       showToast('⚠️ No messages in this episode to play!');
       return;
@@ -7101,6 +8204,10 @@ if (msg.type === 'quest') {
     resetCinemaCamera();
     hideSpeedPopover();
     hideAppSwitchTransition();
+    if (window.ChatHubMobileHome) {
+      if (typeof window.ChatHubMobileHome.resetSessionState === 'function') window.ChatHubMobileHome.resetSessionState();
+      if (typeof window.ChatHubMobileHome.hideOverlay === 'function') window.ChatHubMobileHome.hideOverlay();
+    }
     
     const rBtn = document.getElementById('cinemaRestartBtn');
     if (rBtn) rBtn.classList.remove('pulse-glow');
@@ -7308,8 +8415,9 @@ if (msg.type === 'quest') {
     safeSetStorage('wh_cinema_spam_delay', '280');
     cinemaCameraEngineEnabled = true;
     safeSetStorage('wh_cinema_cam_engine', 'true');
+    resetCinemaCamera();
     updateCinemaSpeedUI();
-    showToast('⏱️ Speed & Camera settings reset to defaults');
+    showToast('⏱️ Speed & Screen FX reset to defaults (FX ON, Zero Zoom)');
   }
 
   /* =====================================================================
@@ -7512,6 +8620,10 @@ if (msg.type === 'quest') {
     resetCinemaCamera();
     hideSpeedPopover();
     hideAppSwitchTransition();
+    if (window.ChatHubMobileHome) {
+      if (typeof window.ChatHubMobileHome.resetSessionState === 'function') window.ChatHubMobileHome.resetSessionState();
+      if (typeof window.ChatHubMobileHome.hideOverlay === 'function') window.ChatHubMobileHome.hideOverlay();
+    }
 
     if (isBuiltinRecording) {
       stopBuiltinRecording();
@@ -7550,6 +8662,31 @@ if (msg.type === 'quest') {
     if (stRootStop) stRootStop.classList.remove('is-cinema-playing');
     if (window.ChatHubStage && typeof window.ChatHubStage.hideSpotlight === 'function') {
       window.ChatHubStage.hideSpotlight();
+    }
+    if (window.ChatHubStage && typeof window.ChatHubStage.hideBanner === 'function') {
+      window.ChatHubStage.hideBanner();
+    }
+    if (window.ChatHubStage && typeof window.ChatHubStage.hideEvidence === 'function') {
+      window.ChatHubStage.hideEvidence();
+    }
+    if (window.ChatHubStage && typeof window.ChatHubStage.clearCharacterFx === 'function') {
+      window.ChatHubStage.clearCharacterFx(null, { force: true });
+    }
+    if (window.ChatHubStage && typeof window.ChatHubStage.clearPovSysDock === 'function') {
+      window.ChatHubStage.clearPovSysDock();
+    }
+    if (window.ChatHubSystemWindows && typeof window.ChatHubSystemWindows.closeItemInspectModal === 'function') {
+      window.ChatHubSystemWindows.closeItemInspectModal();
+    }
+    if (hasPreCinemaRpgSnapshot) {
+      if (!storyScenes || typeof storyScenes !== 'object') storyScenes = {};
+      if (preCinemaRpgSnapshot === null) delete storyScenes.rpgState;
+      else storyScenes.rpgState = preCinemaRpgSnapshot;
+      preCinemaRpgSnapshot = null;
+      hasPreCinemaRpgSnapshot = false;
+      if (window.ChatHubSystemWindows && typeof window.ChatHubSystemWindows.renderRpgHudBar === 'function') {
+        window.ChatHubSystemWindows.renderRpgHudBar();
+      }
     }
 
     const ghostTrigger = document.getElementById('cinemaGhostTrigger');
@@ -7763,7 +8900,7 @@ if (msg.type === 'quest') {
       const isCurrent = (story.id === currentStoryId) || (!currentStoryId && (story.title || '').toLowerCase() === currentStoryTitle.toLowerCase());
       const card = document.createElement('div');
       card.className = `story-item-card ${isCurrent ? 'current' : ''}`;
-      const appIcon = { whatsapp: '💬 WA', chatgpt: '🤖 GPT', gemini: '✨ Gemini' }[story.activeAppMode] || '💬 WA';
+      const appIcon = { stage: '🏠 Main', whatsapp: '💬 WA', chatgpt: '🤖 GPT', gemini: '✨ Gemini' }[story.activeAppMode] || '💬 WA';
       card.innerHTML = `
         <div style="flex:1; overflow:hidden;">
           <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
@@ -7847,6 +8984,7 @@ if (msg.type === 'quest') {
         storyScenes.whatsapp = story.messages.filter(m => !isStageTimelineEvent(m));
       }
     }
+    sanitizeStoryScenesIsolation();
 
     if (activeAppMode === 'stage' && Array.isArray(storyScenes.stage) && storyScenes.stage.length > 0) {
       messages = storyScenes.stage;
@@ -7864,7 +9002,12 @@ if (msg.type === 'quest') {
     saveStudioState();
     renderGroupHeader();
     renderDirectorStrip();
+    if (typeof renderCastModalList === 'function') renderCastModalList();
+    if (typeof renderHubCastList === 'function') renderHubCastList();
     renderChatStream();
+    if (window.ChatHubStage && typeof window.ChatHubStage.syncCastInspectorLists === 'function') {
+      window.ChatHubStage.syncCastInspectorLists();
+    }
     renderDrawerContent();
     renderStoriesList();
     closeStoriesModal();
@@ -7941,18 +9084,24 @@ if (msg.type === 'quest') {
         currentStoryId = 'story_' + Date.now();
         safeSetStorage('wh_current_story_id', currentStoryId);
         safeSetStorage('wh_current_story_title', currentStoryTitle);
-        messages = [
-          {
-            id: 'm_init_' + Date.now(),
-            type: 'divider',
-            text: currentStoryTitle.toUpperCase()
-          }
-        ];
+        const initDiv = {
+          id: 'm_init_' + Date.now(),
+          type: 'divider',
+          sceneContext: 'stage',
+          text: currentStoryTitle.toUpperCase()
+        };
+        storyScenes.stage = [initDiv];
+        storyScenes.whatsapp = [];
+        storyScenes.episodeTimeline = [initDiv];
+        activeAppMode = 'stage';
+        safeSetStorage('chathub_active_app', activeAppMode);
+        switchAppMode('stage', false, true);
+        messages = storyScenes.stage;
         saveStudioState();
         renderChatStream();
         renderStoriesList();
         closeStoriesModal();
-        showToast(`✨ Started "${currentStoryTitle}"`);
+        showToast(`✨ Started "${currentStoryTitle}" on Stage!`);
       }
     });
   }
@@ -8366,6 +9515,39 @@ if (msg.type === 'quest') {
 [Senpai:love]: Actually... I really liked the drawings.
 /delay 1.8sec
 [Sakura:love]: I-It's not like I like you or anything... baka!`
+    },
+    {
+      id: 'preset_stage_mobile_switch',
+      title: "📱 Stage → Mobile Home → Multi-App Switch",
+      desc: "Starts in Story Stage, MC opens Mobile Home Screen, taps WhatsApp, switches to ChatGPT & Gemini, then closes phone back to Stage!",
+      cast: ['Nobita', 'Doraemon', 'ChatGPT', 'Gemini'],
+      script: `[SCENE: stage]
+[STAGE_BG: dark_room | mood=midnight_blue | blur=2 | brightness=0.62]
+[STAGE_ENTER: Nobita | right | slide-right | shock]
+[SYSTEM: 🎬 EPISODE: MIDNIGHT PHONE ANOMALY]
+[Nobita:shock:sting]: Wait... why did my phone just buzz 3 times at 1:47 AM?!
+/delay 1.4sec
+[Nobita:think]: Let me unlock my phone and check WhatsApp right now...
+[SCENE: whatsapp]
+[CHAT: group]
+/delay 1.2sec
+[Doraemon:angry:punch]: NOBITA!! Look outside your window RIGHT NOW!!
+[Nobita:shock:vineboom]: Wait—let me ask ChatGPT what that glowing portal is!
+/delay 1.6sec
+[SCENE: chatgpt]
+[Nobita]: ChatGPT! A blue portal just opened above my house — analyze!
+/delay 1.6sec
+[ChatGPT]: 99.4% Probability: Dimensional System Rift detected. Recommend checking Gemini timeline scan.
+/delay 1.6sec
+[SCENE: gemini]
+[Nobita]: Gemini, confirm ChatGPT's reading!!
+/delay 1.6sec
+[Gemini]: Confirmed! Even Doraemon's 4D Pocket is syncing with the rift!
+/delay 1.8sec
+[SCENE: stage]
+[STAGE_BG: dark_room | mood=shadow_violet | blur=2 | brightness=0.58]
+[STAGE_ENTER: Nobita | right | fade | shock]
+[Nobita:shock:vineboom]: Okay... putting my phone away. Something just knocked on my door!!`
     }
   ];
 
@@ -9629,7 +10811,8 @@ if (msg.type === 'quest') {
     if (customAudioLabels.length) md += `[Name:AUDIO]: exact_label | Uploaded audio from Section 2\n`;
     md += `/delay 1.8sec or [PAUSE: 2s] | Wait before NEXT line (MANDATORY 1.5s-2.5s before any [SCENE:] or [CHAT:] switch!)\n`;
     md += `[SPEED: 1.2x] | Playback speed (0.4x-8.0x)\n`;
-    md += `[SCENE: whatsapp|chatgpt|gemini] | Switch phone app\n`;
+    md += `[SCENE: stage|whatsapp|chatgpt|gemini] | Switch scene/app (Stage->App auto-opens Mobile Home!)\n`;
+    md += `[MOBILE_HOME: 1.8s] | Optional pause on customizable Mobile Home Screen\n`;
     md += `[CHAT: group|private: Partner|global] | Switch WhatsApp chat mode\n`;
     md += `[SYSTEM: text] / [QUEST: text] | Episode banner / Non-interactive mission alert\n`;
     md += `[CHOICE: Question? | Opt A -> [Name:expr]: Reply A | Opt B -> [Name:expr]: Reply B] | Auto-play pauses on choice; tag [Name:expr]: in every branch!\n\n`;
@@ -9944,6 +11127,10 @@ if (msg.type === 'quest') {
       const showcasePreset = BUILTIN_STORY_PRESETS.find(p => p.id === 'preset_master_showcase');
       box.value = showcasePreset ? showcasePreset.script : '';
       showToast('🌟 Loaded Feature Showcase: The 1:47 AM Monarch Cipher!');
+    } else if (sampleIdx === 7) {
+      const mobilePreset = BUILTIN_STORY_PRESETS.find(p => p.id === 'preset_stage_mobile_switch');
+      box.value = mobilePreset ? mobilePreset.script : '';
+      showToast('📱 Loaded Sample 7: Stage → Mobile Home → App Switching!');
     }
     if (typeof switchScriptStudioTab === 'function') {
       switchScriptStudioTab('text');
@@ -10245,6 +11432,9 @@ if (msg.type === 'quest') {
           return o.label;
         }).join(' | ');
         lines.push(`[CHOICE: ${qStr}${optStrs}]`);
+      } else if (m.type === 'mobile_home') {
+        const sec = ((Number(m.delayMs) || 1600) / 1000).toFixed(1).replace(/\.0$/, '');
+        lines.push(`[MOBILE_HOME: ${sec}s${m.note ? ' | ' + m.note : ''}]`);
       } else if (m.type === 'app_switch') {
         lines.push(`[SCENE: ${m.targetApp || 'whatsapp'}]`);
       } else if (m.type === 'pause') {
@@ -10313,7 +11503,7 @@ if (msg.type === 'quest') {
 
     // 4. Auto-split packed scripts: insert newlines before directives if multiple tags are on one line
     cleaned = cleaned.replace(/\s+(\/(?:\s*delay|pause))/gi, '\n$1');
-    cleaned = cleaned.replace(/\s+(\[(?:SYSTEM|QUEST|SYS_STATUS|SYS_LEVELUP|SYS_INVENTORY|SYS_SHOP|SYS_QUESTBOARD|SYS_SHADOWARMY|SYS_RELIC|SYS_CODEX|SYS_ITEM|SYS_LOADING|SYS_AFFECTION|SYS_CONSTELLATION|SYS_TIMER|CHOICE|PAUSE|SCENE|APP|CHAT|STAGE_BG|STAGE_ENTER|STAGE_EXIT|STAGE_POV|STAGE_BUBBLE|IMAGE|VIDEO|AUDIO|SPEED)(?:\s*:[^\]]+)?\])/gi, '\n$1');
+    cleaned = cleaned.replace(/\s+(\[(?:SYSTEM|QUEST|SYS_STATUS|SYS_LEVELUP|SYS_INVENTORY|SYS_SHOP|SYS_QUESTBOARD|SYS_SHADOWARMY|SYS_RELIC|SYS_CODEX|SYS_ITEM|SYS_LOADING|SYS_AFFECTION|SYS_CONSTELLATION|SYS_TIMER|CHOICE|PAUSE|SCENE|APP|CHAT|MOBILE_HOME|PHONE_OPEN|STAGE_BG|STAGE_ENTER|STAGE_EXIT|STAGE_POV|STAGE_BUBBLE|STAGE_SYS|SYS_CLOSE|IMAGE|VIDEO|AUDIO|SPEED)(?:\s*:[^\]]+)?\])/gi, '\n$1');
     cleaned = cleaned.replace(/([.!?\"\'\)])\s+(\[[^\]]+\]\s*:)/gi, '$1\n$2');
 
     const lines = cleaned.split('\n').map(l => l.trim()).filter(Boolean);
@@ -10325,6 +11515,7 @@ if (msg.type === 'quest') {
       'flustered', 'evil', 'scared', 'serious', 'sigh', 'bored', 'happy', 'sad', 'surprise'
     ];
     let pendingDelayMs = 0;
+    let pendingCameraFx = '';
 
     // Filters for AI chatter & formatting artifacts
     const conversationalRegex = /^(here\s+is\s+(the|your)|hope\s+you\s+(enjoy|like)|sure[!,.]|let\s+me\s+know|end\s+of\s+script)/i;
@@ -10374,8 +11565,17 @@ if (msg.type === 'quest') {
         return;
       }
 
+      // [GLITCH], [SHAKE], [HEAVY_SHAKE], [FLASH], [CHROMATIC], or [FX: glitch]
+      const fxMatch = line.match(/^\[(?:FX:\s*)?(SHAKE|HEAVY_SHAKE|GLITCH|FLASH|CHROMATIC)\]$/i);
+      if (fxMatch) {
+        pendingCameraFx = fxMatch[1].toLowerCase();
+        return;
+      }
+
       const eventPreDelay = pendingDelayMs;
       pendingDelayMs = 0;
+      const eventCameraFx = pendingCameraFx;
+      pendingCameraFx = '';
 
       // 1. [SYSTEM: text]
       const sysMatch = line.match(/^\[SYSTEM:\s*(.+)\]$/i);
@@ -10537,13 +11737,36 @@ if (msg.type === 'quest') {
         return;
       }
 
-      const stagePovMatch = line.match(/^\[STAGE_POV:\s*(on|off|true|false|yes|no|1|0)\]$/i);
+      const stagePovMatch = line.match(/^\[STAGE_POV:\s*(.+)\]$/i);
       if (stagePovMatch) {
-        const povEnabled = /^(on|true|yes|1)$/i.test(stagePovMatch[1].trim());
+        const parts = stagePovMatch[1].split('|').map(s => s.trim()).filter(Boolean);
+        const first = (parts[0] || '').toLowerCase();
+        const isOff = /^(off|false|no|0)$/i.test(first);
+        const isExplicitOn = /^(on|true|yes|1)$/i.test(first);
+        const charToken = isExplicitOn ? (parts[1] || '') : (isOff ? '' : parts[0]);
+        const matchedChar = charToken
+          ? characters.find(c => c.name.toLowerCase() === charToken.toLowerCase() || c.id.toLowerCase() === charToken.toLowerCase())
+          : null;
+        const extraTokens = isExplicitOn ? parts.slice(2) : parts.slice(1);
+        const accentTok = extraTokens.find(t => /^#[0-9a-f]{3,8}$/i.test(t));
+        const subTok = extraTokens.find(t => !/^#[0-9a-f]{3,8}$/i.test(t));
         parsedMsgs.push({
           id: 'm_stpov_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 5),
           type: 'stage_pov',
-          povEnabled,
+          povEnabled: !isOff,
+          povCharId: matchedChar ? matchedChar.id : undefined,
+          povCharName: matchedChar ? matchedChar.name : (charToken || undefined),
+          povSubText: subTok || undefined,
+          povAccent: accentTok || undefined,
+          preDelayMs: eventPreDelay
+        });
+        return;
+      }
+
+      if (/^\[(?:STAGE_SYS:\s*(?:hide|off|close)|SYS_CLOSE)\]$/i.test(line)) {
+        parsedMsgs.push({
+          id: 'm_stsysh_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 5),
+          type: 'stage_sys_hide',
           preDelayMs: eventPreDelay
         });
         return;
@@ -10560,7 +11783,39 @@ if (msg.type === 'quest') {
         return;
       }
 
-      // 3b. [APP: appName] or [SCENE: appName] or [SCENE: appName : 3s]
+      // 3b. [MOBILE_HOME: 2s | note] or [PHONE_OPEN] or [SCENE: home|mobile]
+      const mobileHomeMatch = line.match(/^\[(?:MOBILE_HOME|PHONE_OPEN|HOME_SCREEN)(?:\s*:\s*([^|\]]+))?(?:\s*\|\s*(.+))?\]$/i)
+        || line.match(/^\[(?:APP|SCENE):\s*(?:home|mobile|homescreen|phone)(?:\s*[:,\-|]\s*([^|\]]+))?(?:\s*\|\s*(.+))?\]$/i);
+      if (mobileHomeMatch) {
+        let holdMs = 1600;
+        let note = mobileHomeMatch[2] ? mobileHomeMatch[2].trim() : '';
+        if (mobileHomeMatch[1]) {
+          const tok = mobileHomeMatch[1].trim();
+          const numMatch = tok.match(/^([\d\.]+)\s*(seconds|second|secs|sec|ms|s)?$/i);
+          if (numMatch) {
+            const rawV = parseFloat(numMatch[1]);
+            if (!isNaN(rawV) && rawV > 0) holdMs = /ms/i.test(numMatch[2] || '') ? rawV : (rawV * 1000);
+          } else if (!note) {
+            note = tok;
+          }
+        }
+        let customNotif = '';
+        if (note) {
+          const notifMatch = note.match(/(?:^|\|\s*)notif\s*=\s*([^|]+)/i);
+          if (notifMatch) customNotif = notifMatch[1].trim();
+        }
+        parsedMsgs.push({
+          id: 'm_mhome_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 5),
+          type: 'mobile_home',
+          delayMs: Math.max(400, Math.min(15000, Math.round(holdMs))),
+          preDelayMs: eventPreDelay,
+          note,
+          notif: customNotif
+        });
+        return;
+      }
+
+      // 3c. [APP: appName] or [SCENE: appName] or [SCENE: appName : 3s]
       const appMatch = line.match(/^\[(?:APP|SCENE):\s*(whatsapp|chatgpt|gemini|stage|room)(?:\s*[:,\-]?\s*([\d\.]+\s*(?:seconds|second|secs|sec|ms|s)?))?(?:\s*[:,\-]?\s*\[?([a-zA-Z0-9_\-]+)\]?)?\]$/i);
       if (appMatch) {
         let customSceneDelay = 0;
@@ -10723,6 +11978,7 @@ if (msg.type === 'quest') {
       let isFast = false;
       let isSlow = false;
       let explicitSide = null;
+      let explicitCameraFx = '';
 
       const knownExprs = [
         'normal', 'cry', 'laugh', 'angry', 'shock', 'love', 'whisper',
@@ -10746,6 +12002,8 @@ if (msg.type === 'quest') {
           isVideoType = true;
         } else if (tu === 'AUDIO' || tu === 'VOICE') {
           isAudioType = true;
+        } else if (['SHAKE', 'HEAVY_SHAKE', 'GLITCH', 'FLASH', 'CHROMATIC'].includes(tu)) {
+          explicitCameraFx = tl;
         } else if (knownExprs.includes(tl) || (char.expressions && char.expressions[tl])) {
           explicitExpr = tl;
         } else if (knownSounds.includes(tl) || tl.startsWith('sound_')) {
@@ -10855,7 +12113,7 @@ if (msg.type === 'quest') {
           else expr = 'angry';
         }
 
-        parsedMsgs.push({
+        const sfxObj = {
           id: 'm_sfx_' + Date.now() + '_' + idx,
           type: 'sfx',
           charId: char.id,
@@ -10866,7 +12124,9 @@ if (msg.type === 'quest') {
           delayMs: 1350,
           screenShake: true,
           time: getNextStoryTime()
-        });
+        };
+        if (explicitCameraFx || eventCameraFx) sfxObj.cameraFx = explicitCameraFx || eventCameraFx;
+        parsedMsgs.push(sfxObj);
         return;
       }
 
@@ -10932,6 +12192,9 @@ if (msg.type === 'quest') {
         newMsg.sfx = explicitSfx;
         newMsg.screenShake = true;
       }
+      if (explicitCameraFx || eventCameraFx) {
+        newMsg.cameraFx = explicitCameraFx || eventCameraFx;
+      }
 
       parsedMsgs.push(newMsg);
     });
@@ -10951,12 +12214,12 @@ if (msg.type === 'quest') {
       if (pm.type === 'app_switch') trackedScene = pm.targetApp || 'whatsapp';
       else if (pm.type === 'chat_mode_switch') trackedScene = 'whatsapp';
       else if (pm.type === 'stage_bubble' && pm.bubbleStyle) activeBubbleStyle = pm.bubbleStyle;
-      else if ((pm.type === 'stage_bg' || pm.type === 'stage_enter' || pm.type === 'stage_exit' || pm.type === 'stage_pov') && trackedScene === 'default') trackedScene = 'stage';
+      else if ((pm.type === 'stage_bg' || pm.type === 'stage_enter' || pm.type === 'stage_exit' || pm.type === 'stage_pov' || pm.type === 'stage_sys_hide') && trackedScene === 'default') trackedScene = 'stage';
 
       if (!pm.sceneContext && trackedScene !== 'default') {
         pm.sceneContext = trackedScene;
       }
-      if (pm.type === 'stage_bg' || pm.type === 'stage_enter' || pm.type === 'stage_exit' || pm.type === 'stage_pov' || pm.type === 'stage_bubble') {
+      if (pm.type === 'stage_bg' || pm.type === 'stage_enter' || pm.type === 'stage_exit' || pm.type === 'stage_pov' || pm.type === 'stage_bubble' || pm.type === 'stage_sys_hide') {
         pm.sceneContext = 'stage';
       }
       if (pm.type === 'text') {
@@ -11129,13 +12392,21 @@ if (msg.type === 'quest') {
       return;
     }
 
-    // If script explicitly begins with an app scene directive (e.g. [SCENE: chatgpt]), activate it immediately
+    // If script explicitly begins with an app scene directive (e.g. [SCENE: stage] or [SCENE: chatgpt]), activate it immediately.
+    // If script starts directly with [CHAT: ...] and contains no Stage events, route into WhatsApp cleanly.
+    const hasStageEvents = parsedMsgs.some(isStageTimelineEvent);
+    const hasMobileHomeEvents = parsedMsgs.some(m => m && m.type === 'mobile_home');
     if (parsedMsgs.length > 0 && parsedMsgs[0].type === 'app_switch') {
       switchAppMode(parsedMsgs[0].targetApp, true);
+    } else if (!hasStageEvents && !hasMobileHomeEvents && parsedMsgs.some(m => m && m.type === 'chat_mode_switch')) {
+      switchAppMode('whatsapp', true);
     }
 
     if (replaceExisting) {
-      if (parsedMsgs.some(isStageTimelineEvent)) {
+      if (window.ChatHubCanva && typeof window.ChatHubCanva.clearScenePinnedElements === 'function') {
+        window.ChatHubCanva.clearScenePinnedElements();
+      }
+      if (hasStageEvents || hasMobileHomeEvents) {
         storyScenes.episodeTimeline = parsedMsgs;
         storyScenes.stage = parsedMsgs.filter(isStageTimelineEvent);
         storyScenes.whatsapp = parsedMsgs.filter(m => !isStageTimelineEvent(m));
@@ -11154,7 +12425,12 @@ if (msg.type === 'quest') {
     saveStudioState();
     renderGroupHeader();
     renderDirectorStrip();
+    if (typeof renderCastModalList === 'function') renderCastModalList();
+    if (typeof renderHubCastList === 'function') renderHubCastList();
     renderChatStream();
+    if (window.ChatHubStage && typeof window.ChatHubStage.syncCastInspectorLists === 'function') {
+      window.ChatHubStage.syncCastInspectorLists();
+    }
     closeScriptModal();
 
     if (autoPlayCinema) {
@@ -11254,18 +12530,22 @@ if (msg.type === 'quest') {
   function promptSceneTransition() {
     openCustomPromptModal({
       title: '🚀 Switch App Scene',
-      desc: 'Enter target app name (whatsapp, chatgpt, or gemini):',
-      defaultValue: activeAppMode === 'whatsapp' ? 'chatgpt' : 'whatsapp',
+      desc: 'Enter target scene (stage, whatsapp, chatgpt, or gemini):',
+      defaultValue: activeAppMode === 'stage' ? 'whatsapp' : (activeAppMode === 'whatsapp' ? 'chatgpt' : 'whatsapp'),
       showInput: true,
       onConfirm: (app) => {
         const raw = (app || '').trim().toLowerCase();
-        const target = ['whatsapp', 'chatgpt', 'gemini'].includes(raw) ? raw : 'chatgpt';
-        messages.push({
+        const target = ['stage', 'whatsapp', 'chatgpt', 'gemini'].includes(raw) ? raw : 'chatgpt';
+        const cue = {
           id: 'm_app_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
           type: 'app_switch',
           targetApp: target,
           delayMs: 900
-        });
+        };
+        messages.push(cue);
+        if (Array.isArray(storyScenes.episodeTimeline) && storyScenes.episodeTimeline.length > 0) {
+          storyScenes.episodeTimeline.push(cue);
+        }
         saveStudioState();
         renderChatStream();
         if (soundEnabled) playSciFiChimeSound();
@@ -11273,6 +12553,35 @@ if (msg.type === 'quest') {
       }
     });
   }
+
+  function promptMobileHomeScene() {
+    openCustomPromptModal({
+      title: '📱 Mobile Home Quick Scene (Auto-Play)',
+      desc: 'Enter how many seconds to show the Mobile Home Screen (e.g. 1.8) before opening an app:',
+      defaultValue: '1.8',
+      showInput: true,
+      onConfirm: (val) => {
+        const sec = Math.max(0.4, Math.min(12, parseFloat(val) || 1.8));
+        const cue = {
+          id: 'm_mhome_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          type: 'mobile_home',
+          delayMs: Math.round(sec * 1000)
+        };
+        messages.push(cue);
+        if (Array.isArray(storyScenes.episodeTimeline) && storyScenes.episodeTimeline.length > 0) {
+          storyScenes.episodeTimeline.push(cue);
+        }
+        saveStudioState();
+        renderChatStream();
+        if (soundEnabled) playAppSwitchSound();
+        showToast(`📱 Added Mobile Home Scene (${sec}s) for Auto-Play!`, {
+          actionLabel: '🎨 Customize',
+          onAction: () => window.ChatHubMobileHome && window.ChatHubMobileHome.openStudioModal()
+        });
+      }
+    });
+  }
+  window.promptMobileHomeScene = promptMobileHomeScene;
 
   function promptBranchingChoice() {
     openCustomPromptModal({
@@ -11443,6 +12752,9 @@ if (msg.type === 'quest') {
     if (clearChatPending) {
       if (clearChatInlineTimeout) clearTimeout(clearChatInlineTimeout);
       clearChatPending = false;
+      if (window.ChatHubCanva && typeof window.ChatHubCanva.clearScenePinnedElements === 'function') {
+        window.ChatHubCanva.clearScenePinnedElements();
+      }
       messages = [];
       saveStudioState();
       renderChatStream();
@@ -11475,16 +12787,39 @@ if (msg.type === 'quest') {
       showToast('ℹ️ Chat is already empty');
       return;
     }
+    const isMain = activeAppMode === 'stage';
     openCustomPromptModal({
-      title: '🗑️ Clear All Messages?',
-      desc: `Delete all ${messages.length} message${messages.length === 1 ? '' : 's'} in the current scene? This cannot be undone.`,
+      title: isMain ? '🗑️ Clear All Main Pages?' : '🗑️ Clear All Messages?',
+      desc: isMain
+        ? `Delete all ${messages.length} Main Mode page${messages.length === 1 ? '' : 's'}? (↩ Undo will still work after clearing.)`
+        : `Delete all ${messages.length} message${messages.length === 1 ? '' : 's'} in the current scene?`,
       showInput: false,
       onConfirm: () => {
+        if (isMain) pushMainUndoSnapshot('Clear All Main Pages');
+        if (window.ChatHubCanva && typeof window.ChatHubCanva.clearScenePinnedElements === 'function') {
+          window.ChatHubCanva.clearScenePinnedElements();
+        }
+        const clearedIds = new Set(messages.map(m => m && m.id).filter(Boolean));
         messages = [];
+        syncCurrentAppMessagesToStorage();
+        if (Array.isArray(storyScenes.episodeTimeline) && storyScenes.episodeTimeline.length > 0) {
+          storyScenes.episodeTimeline = storyScenes.episodeTimeline.filter(m => {
+            if (!m) return false;
+            if (clearedIds.has(m.id)) return false;
+            if (isMain && isStageTimelineEvent(m) && m.type !== 'app_switch') return false;
+            return true;
+          });
+          if (!storyScenes.episodeTimeline.some(m => m && m.type !== 'app_switch' && m.type !== 'mobile_home')) {
+            storyScenes.episodeTimeline = [];
+          }
+        }
         exitMessageSelectMode();
         saveStudioState();
         renderChatStream();
-        showToast('🗑️ Chat cleared');
+        showToast(
+          isMain ? '🗑️ Main pages cleared' : '🗑️ Chat cleared',
+          isMain ? { actionLabel: '↩ Undo', onAction: undoLastMainAction } : {}
+        );
       }
     });
   }
@@ -11554,10 +12889,386 @@ if (msg.type === 'quest') {
     }
   });
 
+  /* =====================================================================
+     MAIN MODE UNDO, PAGE MOVER, CUT/COPY/PASTE & REUSABLE PAGE TEMPLATES
+     ===================================================================== */
+  const MAIN_UNDO_LIMIT = 25;
+  const MAIN_TPL_STORAGE_KEY = 'chathub_main_page_templates_v1';
+  const MAIN_STEPPABLE_TYPES = new Set(['text', 'divider', 'system', 'quest', 'sfx', 'syswindow', 'choice', 'image', 'sticker']);
+  let mainPageUndoStack = [];
+  let mainPageClipboard = null; // { mode: 'cut' | 'copy', msg, label }
+
+  function loadMainPageTemplates() {
+    try {
+      const raw = safeGetStorage(MAIN_TPL_STORAGE_KEY);
+      if (raw) {
+        const arr = JSON.parse(raw);
+        if (Array.isArray(arr)) return arr;
+      }
+    } catch (_) {}
+    return [];
+  }
+  let mainPageTemplates = loadMainPageTemplates();
+
+  function saveMainPageTemplatesStorage() {
+    mainPageTemplates = (mainPageTemplates || []).slice(0, 30);
+    try {
+      safeSetStorage(MAIN_TPL_STORAGE_KEY, JSON.stringify(mainPageTemplates));
+    } catch (_) {}
+  }
+
+  function isMainSteppableMsg(m) {
+    return Boolean(m && MAIN_STEPPABLE_TYPES.has(m.type));
+  }
+
+  function getMainStageArray() {
+    if (!storyScenes || typeof storyScenes !== 'object') storyScenes = {};
+    if (!Array.isArray(storyScenes.stage)) storyScenes.stage = [];
+    if (activeAppMode === 'stage') {
+      storyScenes.stage = messages;
+      return messages;
+    }
+    return storyScenes.stage;
+  }
+
+  function cloneMainData(v) {
+    try {
+      return (typeof structuredClone === 'function') ? structuredClone(v) : JSON.parse(JSON.stringify(v));
+    } catch (_) {
+      return JSON.parse(JSON.stringify(v));
+    }
+  }
+
+  function buildMainPageLabel(m) {
+    if (!m) return 'Main Page';
+    if (m.type === 'sticker' && m.stickerData) {
+      return `${m.stickerData.emoji || '🎭'} ${m.stickerData.label || 'Sticker'}`.slice(0, 32);
+    }
+    if (m.type === 'image') return `🖼️ ${m.label || 'Media'}`.slice(0, 32);
+    const spk = m.charId ? characters.find(c => c.id === m.charId) : null;
+    const prefix = spk ? `${spk.name}: ` : '';
+    const body = String(m.text || m.title || m.type || 'Page').replace(/\s+/g, ' ').trim();
+    const full = `${prefix}${body}`;
+    return full.length > 32 ? (full.slice(0, 30) + '…') : (full || 'Main Page');
+  }
+
+  function cloneMainPageWithFreshId(msg) {
+    const copy = cloneMainData(msg);
+    const uid = 'm_pg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+    copy.id = uid;
+    copy.sceneContext = 'stage';
+    if (Array.isArray(copy.stageCoLines)) {
+      copy.stageCoLines = copy.stageCoLines.map((cl, i) => ({
+        ...cl,
+        id: `${uid}_co_${i}`
+      }));
+    }
+    return copy;
+  }
+
+  function pushMainUndoSnapshot(label = 'Main Page Change') {
+    const stageArr = getMainStageArray();
+    const snap = {
+      label: String(label || 'Main Page Change'),
+      stage: cloneMainData(stageArr),
+      timeline: Array.isArray(storyScenes.episodeTimeline) ? cloneMainData(storyScenes.episodeTimeline) : [],
+      stepIdx: (window.ChatHubStage && typeof window.ChatHubStage.getActiveStepIndex === 'function')
+        ? window.ChatHubStage.getActiveStepIndex()
+        : 0
+    };
+    mainPageUndoStack.push(snap);
+    if (mainPageUndoStack.length > MAIN_UNDO_LIMIT) mainPageUndoStack.shift();
+    if (window.ChatHubStage && typeof window.ChatHubStage.renderPageJumpList === 'function') {
+      window.ChatHubStage.renderPageJumpList();
+    }
+  }
+
+  function undoLastMainAction() {
+    if (!mainPageUndoStack.length) {
+      showToast('ℹ️ Nothing to undo in Main Mode yet');
+      return false;
+    }
+    const snap = mainPageUndoStack.pop();
+    if (!storyScenes || typeof storyScenes !== 'object') storyScenes = {};
+    storyScenes.stage = Array.isArray(snap.stage) ? snap.stage : [];
+    if (activeAppMode === 'stage') {
+      messages = storyScenes.stage;
+    }
+    if (Array.isArray(snap.timeline)) {
+      storyScenes.episodeTimeline = snap.timeline;
+    }
+    const validIds = new Set([...(messages || []).map(m => m && m.id), ...(storyScenes.stage || []).map(m => m && m.id)]);
+    selectedMessageIds.forEach(id => {
+      if (!validIds.has(id)) selectedMessageIds.delete(id);
+    });
+    saveStudioState();
+    renderChatStream();
+    if (activeAppMode === 'stage' && window.ChatHubStage) {
+      const stepCount = (storyScenes.stage || []).filter(isMainSteppableMsg).length;
+      if (stepCount > 0 && typeof window.ChatHubStage.jumpToStagePage === 'function') {
+        const targetOne = Math.max(1, Math.min(stepCount, (Number(snap.stepIdx) || 0) + 1));
+        window.ChatHubStage.jumpToStagePage(targetOne, false);
+      } else if (typeof window.ChatHubStage.renderPageJumpList === 'function') {
+        window.ChatHubStage.renderPageJumpList();
+      }
+    }
+    updateMultiSelectBarUi();
+    showToast(`↩️ Undone: ${snap.label}`);
+    return true;
+  }
+
+  function resolveTargetMainPage(msgId) {
+    const stageArr = getMainStageArray();
+    if (msgId) {
+      const byId = stageArr.find(m => m && m.id === msgId);
+      if (byId) return byId;
+    }
+    const activeId = (window.ChatHubStage && typeof window.ChatHubStage.getActivePreviewMsgId === 'function')
+      ? window.ChatHubStage.getActivePreviewMsgId()
+      : null;
+    if (activeId) {
+      const active = stageArr.find(m => m && m.id === activeId);
+      if (active) return active;
+    }
+    const steppables = stageArr.filter(isMainSteppableMsg);
+    return steppables.length > 0 ? steppables[steppables.length - 1] : null;
+  }
+
+  function appendStageMsgToTimelineAnchor(newMsg, anchorMsg, insertAfter = true) {
+    if (!newMsg || !Array.isArray(storyScenes.episodeTimeline) || storyScenes.episodeTimeline.length === 0) return;
+    if (anchorMsg) {
+      const anchorTlIdx = storyScenes.episodeTimeline.findIndex(m => m && m.id === anchorMsg.id);
+      if (anchorTlIdx >= 0) {
+        storyScenes.episodeTimeline.splice(insertAfter ? (anchorTlIdx + 1) : anchorTlIdx, 0, newMsg);
+        return;
+      }
+    }
+    const firstNonStageIdx = storyScenes.episodeTimeline.findIndex(m => m && (
+      (m.type === 'app_switch' && m.targetApp && m.targetApp !== 'stage') ||
+      (m.type !== 'mobile_home' && !isStageTimelineEvent(m))
+    ));
+    if (firstNonStageIdx >= 0) {
+      const tlAnchor = storyScenes.episodeTimeline[firstNonStageIdx];
+      if (tlAnchor && tlAnchor.type === 'app_switch') {
+        storyScenes.episodeTimeline.splice(firstNonStageIdx, 0, newMsg);
+      } else {
+        storyScenes.episodeTimeline.splice(firstNonStageIdx, 0, newMsg, {
+          id: 'm_sw_keep_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+          type: 'app_switch',
+          targetApp: (tlAnchor && tlAnchor.sceneContext) || 'whatsapp',
+          preDelayMs: 500,
+          delayMs: 700
+        });
+      }
+    } else if (activeAppMode === 'stage' || isStageTimelineEvent(newMsg)) {
+      storyScenes.episodeTimeline.push(newMsg);
+    }
+  }
+
+  function moveMainPage(fromOneBased, toOneBased) {
+    const stageArr = getMainStageArray();
+    const steppableIndices = [];
+    stageArr.forEach((m, idx) => {
+      if (isMainSteppableMsg(m)) steppableIndices.push(idx);
+    });
+    const total = steppableIndices.length;
+    if (total < 2) return 0;
+    const fromOne = Math.max(1, Math.min(total, parseInt(fromOneBased, 10) || 1));
+    const toOne = Math.max(1, Math.min(total, parseInt(toOneBased, 10) || 1));
+    if (fromOne === toOne) return toOne;
+
+    pushMainUndoSnapshot(`Move #${fromOne} → #${toOne}`);
+    const fromRaw = steppableIndices[fromOne - 1];
+    const toRaw = steppableIndices[toOne - 1];
+    const anchorMsg = stageArr[toRaw];
+    const [moved] = stageArr.splice(fromRaw, 1);
+    const anchorNewIdx = stageArr.indexOf(anchorMsg);
+    const insertRawIdx = (toOne < fromOne)
+      ? Math.max(0, anchorNewIdx)
+      : (anchorNewIdx >= 0 ? anchorNewIdx + 1 : stageArr.length);
+    stageArr.splice(insertRawIdx, 0, moved);
+
+    if (Array.isArray(storyScenes.episodeTimeline) && storyScenes.episodeTimeline.length > 0 && moved && anchorMsg) {
+      const oldTlIdx = storyScenes.episodeTimeline.findIndex(m => m && m.id === moved.id);
+      if (oldTlIdx >= 0) storyScenes.episodeTimeline.splice(oldTlIdx, 1);
+      appendStageMsgToTimelineAnchor(moved, anchorMsg, toOne > fromOne);
+    }
+
+    if (activeAppMode === 'stage') messages = stageArr;
+    storyScenes.stage = stageArr;
+    saveStudioState();
+    renderChatStream();
+    if (activeAppMode === 'stage' && window.ChatHubStage && typeof window.ChatHubStage.renderPageJumpList === 'function') {
+      window.ChatHubStage.renderPageJumpList();
+    }
+    showToast(`📦 Moved #${fromOne} → #${toOne}`, { actionLabel: '↩ Undo', onAction: undoLastMainAction });
+    return toOne;
+  }
+
+  function insertCloneIntoMainStage(clonedMsg, afterOneBased) {
+    if (!clonedMsg) return 0;
+    const stageArr = getMainStageArray();
+    const steppables = stageArr.filter(isMainSteppableMsg);
+    const activeIdx = (window.ChatHubStage && typeof window.ChatHubStage.getActiveStepIndex === 'function')
+      ? window.ChatHubStage.getActiveStepIndex()
+      : (steppables.length - 1);
+    const baseAfter = (afterOneBased !== undefined && afterOneBased !== null && !isNaN(Number(afterOneBased)))
+      ? parseInt(afterOneBased, 10)
+      : (steppables.length > 0 ? Math.max(1, activeIdx + 1) : 0);
+    const clampedAfter = Math.max(0, Math.min(steppables.length, baseAfter));
+    const anchorMsg = clampedAfter > 0 ? steppables[clampedAfter - 1] : null;
+    let rawInsertIdx = stageArr.length;
+    if (anchorMsg) {
+      const aIdx = stageArr.indexOf(anchorMsg);
+      if (aIdx >= 0) rawInsertIdx = aIdx + 1;
+    } else if (steppables.length > 0 && clampedAfter === 0) {
+      const firstRaw = stageArr.indexOf(steppables[0]);
+      rawInsertIdx = firstRaw >= 0 ? firstRaw : 0;
+    }
+    stageArr.splice(rawInsertIdx, 0, clonedMsg);
+    appendStageMsgToTimelineAnchor(clonedMsg, anchorMsg, true);
+    if (activeAppMode === 'stage') messages = stageArr;
+    storyScenes.stage = stageArr;
+    saveStudioState();
+    renderChatStream();
+    const newSteppables = stageArr.filter(isMainSteppableMsg);
+    const newOneIdx = Math.max(1, newSteppables.indexOf(clonedMsg) + 1);
+    if (activeAppMode === 'stage' && window.ChatHubStage && typeof window.ChatHubStage.jumpToStagePage === 'function') {
+      window.ChatHubStage.jumpToStagePage(newOneIdx, false);
+    }
+    return newOneIdx;
+  }
+
+  function cutMainPage(msgId) {
+    const msg = resolveTargetMainPage(msgId);
+    if (!msg) {
+      showToast('⚠️ Select a Main page first to cut');
+      return false;
+    }
+    const label = buildMainPageLabel(msg);
+    const stageArr = getMainStageArray();
+    pushMainUndoSnapshot(`Cut "${label}"`);
+    mainPageClipboard = {
+      mode: 'cut',
+      msg: cloneMainPageWithFreshId(msg),
+      label
+    };
+    const idx = stageArr.indexOf(msg);
+    if (idx >= 0) stageArr.splice(idx, 1);
+    if (Array.isArray(storyScenes.episodeTimeline)) {
+      storyScenes.episodeTimeline = storyScenes.episodeTimeline.filter(x => x && x.id !== msg.id);
+    }
+    selectedMessageIds.delete(msg.id);
+    if (activeAppMode === 'stage') messages = stageArr;
+    storyScenes.stage = stageArr;
+    saveStudioState();
+    renderChatStream();
+    if (window.ChatHubStage && typeof window.ChatHubStage.renderPageJumpList === 'function') {
+      window.ChatHubStage.renderPageJumpList();
+    }
+    updateMultiSelectBarUi();
+    showToast(`✂️ Cut "${label}" — go to any slot & tap 📋 Paste`, { actionLabel: '↩ Undo', onAction: undoLastMainAction });
+    return true;
+  }
+
+  function copyMainPage(msgId) {
+    const msg = resolveTargetMainPage(msgId);
+    if (!msg) {
+      showToast('⚠️ Select a Main page first to copy');
+      return false;
+    }
+    const label = buildMainPageLabel(msg);
+    mainPageClipboard = {
+      mode: 'copy',
+      msg: cloneMainPageWithFreshId(msg),
+      label
+    };
+    if (window.ChatHubStage && typeof window.ChatHubStage.renderPageJumpList === 'function') {
+      window.ChatHubStage.renderPageJumpList();
+    }
+    showToast(`📄 Copied "${label}" — tap 📋 Paste to duplicate anywhere!`);
+    return true;
+  }
+
+  function pasteMainPage(afterOneBased) {
+    if (!mainPageClipboard || !mainPageClipboard.msg) {
+      showToast('ℹ️ Clipboard empty — ✂️ Cut or 📄 Copy a page first');
+      return 0;
+    }
+    const label = mainPageClipboard.label || buildMainPageLabel(mainPageClipboard.msg);
+    pushMainUndoSnapshot(`Paste "${label}"`);
+    const cloned = cloneMainPageWithFreshId(mainPageClipboard.msg);
+    const newOne = insertCloneIntoMainStage(cloned, afterOneBased);
+    showToast(`📋 Pasted "${label}" as #${newOne}`, { actionLabel: '↩ Undo', onAction: undoLastMainAction });
+    return newOne;
+  }
+
+  function saveMainPageTemplate(msgId, customName) {
+    const msg = resolveTargetMainPage(msgId);
+    if (!msg) {
+      showToast('⚠️ Select a Main page first to save as template');
+      return null;
+    }
+    const label = (customName && String(customName).trim().slice(0, 36)) || buildMainPageLabel(msg);
+    const tpl = {
+      id: 'tpl_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      label,
+      savedAt: Date.now(),
+      msg: cloneMainPageWithFreshId(msg)
+    };
+    mainPageTemplates.unshift(tpl);
+    saveMainPageTemplatesStorage();
+    if (window.ChatHubStage && typeof window.ChatHubStage.refreshTemplateDrawer === 'function') {
+      window.ChatHubStage.refreshTemplateDrawer();
+    }
+    showToast(`⭐ Saved "${label}" to ♻️ Reuse Templates!`);
+    return tpl;
+  }
+
+  function getMainPageTemplates() {
+    return mainPageTemplates || [];
+  }
+
+  function insertMainPageTemplate(tplId) {
+    const tpl = (mainPageTemplates || []).find(t => t && t.id === tplId);
+    if (!tpl || !tpl.msg) {
+      showToast('⚠️ Template not found');
+      return 0;
+    }
+    pushMainUndoSnapshot(`Reuse "${tpl.label}"`);
+    const cloned = cloneMainPageWithFreshId(tpl.msg);
+    const newOne = insertCloneIntoMainStage(cloned);
+    showToast(`♻️ Reused "${tpl.label}" as #${newOne}`, { actionLabel: '↩ Undo', onAction: undoLastMainAction });
+    return newOne;
+  }
+
+  function deleteMainPageTemplate(tplId) {
+    const before = (mainPageTemplates || []).length;
+    mainPageTemplates = (mainPageTemplates || []).filter(t => t && t.id !== tplId);
+    if (mainPageTemplates.length === before) return false;
+    saveMainPageTemplatesStorage();
+    if (window.ChatHubStage && typeof window.ChatHubStage.refreshTemplateDrawer === 'function') {
+      window.ChatHubStage.refreshTemplateDrawer();
+    }
+    showToast('🗑️ Template removed');
+    return true;
+  }
+
   // Creator Marketplace Bridge API (defined before studio boot so initial render reads RPG & Studio hooks immediately)
   window.ChatHubStudioApi = {
     escapeHtml,
     showToast,
+    undoLastMainAction,
+    getMainUndoCount: () => mainPageUndoStack.length,
+    hasMainClipboard: () => Boolean(mainPageClipboard && mainPageClipboard.msg),
+    moveMainPage,
+    cutMainPage,
+    copyMainPage,
+    pasteMainPage,
+    saveMainPageTemplate,
+    getMainPageTemplates,
+    insertMainPageTemplate,
+    deleteMainPageTemplate,
     playPopSound: (pitch) => playPopSound(pitch),
     triggerSfxByName: (sfxKey, pitch) => triggerSfxByName(sfxKey, pitch),
     playCustomAudio: (dataUrl) => playCustomAudio(dataUrl),
@@ -11567,6 +13278,9 @@ if (msg.type === 'quest') {
     getGroupProfile: () => groupProfile,
     getMessages: () => messages,
     getCurrentStoryTitle: () => currentStoryTitle,
+    isSoundEnabled: () => soundEnabled,
+    isCinemaPlaying: () => isCinemaPlaying,
+    isStageEditPreview: () => (activeAppMode === 'stage' && !isCinemaPlaying),
     getVfxSkin: () => (window.ChatHubVfx && typeof window.ChatHubVfx.getSkin === 'function' ? window.ChatHubVfx.getSkin() : 'sakuga'),
     getChatStyle: () => chatThemeStyle,
     exportCurrentChatAsScript: () => convertChatMessagesToScriptText(messages),
@@ -11586,13 +13300,61 @@ if (msg.type === 'quest') {
         renderChatStream();
       }
     },
-    setCharacterStageSprite: (charId, poseKey, dataUrl) => {
+    addCustomSticker: (stickerDef = {}) => {
+      const imageUrl = stickerDef.imageUrl || stickerDef.dataUrl || stickerDef.src || '';
+      if (!imageUrl) return null;
+      const cleanLabel = String(stickerDef.label || 'Chibi Sticker').trim().slice(0, 24) || 'CHIBI STICKER';
+      const item = {
+        id: stickerDef.id || ('cust_stk_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+        imageUrl,
+        videoUrl: null,
+        label: cleanLabel.toUpperCase(),
+        isVideo: false,
+        isSticker: true,
+        mediaType: 'sticker',
+        expr: String(stickerDef.expr || 'normal').toLowerCase(),
+        sfx: stickerDef.sfx || 'boing',
+        isCustom: true
+      };
+      customStickers.unshift(item);
+      saveStudioState();
+      if (typeof renderDrawerContent === 'function') renderDrawerContent();
+      if (typeof renderAssetCategory === 'function') renderAssetCategory();
+      if (typeof updateAssetStatsBadge === 'function') updateAssetStatsBadge();
+      return item;
+    },
+    openStickerDrawerTab: (tabName = 'uploads') => {
+      const drawer = document.getElementById('stickerDrawer');
+      if (drawer) drawer.classList.add('open');
+      if (typeof switchDrawerTab === 'function') switchDrawerTab(tabName);
+    },
+    setCharacterStageSprite: (charId, poseKey, dataUrl, opts = {}) => {
       const ch = characters.find(x => x.id === charId);
       if (!ch) return false;
       ensureCharacterExpressions(ch);
       const key = String(poseKey || 'normal').toLowerCase();
       if (dataUrl) {
         ch.stageSprites[key] = dataUrl;
+        if (opts.proportionMode && opts.proportionMode !== 'auto') {
+          ch.stageProportion = opts.proportionMode;
+        }
+        if (opts.customLabel) {
+          ch.exprLabels = ch.exprLabels || {};
+          ch.exprLabels[key] = String(opts.customLabel).slice(0, 28);
+        }
+        if (opts.alsoCircle) {
+          cropImageToCircleHeadDataUrl(dataUrl, ch.color || '#0f172a').then((circleUrl) => {
+            if (!circleUrl) return;
+            ch.expressions[key] = circleUrl;
+            if (key === 'normal' || opts.alsoMainAvatar) ch.avatar = circleUrl;
+            saveStudioState();
+            renderCastModalList();
+            renderHubCastList();
+            renderDirectorStrip();
+            renderGroupHeader();
+            if (currentCharWardrobeId === ch.id) renderCharacterExpressionWardrobe(ch.id);
+          });
+        }
       } else {
         delete ch.stageSprites[key];
       }
@@ -11623,7 +13385,7 @@ if (msg.type === 'quest') {
     setStoryRpgState: (nextState, opts = {}) => {
       if (!storyScenes || typeof storyScenes !== 'object') storyScenes = {};
       storyScenes.rpgState = nextState;
-      saveStudioState();
+      if (!isCinemaPlaying) saveStudioState();
       if (opts && opts.rerender !== false && !isCinemaPlaying) {
         const s = document.getElementById('chatStream');
         const prevScroll = s ? s.scrollTop : 0;
@@ -11637,7 +13399,143 @@ if (msg.type === 'quest') {
       renderChatStream();
       if (s) s.scrollTop = prevScroll;
     },
-    deleteMessageById: (msgId) => deleteMessageById(msgId, '🗑️ System Window deleted'),
+    deleteMessageById: (msgId, toastLabel) => deleteMessageById(msgId, toastLabel || '🗑️ System Window deleted'),
+    cleanDuplicateStageSpam: () => {
+      const targetArr = (activeAppMode === 'stage') ? messages : (Array.isArray(storyScenes.stage) ? storyScenes.stage : []);
+      if (!targetArr.length) return 0;
+      const keep = [];
+      let removed = 0;
+      let prevSig = '';
+      targetArr.forEach(m => {
+        if (!m) return;
+        const stkSig = m.type === 'sticker' && m.stickerData ? `${m.stickerData.emoji || ''}|${m.stickerData.imageUrl || ''}|${m.stickerData.label || ''}` : '';
+        const sig = `${m.type}|${m.charId || ''}|${(m.text || '').trim()}|${m.imageUrl || ''}|${stkSig}`;
+        if (prevSig && sig === prevSig && ['sticker', 'image', 'text'].includes(m.type)) {
+          removed++;
+        } else {
+          keep.push(m);
+          prevSig = sig;
+        }
+      });
+      if (removed === 0) {
+        showToast('✨ No duplicate pages found!');
+        return 0;
+      }
+      pushMainUndoSnapshot('Clean Duplicate Pages');
+      const removedIds = new Set(targetArr.filter(m => m && !keep.includes(m)).map(m => m.id));
+      removedIds.forEach(id => selectedMessageIds.delete(id));
+      if (activeAppMode === 'stage') {
+        messages = keep;
+        storyScenes.stage = keep;
+      } else {
+        storyScenes.stage = keep;
+      }
+      if (Array.isArray(storyScenes.episodeTimeline)) {
+        storyScenes.episodeTimeline = storyScenes.episodeTimeline.filter(m => m && !removedIds.has(m.id));
+      }
+      saveStudioState();
+      renderChatStream();
+      showToast(`🧹 Cleaned ${removed} duplicate page${removed > 1 ? 's' : ''}!`, { actionLabel: '↩ Undo', onAction: undoLastMainAction });
+      return removed;
+    },
+    mergeStageStickersUp: () => {
+      const targetArr = (activeAppMode === 'stage') ? messages : (Array.isArray(storyScenes.stage) ? storyScenes.stage : []);
+      if (!targetArr.length) return 0;
+      let canMergeAny = false;
+      for (let i = 1; i < targetArr.length; i++) {
+        const m = targetArr[i];
+        const prev = targetArr[i - 1];
+        if (prev && ((m.type === 'sticker' && m.stickerData && !prev.attachedSticker) || (m.type === 'image' && m.imageUrl && !prev.attachedImageUrl)) && prev.type !== 'sticker' && prev.type !== 'image') {
+          canMergeAny = true;
+          break;
+        }
+      }
+      if (!canMergeAny) {
+        showToast('💡 No separate sticker/photo pages next to lines to merge');
+        return 0;
+      }
+      pushMainUndoSnapshot('Merge Stickers onto Lines');
+      const liveArr = getMainStageArray();
+      const out = [];
+      const removedIds = new Set();
+      let mergedCount = 0;
+      for (let i = 0; i < liveArr.length; i++) {
+        const m = liveArr[i];
+        const prev = out[out.length - 1];
+        if (prev && (m.type === 'sticker' || m.type === 'image') && prev.type !== 'sticker' && prev.type !== 'image') {
+          if (m.type === 'sticker' && m.stickerData && !prev.attachedSticker) {
+            attachStageStickerToMsg(prev, { id: m.charId }, m.stickerData, m.expr);
+            removedIds.add(m.id);
+            mergedCount++;
+            continue;
+          }
+          if (m.type === 'image' && m.imageUrl && !prev.attachedImageUrl) {
+            attachStageImageToMsg(prev, m.imageUrl, m.label);
+            removedIds.add(m.id);
+            mergedCount++;
+            continue;
+          }
+        }
+        out.push(m);
+      }
+      if (mergedCount === 0) {
+        showToast('💡 No separate sticker/photo pages next to lines to merge');
+        return 0;
+      }
+      if (activeAppMode === 'stage') {
+        messages = out;
+        storyScenes.stage = out;
+      } else {
+        storyScenes.stage = out;
+      }
+      if (Array.isArray(storyScenes.episodeTimeline)) {
+        storyScenes.episodeTimeline = storyScenes.episodeTimeline.filter(m => m && !removedIds.has(m.id));
+      }
+      saveStudioState();
+      renderChatStream();
+      showToast(`🔗 Merged ${mergedCount} sticker/photo page${mergedCount > 1 ? 's' : ''} onto dialogue lines!`, { actionLabel: '↩ Undo', onAction: undoLastMainAction });
+      return mergedCount;
+    },
+    mergeStageMessageUp: (msgId) => {
+      const targetArr = getMainStageArray();
+      const idx = targetArr.findIndex(m => m && m.id === msgId);
+      if (idx <= 0) return false;
+      const m = targetArr[idx];
+      const prev = targetArr[idx - 1];
+      if (!m || !prev) return false;
+      if (!(m.type === 'sticker' && m.stickerData) && !(m.type === 'image' && m.imageUrl) && !(m.type === 'text' && m.text)) {
+        return false;
+      }
+      pushMainUndoSnapshot(`Merge "${buildMainPageLabel(m)}"`);
+      const liveArr = getMainStageArray();
+      const liveIdx = liveArr.findIndex(x => x && x.id === msgId);
+      if (liveIdx <= 0) return false;
+      const liveM = liveArr[liveIdx];
+      const livePrev = liveArr[liveIdx - 1];
+      if (liveM.type === 'sticker' && liveM.stickerData) {
+        attachStageStickerToMsg(livePrev, { id: liveM.charId }, liveM.stickerData, liveM.expr);
+      } else if (liveM.type === 'image' && liveM.imageUrl) {
+        attachStageImageToMsg(livePrev, liveM.imageUrl, liveM.label);
+      } else if (liveM.type === 'text' && liveM.text) {
+        if (livePrev.type === 'text' && livePrev.charId === liveM.charId) {
+          livePrev.text = livePrev.text ? `${livePrev.text}\n${liveM.text}` : liveM.text;
+          syncMsgPatchToTimeline(livePrev.id, { text: livePrev.text });
+        } else {
+          if (!Array.isArray(livePrev.stageCoLines)) livePrev.stageCoLines = [];
+          livePrev.stageCoLines.push({ id: liveM.id, charId: liveM.charId, text: liveM.text, expr: liveM.expr || 'normal' });
+          livePrev.stageCoLines = livePrev.stageCoLines.slice(-2);
+          syncMsgPatchToTimeline(livePrev.id, { stageCoLines: livePrev.stageCoLines });
+        }
+      }
+      liveArr.splice(liveIdx, 1);
+      if (Array.isArray(storyScenes.episodeTimeline)) {
+        storyScenes.episodeTimeline = storyScenes.episodeTimeline.filter(x => x && x.id !== msgId);
+      }
+      saveStudioState();
+      renderChatStream();
+      showToast('🔗 Merged onto previous page!', { actionLabel: '↩ Undo', onAction: undoLastMainAction });
+      return true;
+    },
     upsertSystemWindowMessage({ editMsgId, title, text, systemConfig, preDelayMs, delayMs, customHold }) {
       const cleanPre = (Number(preDelayMs) > 0) ? Math.round(Number(preDelayMs)) : 0;
       const cleanDelay = (Number(delayMs) >= 300) ? Math.round(Number(delayMs)) : 1900;
@@ -11675,10 +13573,7 @@ if (msg.type === 'quest') {
           delayMs: cleanDelay,
           customHold: isCustom || undefined
         };
-        messages.push(created);
-        if (Array.isArray(storyScenes.episodeTimeline) && activeAppMode === 'stage') {
-          storyScenes.episodeTimeline.push(created);
-        }
+        appendCreatedMessageToStores(created);
       }
       saveStudioState();
       renderChatStream();
@@ -11991,7 +13886,7 @@ if (msg.type === 'quest') {
   ensureAiCastMembers();
   applyChatStyle(chatThemeStyle);
   applyDirectorBarLayout();
-  switchAppMode(activeAppMode);
+  switchAppMode(activeAppMode, false, true);
   renderGroupHeader();
   renderDirectorStrip();
   renderChatStream();
@@ -12070,7 +13965,12 @@ if (msg.type === 'quest') {
     switchAppMode(activeAppMode, true);
     renderGroupHeader();
     renderDirectorStrip();
+    if (typeof renderCastModalList === 'function') renderCastModalList();
+    if (typeof renderHubCastList === 'function') renderHubCastList();
     renderChatStream();
+    if (window.ChatHubStage && typeof window.ChatHubStage.syncCastInspectorLists === 'function') {
+      window.ChatHubStage.syncCastInspectorLists();
+    }
     renderDrawerContent();
     renderStoriesList();
     updateCinemaSpeedUI();
@@ -12220,6 +14120,47 @@ if (msg.type === 'quest') {
   window.switchCharWardrobeTab = switchCharWardrobeTab;
   window.startStageSpriteUpload = startStageSpriteUpload;
   window.clearStageSpriteSlot = clearStageSpriteSlot;
+  let fastPerfMode = safeGetStorage('chathub_fast_perf') === 'true';
+
+  function applyFastPerformanceMode(enabledFlag) {
+    fastPerfMode = Boolean(enabledFlag);
+    safeSetStorage('chathub_fast_perf', fastPerfMode ? 'true' : 'false');
+    if (document.body) {
+      document.body.classList.toggle('chathub-fast-mode', fastPerfMode);
+    }
+    if (fastPerfMode) {
+      if (window.SakugaStudio && typeof window.SakugaStudio.setEnabled === 'function') {
+        window.SakugaStudio.setEnabled(false);
+      }
+      if (window.SakugaFX && typeof window.SakugaFX.setCalm === 'function') {
+        window.SakugaFX.setCalm(true);
+      }
+      if (window.ChatHubMotion && typeof window.ChatHubMotion.clearParticles === 'function') {
+        window.ChatHubMotion.clearParticles();
+      }
+    } else if (window.SakugaFX && typeof window.SakugaFX.setCalm === 'function') {
+      const reduce = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)').matches : false;
+      window.SakugaFX.setCalm(reduce);
+    }
+    const perfBtn = document.getElementById('stagePerfToggleBtn');
+    if (perfBtn) {
+      perfBtn.classList.toggle('is-active', fastPerfMode);
+      perfBtn.textContent = fastPerfMode ? '⚡ Fast: ON' : '⚡ Fast';
+    }
+    const menuPerf = document.getElementById('menuFastPerfItem');
+    if (menuPerf) {
+      menuPerf.innerHTML = `⚡ Fast Mode (No Lag/VFX): <b style="color:${fastPerfMode ? '#4ade80' : '#94a3b8'};">${fastPerfMode ? 'ON' : 'OFF'}</b>`;
+    }
+  }
+
+  function toggleFastPerformanceMode() {
+    applyFastPerformanceMode(!fastPerfMode);
+    showToast(fastPerfMode ? '⚡ Fast Mode ON — Animations & heavy VFX paused for 0ms speed!' : '✨ Visual Animations Restored');
+  }
+
+  applyFastPerformanceMode(fastPerfMode);
+  window.toggleFastPerformanceMode = toggleFastPerformanceMode;
+
   window.resetEditingMsgStagePos = resetEditingMsgStagePos;
 
 

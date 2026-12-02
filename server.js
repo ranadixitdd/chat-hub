@@ -7,6 +7,8 @@ const PORT = process.env.PORT || 3000;
 const BASE_DIR = __dirname;
 const STORIES_DIR = path.join(BASE_DIR, 'stories');
 const BACKUPS_DIR = path.join(BASE_DIR, 'backups');
+const COMIC_BRUSHES_DIR = path.join(BASE_DIR, 'assets', 'comic_brushes');
+const CUSTOM_STUDIO_ASSETS_FILE = path.join(BACKUPS_DIR, 'custom_studio_assets.json');
 
 if (!fs.existsSync(STORIES_DIR)) fs.mkdirSync(STORIES_DIR, { recursive: true });
 if (!fs.existsSync(BACKUPS_DIR)) fs.mkdirSync(BACKUPS_DIR, { recursive: true });
@@ -221,6 +223,56 @@ async function handleApiRequest(req, res, reqPath) {
         };
       }).sort((a, b) => b.createdAt - a.createdAt);
       return reply(200, { ok: true, backups });
+    }
+
+    // 8. GET /api/assets/comic-brushes - List chibi/comic sticker sheets in assets/comic_brushes
+    if (req.method === 'GET' && reqPath === '/api/assets/comic-brushes') {
+      const sheets = [];
+      if (fs.existsSync(COMIC_BRUSHES_DIR)) {
+        const files = fs.readdirSync(COMIC_BRUSHES_DIR).filter(f => /\.(png|jpe?g|webp|gif|svg)$/i.test(f)).sort();
+        for (const file of files) {
+          sheets.push({
+            id: file.replace(/\.[^.]+$/, ''),
+            filename: file,
+            label: file.replace(/^\d+_/, '').replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' '),
+            url: `assets/comic_brushes/${encodeURIComponent(file)}`
+          });
+        }
+      }
+      return reply(200, { ok: true, count: sheets.length, sheets });
+    }
+
+    // 9. GET /api/custom-assets - Read Canva-style custom bubbles & elements
+    if (req.method === 'GET' && reqPath === '/api/custom-assets') {
+      let assets = { customBubbles: [], customElements: [], scenePinnedElements: [], updatedAt: 0 };
+      if (fs.existsSync(CUSTOM_STUDIO_ASSETS_FILE)) {
+        try {
+          const parsed = JSON.parse(fs.readFileSync(CUSTOM_STUDIO_ASSETS_FILE, 'utf-8'));
+          if (parsed && typeof parsed === 'object') {
+            assets = {
+              customBubbles: Array.isArray(parsed.customBubbles) ? parsed.customBubbles : [],
+              customElements: Array.isArray(parsed.customElements) ? parsed.customElements : [],
+              scenePinnedElements: Array.isArray(parsed.scenePinnedElements) ? parsed.scenePinnedElements : [],
+              updatedAt: Number(parsed.updatedAt) || 0
+            };
+          }
+        } catch (e) {}
+      }
+      return reply(200, { ok: true, assets });
+    }
+
+    // 10. POST /api/custom-assets - Save Canva-style custom bubbles & elements
+    if (req.method === 'POST' && reqPath === '/api/custom-assets') {
+      const body = await parseJsonBody(req);
+      const src = (body && body.assets) ? body.assets : body;
+      const assets = {
+        customBubbles: Array.isArray(src.customBubbles) ? src.customBubbles : [],
+        customElements: Array.isArray(src.customElements) ? src.customElements : [],
+        scenePinnedElements: Array.isArray(src.scenePinnedElements) ? src.scenePinnedElements : [],
+        updatedAt: Number(src.updatedAt) || Date.now()
+      };
+      fs.writeFileSync(CUSTOM_STUDIO_ASSETS_FILE, JSON.stringify(assets, null, 2), 'utf-8');
+      return reply(200, { ok: true, updatedAt: assets.updatedAt });
     }
 
     // Unmatched API endpoint

@@ -4,7 +4,7 @@
   "date": "11/29/2026",
   "activeAppMode": "stage",
   "messageCount": 155,
-  "updatedAt": 1796029066501,
+  "updatedAt": 1796032452090,
   "groupProfile": {
     "name": "24H — THE GIRL SYSTEM",
     "desc": "Season 1 Awakening Arc (Episodes 1–5) • Host #100",
@@ -860,24 +860,6 @@
         "footerText": "Player LV.2 • HP 120/120 • 5,000 G"
       },
       "delayMs": 5200
-    },
-    {
-      "id": "m_fix_ms_povoff",
-      "type": "stage_pov",
-      "povEnabled": false,
-      "sceneContext": "stage",
-      "delayMs": 0
-    },
-    {
-      "id": "m_fix_ms_entermc",
-      "type": "stage_enter",
-      "charId": "c_24h_mc",
-      "charName": "MC",
-      "side": "center",
-      "anim": "fade",
-      "expr": "shock",
-      "sceneContext": "stage",
-      "delayMs": 350
     },
     {
       "id": "m_24h_full_21_o6w7",
@@ -1788,6 +1770,16 @@
         "footerText": "Player LV.3 • HP 140/140 • 30,000 G"
       },
       "delayMs": 5200
+    },
+    {
+      "id": "m_1796032227326_h2j6",
+      "type": "text",
+      "charId": "c_24h_sera",
+      "text": "h",
+      "expr": "normal",
+      "sceneContext": "stage",
+      "replyToId": null,
+      "time": "12:42 AM"
     }
   ],
   "customStickers": [
@@ -2579,24 +2571,6 @@
         "sceneContext": "stage"
       },
       {
-        "id": "m_fix_tl_povoff",
-        "type": "stage_pov",
-        "povEnabled": false,
-        "sceneContext": "stage",
-        "delayMs": 0
-      },
-      {
-        "id": "m_fix_tl_entermc",
-        "type": "stage_enter",
-        "charId": "c_24h_mc",
-        "charName": "MC",
-        "side": "center",
-        "anim": "fade",
-        "expr": "shock",
-        "sceneContext": "stage",
-        "delayMs": 350
-      },
-      {
         "id": "m_24h_full_21_o6w7",
         "type": "divider",
         "text": "✔ ACCEPTANCE CONFIRMED • WELCOME, HOST #100 • YOUR SECOND LIFE BEGINS NOW",
@@ -2963,7 +2937,7 @@
               "meta": "Instant 100% HP & Mana • Stage I Purge",
               "price": "4,000 G",
               "locked": false,
-              "owned": false,
+              "owned": true,
               "unlockReq": ""
             },
             {
@@ -7263,6 +7237,16 @@
         "preDelayMs": 2000,
         "delayMs": 1100,
         "sceneContext": "whatsapp"
+      },
+      {
+        "id": "m_1796032227326_h2j6",
+        "type": "text",
+        "charId": "c_24h_sera",
+        "text": "h",
+        "expr": "normal",
+        "sceneContext": "stage",
+        "replyToId": null,
+        "time": "12:42 AM"
       }
     ],
     "stage": [
@@ -7897,24 +7881,6 @@
           "footerText": "Player LV.2 • HP 120/120 • 5,000 G"
         },
         "delayMs": 5200
-      },
-      {
-        "id": "m_fix_st_povoff",
-        "type": "stage_pov",
-        "povEnabled": false,
-        "sceneContext": "stage",
-        "delayMs": 0
-      },
-      {
-        "id": "m_fix_st_entermc",
-        "type": "stage_enter",
-        "charId": "c_24h_mc",
-        "charName": "MC",
-        "side": "center",
-        "anim": "fade",
-        "expr": "shock",
-        "sceneContext": "stage",
-        "delayMs": 350
       },
       {
         "id": "m_24h_full_21_o6w7",
@@ -8825,6 +8791,16 @@
           "footerText": "Player LV.3 • HP 140/140 • 30,000 G"
         },
         "delayMs": 5200
+      },
+      {
+        "id": "m_1796032227326_h2j6",
+        "type": "text",
+        "charId": "c_24h_sera",
+        "text": "h",
+        "expr": "normal",
+        "sceneContext": "stage",
+        "replyToId": null,
+        "time": "12:42 AM"
       }
     ],
     "whatsapp": [
@@ -10369,6 +10345,16 @@
           "footerText": "Player LV.3 • HP 140/140 • 30,000 G"
         },
         "delayMs": 5200
+      },
+      {
+        "id": "m_1796032227326_h2j6",
+        "type": "text",
+        "charId": "c_24h_sera",
+        "text": "h",
+        "expr": "normal",
+        "sceneContext": "stage",
+        "replyToId": null,
+        "time": "12:42 AM"
       }
     ],
     "chatgptThreads": [
@@ -10482,7 +10468,7 @@
       "mp": 120,
       "exp": 40,
       "nextExp": 196,
-      "coins": 30000,
+      "coins": 26000,
       "baseStats": {
         "STR": 14,
         "AGI": 16,

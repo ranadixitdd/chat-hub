@@ -113,6 +113,16 @@ function loop(ms) {
   requestAnimationFrame(loop);
 }
 function start() { if (running) return; tickId++; running = true; last = performance.now(); requestAnimationFrame(loop); }
+function clearAll() {
+  frames.clear();
+  timers.length = 0;
+  running = false;
+  for (const L of layers) {
+    L.live = [];
+    L.dirty = false;
+    if (L.g && L.c) L.g.clearRect(0, 0, L.c.width, L.c.height);
+  }
+}
 
 // ───────── the effects ─────────
 // circles drawn as one shape: outline, shadow tone, then the light side slid up and to the left
@@ -295,9 +305,9 @@ const onFrame = (fn) => { frames.add(fn); start(); return () => frames.delete(fn
 
 const api = window.SakugaFX = {
   version: 1, paused: false,
-  get P() { return P; }, get calm() { return calm; }, get now() { return now; },
+  get P() { return P; }, get calm() { return calm; }, setCalm(v) { calm = !!v; if (calm) clearAll(); }, get now() { return now; },
   TAU, clamp, lerp, rnd, Spring,
-  advance, later, persist, add, onFrame, blob, shape, get g() { return g; },
+  advance, later, persist, add, onFrame, clearAll, blob, shape, get g() { return g; },
   puff, burst, shards, ring, splash, slash, lines, ticks, donut, wob, kira, sfx, hollow, dotted,
   at, rectOf, esc, squashy, Base, define,
 };

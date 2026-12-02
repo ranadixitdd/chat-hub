@@ -581,6 +581,7 @@
 
   function playBubbleVfx(kind, expr, bubbleEl, meta = {}) {
     if (!chatVfxEnabled || fx.calm) return;
+    if (document.body && document.body.classList.contains('chathub-fast-mode')) return;
     if (window.SakugaStudio && !window.SakugaStudio.isEnabled()) return;
 
     const m = getBubbleMetrics(bubbleEl);

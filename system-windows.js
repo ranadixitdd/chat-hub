@@ -3007,9 +3007,10 @@
     }
   }
 
-  function purchaseShopItem(msg, cfg, el, idx, buyBtn, previewMode = false) {
+  function purchaseShopItem(msg, cfg, el, idx, buyBtn, previewMode = false, opts = {}) {
     const target = (msg && msg.systemConfig && msg.systemConfig.shopItems && msg.systemConfig.shopItems[idx]) || (cfg && cfg.shopItems && cfg.shopItems[idx]);
     if (!target) return false;
+    const isCinemaPlayback = Boolean(api() && typeof api().isCinemaPlaying === 'function' && api().isCinemaPlaying());
     const curRpg = getRpgState();
     const liveEval = evaluateUnlockReq(target.unlockReq, curRpg);
     const lockedNow = liveEval.hasReq ? !liveEval.unlocked : Boolean(target.locked);
@@ -3085,15 +3086,20 @@
       if (api() && typeof api().showToast === 'function') {
         api().showToast(`✨ Purchased ${target.name} (-${formatCoins(priceNum)} G)!`);
       }
-      if (api() && typeof api().saveStudioState === 'function') api().saveStudioState();
-      const bagIdx = curRpg.inventory.findIndex(it => it.name.toLowerCase() === String(target.name).toLowerCase());
-      setTimeout(() => {
-        if (bagIdx >= 0) {
-          openItemInspectModal(curRpg.inventory[bagIdx], { source: 'bag', idx: bagIdx, purchasedJustNow: true, previewMode });
-        } else {
-          openItemInspectModal(target, { source: 'shop', idx, msg, cfg, el, buyBtn, purchasedJustNow: true, previewMode });
-        }
-      }, 240);
+      if (!isCinemaPlayback && api() && typeof api().saveStudioState === 'function') api().saveStudioState();
+      if (!opts.skipInspectModal) {
+        const bagIdx = curRpg.inventory.findIndex(it => it.name.toLowerCase() === String(target.name).toLowerCase());
+        setTimeout(() => {
+          if (bagIdx >= 0) {
+            openItemInspectModal(curRpg.inventory[bagIdx], { source: 'bag', idx: bagIdx, purchasedJustNow: true, previewMode });
+          } else {
+            openItemInspectModal(target, { source: 'shop', idx, msg, cfg, el, buyBtn, purchasedJustNow: true, previewMode });
+          }
+          if (isCinemaPlayback || opts.autoCloseInspectMs > 0) {
+            setTimeout(closeItemInspectModal, Math.max(700, Number(opts.autoCloseInspectMs) || 1350));
+          }
+        }, 240);
+      }
       return true;
     }
     target.owned = true;
@@ -3121,15 +3127,20 @@
     }
     if (api() && typeof api().triggerSfxByName === 'function') api().triggerSfxByName('sparkle', 1.1);
     if (api() && typeof api().showToast === 'function') api().showToast(`✨ Purchased ${target.name}!`);
-    if (!previewMode && api() && typeof api().saveStudioState === 'function') api().saveStudioState();
-    const bagIdx = curRpg.inventory.findIndex(it => it.name.toLowerCase() === String(target.name).toLowerCase());
-    setTimeout(() => {
-      if (bagIdx >= 0 && economyLinked && !previewMode) {
-        openItemInspectModal(curRpg.inventory[bagIdx], { source: 'bag', idx: bagIdx, purchasedJustNow: true, previewMode });
-      } else {
-        openItemInspectModal(target, { source: 'shop', idx, msg, cfg, el, buyBtn, purchasedJustNow: true, previewMode });
-      }
-    }, 240);
+    if (!previewMode && !isCinemaPlayback && api() && typeof api().saveStudioState === 'function') api().saveStudioState();
+    if (!opts.skipInspectModal) {
+      const bagIdx = curRpg.inventory.findIndex(it => it.name.toLowerCase() === String(target.name).toLowerCase());
+      setTimeout(() => {
+        if (bagIdx >= 0 && economyLinked && !previewMode) {
+          openItemInspectModal(curRpg.inventory[bagIdx], { source: 'bag', idx: bagIdx, purchasedJustNow: true, previewMode });
+        } else {
+          openItemInspectModal(target, { source: 'shop', idx, msg, cfg, el, buyBtn, purchasedJustNow: true, previewMode });
+        }
+        if (isCinemaPlayback || opts.autoCloseInspectMs > 0) {
+          setTimeout(closeItemInspectModal, Math.max(700, Number(opts.autoCloseInspectMs) || 1350));
+        }
+      }, 240);
+    }
     return true;
   }
 
@@ -3789,6 +3800,7 @@
       msg.systemConfig.stampColor = outcomeType === 'pass' ? '#4ade80' : '#ef4444';
     }
     const rule = outcomeType === 'pass' ? link.passReward : link.failPenalty;
+    const isCinemaPlayback = Boolean(api() && typeof api().isCinemaPlaying === 'function' && api().isCinemaPlaying());
     const canAutoReplace = !opts.skipAutoReplace && link.autoHideAfterResolve && Boolean(msg.id) && Boolean(api() && typeof api().replaceSystemWindowMessage === 'function');
     const res = applyRpgDelta(outcomeType, rule, { ...opts, skipSpawn: canAutoReplace ? true : opts.skipSpawn });
     if (outcomeType === 'fail' && res && res.isDead && AUTO_OUTCOME_STAMP_RE.test(String(msg.systemConfig.stampText || ''))) {
@@ -3814,6 +3826,9 @@
         }
         stampEl.style.setProperty('--stamp-color', msg.systemConfig.stampColor || (outcomeType === 'pass' ? '#4ade80' : '#ef4444'));
         stampEl.textContent = msg.systemConfig.stampText || (outcomeType === 'pass' ? 'CLEARED' : 'PENALTY!');
+        if (typeof window !== 'undefined' && window.ChatHubMotion && typeof window.ChatHubMotion.slamStamp === 'function') {
+          window.ChatHubMotion.slamStamp(stampEl, outcomeType === 'pass' ? 'accept' : 'reject');
+        }
       });
     }
     if (api() && typeof api().triggerSfxByName === 'function') {
@@ -3837,7 +3852,33 @@
         }
       }, Math.max(0, waitMs - fadeLead));
       setTimeout(() => {
-        if (api() && typeof api().replaceSystemWindowMessage === 'function') {
+        if (isCinemaPlayback) {
+          // Non-destructive replacement in live playback DOM so saved story keeps original Accept/Reject prompt!
+          const matches = typeof document !== 'undefined'
+            ? document.querySelectorAll(`.manhwa-sys-win[data-msw-msg-id="${typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(msgKey) : msgKey}"]`)
+            : [];
+          const resultMsg = {
+            id: msgKey,
+            type: 'syswindow',
+            title: resultPayload.title || resultPayload.systemConfig.headerTitle || 'SYSTEM RESULT',
+            text: resultPayload.text || resultPayload.systemConfig.bodyText || '',
+            systemConfig: resultPayload.systemConfig,
+            delayMs: resultPayload.delayMs || 3800
+          };
+          matches.forEach(curEl => {
+            if (curEl && curEl.parentNode) {
+              const nextEl = renderSystemWindowElement(resultMsg, { onEditClick: () => {} });
+              curEl.parentNode.replaceChild(nextEl, curEl);
+              animateBarsInElement(nextEl);
+              if (typeof window !== 'undefined' && window.ChatHubMotion && typeof window.ChatHubMotion.animateEntrance === 'function') {
+                window.ChatHubMotion.animateEntrance(nextEl, 'hologram');
+              }
+            }
+          });
+          if (api() && typeof api().triggerSfxByName === 'function') {
+            api().triggerSfxByName(outcomeType === 'pass' ? (res.leveledUp ? 'sparkle' : 'scifi') : 'sting', 1.0);
+          }
+        } else if (api() && typeof api().replaceSystemWindowMessage === 'function') {
           api().replaceSystemWindowMessage(msgKey, resultPayload);
           if (typeof api().triggerSfxByName === 'function') {
             api().triggerSfxByName(outcomeType === 'pass' ? (res.leveledUp ? 'sparkle' : 'scifi') : 'sting', 1.0);
@@ -3857,6 +3898,7 @@
       layers: [],
       syncWithStoryRpg: false,
       unlockReq: '',
+      povKeepLines: -1,
       rpgLink: normalizeRpgLink(null),
       hideHeader: false,
       starburst: false,
@@ -3954,6 +3996,9 @@
     merged.elementStyles = normalizeElementStyles(merged.elementStyles);
     merged.syncWithStoryRpg = Boolean(merged.syncWithStoryRpg);
     merged.unlockReq = String(merged.unlockReq || '').trim();
+    merged.povKeepLines = (merged.povKeepLines !== undefined && merged.povKeepLines !== null && merged.povKeepLines !== '')
+      ? Math.max(-1, Math.min(99, parseInt(merged.povKeepLines, 10)))
+      : -1;
     merged.rpgLink = normalizeRpgLink(merged.rpgLink);
     merged.bars = Array.isArray(merged.bars) ? merged.bars.map(b => ({
       label: String(b.label || 'STAT'),
@@ -4872,9 +4917,10 @@
         if (typeof opts.onButtonClick === 'function') {
           opts.onButtonClick(msg, idx, btn.textContent);
         } else if (msg && msg.systemConfig) {
+          const isCinemaPlayback = Boolean(api() && typeof api().isCinemaPlaying === 'function' && api().isCinemaPlaying());
           msg.systemConfig.selectedButtonIdx = idx;
           const link = normalizeRpgLink(msg.systemConfig.rpgLink);
-          const isFailChoice = (link.enabled && idx === link.failBtnIndex) || /\b(reject|refuse|decline|no|cancel|abort)\b/i.test(btn.textContent || '');
+          const isFailChoice = (link.enabled && idx === link.failBtnIndex) || /\b(reject|refuse|decline|no|cancel|abort|wait)\b/i.test(btn.textContent || '');
           el.querySelectorAll('.msw-action-btn').forEach((b, i) => {
             b.classList.toggle('selected', i === idx);
             b.classList.toggle('is-outcome-fail', i === idx && isFailChoice);
@@ -4883,9 +4929,26 @@
             if (idx === link.passBtnIndex) resolveCardOutcome(msg, 'pass');
             else if (idx === link.failBtnIndex) resolveCardOutcome(msg, 'fail');
           } else {
-            if (api() && typeof api().playPopSound === 'function') api().playPopSound(1.15);
+            let stampEl = el.querySelector('.msw-stamp');
+            if (!stampEl) {
+              stampEl = document.createElement('div');
+              stampEl.className = 'msw-stamp';
+              el.appendChild(stampEl);
+            }
+            const stampLabel = isFailChoice ? 'DECLINED' : 'ACCEPTED';
+            const stampColor = isFailChoice ? '#ef4444' : '#4ade80';
+            stampEl.style.setProperty('--stamp-color', stampColor);
+            stampEl.textContent = stampLabel;
+            if (typeof window !== 'undefined' && window.ChatHubMotion && typeof window.ChatHubMotion.slamStamp === 'function') {
+              window.ChatHubMotion.slamStamp(stampEl, isFailChoice ? 'reject' : 'accept');
+            }
+            if (api() && typeof api().triggerSfxByName === 'function') {
+              api().triggerSfxByName(isFailChoice ? 'sting' : 'sparkle', 1.05);
+            } else if (api() && typeof api().playPopSound === 'function') {
+              api().playPopSound(1.15);
+            }
           }
-          if (api() && typeof api().saveStudioState === 'function') api().saveStudioState();
+          if (!isCinemaPlayback && api() && typeof api().saveStudioState === 'function') api().saveStudioState();
         }
       });
     });
@@ -4930,9 +4993,10 @@
     });
 
     const alreadyResolved = Boolean(cfg.rpgLink && cfg.rpgLink.enabled && cfg.rpgLink.resolvedOutcome);
+    const isStageEditPreview = Boolean(api() && typeof api().isStageEditPreview === 'function' && api().isStageEditPreview());
     if (cfg.timerEnabled && alreadyResolved && cfg.rpgLink.resolvedOutcome === 'fail') {
       applyTimerVisualState(el, 0, timerSec || 10);
-    } else if (cfg.timerEnabled && !previewMode && timerSec > 0 && !alreadyResolved) {
+    } else if (cfg.timerEnabled && !previewMode && !isStageEditPreview && timerSec > 0 && !alreadyResolved) {
       let remaining = timerSec;
       const total = timerSec;
       const iv = setInterval(() => {
@@ -5000,12 +5064,14 @@
   function applyOptionalTagModifiers(cfg, parts, timingOut = null) {
     const cleanParts = [];
     parts.forEach(p => {
-      const m = p.match(/^(theme|frame|accent|stamp|badge|icon|shoplayout|statuslayout|delay|predelay|hold|stay|wait|autowait)=([#\w\s\-\.\!\?\:\+%\(\)&,\[\]\/✦🔥💀⚡👑]+)$/i);
+      const m = p.match(/^(theme|frame|accent|stamp|badge|icon|shoplayout|statuslayout|povpin|delay|predelay|hold|stay|wait|autowait)=([#\w\s\-\.\!\?\:\+%\(\)&,\[\]\/✦🔥💀⚡👑]+)$/i);
       if (m) {
         const key = m[1].toLowerCase();
         const val = m[2].trim();
         if (key === 'theme' && THEMES[val]) {
           Object.assign(cfg, themeProps(val));
+        } else if (key === 'povpin') {
+          cfg.povKeepLines = /^always|on|forever$/i.test(val) ? 99 : Math.max(0, Math.min(99, parseInt(val, 10) || 0));
         } else if (key === 'frame') {
           cfg.frameStyle = val;
         } else if (key === 'accent') {
@@ -7082,6 +7148,20 @@
         <label class="syswin-chip-btn" style="display:flex; align-items:center; gap:6px;"><input type="checkbox" id="sysChkSyncRpg" ${builderDraft.syncWithStoryRpg ? 'checked' : ''}> 🔄 Sync Card Bars/Coins/Inv to Player</label>
         <input type="text" class="syswin-input" id="sysInpCardUnlockReq" placeholder="Card Lock Req (e.g. LV>=3, FLAG:x, ITEM:Key)" value="${esc(builderDraft.unlockReq || '')}">
       </div>
+      <div class="syswin-field-row" style="align-items:center;">
+        <div style="flex:1;">
+          <label class="syswin-label">👁️ POV Mode Screen Stay (keep visible while character talks)</label>
+          <select class="syswin-select" id="sysSelPovKeepLines">
+            <option value="-1" ${(Number(builderDraft.povKeepLines ?? -1) === -1) ? 'selected' : ''}>✨ Auto in POV (Keep for next 2 lines)</option>
+            <option value="0" ${(Number(builderDraft.povKeepLines) === 0) ? 'selected' : ''}>Hide right after System step</option>
+            <option value="1" ${(Number(builderDraft.povKeepLines) === 1) ? 'selected' : ''}>Keep for 1 dialogue line</option>
+            <option value="2" ${(Number(builderDraft.povKeepLines) === 2) ? 'selected' : ''}>Keep for 2 dialogue lines</option>
+            <option value="3" ${(Number(builderDraft.povKeepLines) === 3) ? 'selected' : ''}>Keep for 3 dialogue lines</option>
+            <option value="5" ${(Number(builderDraft.povKeepLines) === 5) ? 'selected' : ''}>Keep for 5 dialogue lines</option>
+            <option value="99" ${(Number(builderDraft.povKeepLines) >= 99) ? 'selected' : ''}>📌 Stay until POV Off / Next System</option>
+          </select>
+        </div>
+      </div>
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; border-top:1px solid #1e293b; padding-top:6px;">
         <label class="syswin-chip-btn" style="border-color:#00f0ff; color:#00f0ff; display:flex; align-items:center; gap:6px;">
           <input type="checkbox" id="sysChkRpgLink" ${link.enabled ? 'checked' : ''}> 🔗 Link Buttons & Timer to Outcomes
@@ -7188,6 +7268,13 @@
       lockReqInp.addEventListener('input', () => {
         builderDraft.unlockReq = lockReqInp.value;
         refreshPreviewOnly();
+      });
+    }
+    const povKeepSel = document.getElementById('sysSelPovKeepLines');
+    if (povKeepSel) {
+      povKeepSel.addEventListener('change', () => {
+        const val = parseInt(povKeepSel.value, 10);
+        builderDraft.povKeepLines = Number.isFinite(val) ? val : -1;
       });
     }
     const linkChk = document.getElementById('sysChkRpgLink');
@@ -7569,19 +7656,24 @@
     }
   }
 
-  function openSystemWindowBuilder(editMsgId = null, parentModalId = null) {
+  function openSystemWindowBuilder(editMsgOrId = null, parentModalId = null) {
     ensureBuilderModalDom();
     if (parentModalId && typeof window.pushModalHistory === 'function') {
       window.pushModalHistory(parentModalId);
     }
 
-    builderEditingMsgId = editMsgId || null;
+    const editMsgId = (editMsgOrId && typeof editMsgOrId === 'object') ? (editMsgOrId.id || null) : (editMsgOrId || null);
+    builderEditingMsgId = editMsgId;
     const titleEl = document.getElementById('sysWinModalTitle');
     const saveBtn = document.getElementById('sysWinSaveBtn');
     const delBtn = document.getElementById('sysWinDeleteBtn');
 
-    if (editMsgId && api() && typeof api().getMessages === 'function') {
-      const existing = api().getMessages().find(m => m.id === editMsgId);
+    if (editMsgId && api()) {
+      const msgList = typeof api().getMessages === 'function' ? (api().getMessages() || []) : [];
+      const stgList = typeof api().getStageMessages === 'function' ? (api().getStageMessages() || []) : [];
+      const existing = (editMsgOrId && typeof editMsgOrId === 'object' && editMsgOrId.systemConfig)
+        ? editMsgOrId
+        : (msgList.find(m => m.id === editMsgId) || stgList.find(m => m.id === editMsgId));
       if (existing) {
         builderDraft = normalizeConfig(existing);
         builderPreDelayMs = Number(existing.preDelayMs) > 0 ? Number(existing.preDelayMs) : 0;
@@ -7685,6 +7777,7 @@
     closeRpgDrawer,
     openItemInspectModal,
     closeItemInspectModal,
+    purchaseShopItem,
     insertSyncedRpgCard,
     openBuilder: openSystemWindowBuilder,
     closeBuilder: closeSystemWindowBuilder,
