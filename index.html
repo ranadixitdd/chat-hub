@@ -359,6 +359,8 @@
     <div class="stage-quick-bar" id="stageQuickToolbar">
       <div class="stage-quick-group">
         <button type="button" class="stage-chip-btn" onclick="window.ChatHubStage && window.ChatHubStage.toggleMultiBubbleMode()" id="stageQuickMultiBtn" title="Keep 2-3 comic bubbles & SFX visible together in frame like Canva">💬 Multi</button>
+        <button type="button" class="stage-chip-btn" id="stageQuickAutoInspectBtn" onclick="window.ChatHubStage && window.ChatHubStage.toggleAutoInspect()" title="Auto-open matching Studio Settings panel when tapping Character / Bubble / Emoji Box">🎯 Auto</button>
+        <button type="button" class="stage-chip-btn stage-desktop-only" id="stageQuickMobilePreviewBtn" onclick="window.ChatHubStage && window.ChatHubStage.toggleMobilePreview()" title="Preview exact 390px mobile phone layout while recording on laptop">📱 390px</button>
         <button type="button" class="stage-chip-btn" id="stagePerfToggleBtn" onclick="window.toggleFastPerformanceMode && window.toggleFastPerformanceMode()" title="Turn OFF heavy animations & blurs for maximum speed">⚡ Fast</button>
       </div>
       <div class="stage-quick-group">
@@ -678,6 +680,10 @@
     <button class="icon-btn" style="padding:2px 7px; font-size:10px; background:#ef4444;" onclick="clearActiveReply()">✕</button>
   </div>
 
+  <!-- === CONTEXTUAL TAP QUICK-SETTINGS BAR & COMPOSER STYLE PICKER === -->
+  <div class="stage-context-bar" id="stageContextBar" style="display:none;"></div>
+  <div class="stage-composer-style-pop" id="stageComposerStylePop" style="display:none;"></div>
+
   <!-- === MAIN MODE SCENE DIRECTOR BAR (HIDDEN IN WHATSAPP / AI APPS) === -->
   <div class="stage-composer-strip" id="stageComposerStrip">
     <span class="stage-composer-loc" id="stageComposerLocBadge">🎬 MAIN SCENE</span>
@@ -686,6 +692,7 @@
       <button type="button" class="stage-beat-pill" data-beat="thought" onclick="setMainComposerBeatMode('thought')" title="Cloud thought bubble in MAIN Scene">💭 Thought</button>
       <button type="button" class="stage-beat-pill" data-beat="banner" onclick="setMainComposerBeatMode('banner')" title="Centered Manhwa narrator / scene banner card">📢 Banner</button>
     </div>
+    <button type="button" class="stage-beat-fx-btn" id="stageComposerStyleBtn" onclick="toggleMainComposerStylePop()" title="Pick ANY comic bubble style (Tremble, Shock, Burst, Villain, Narrator, Glass, HUD...)">🎨 Auto ▾</button>
     <button type="button" class="stage-beat-fx-btn" id="stageComposerFxBtn" onclick="cycleMainComposerFx()" title="Attach Screen Shake / Glitch / Flash FX onto this page">📹 No FX</button>
   </div>
 
@@ -695,10 +702,10 @@
     <button type="button" class="input-action-btn" id="attachToggleBtn" onclick="triggerAttachFileInput()" title="Attach from Device (Photo, Video, Audio)">📎</button>
     <button class="input-action-btn" id="stickerToggleBtn" onclick="toggleStickerDrawer()" title="Open Stickers, Reactions & Sound FX">😊</button>
     <textarea rows="1" class="wa-text-input" id="chatMessageInput" placeholder="Type a message..." autocomplete="off"></textarea>
-    <button type="button" class="stage-samepage-toggle" id="stageComposerSamePageBtn" onclick="toggleStageComposerSamePage()" title="In MAIN Mode: combine typed text onto Current Page (Undo supported) instead of adding a new page">➕ Page</button>
+    <button type="button" class="stage-samepage-toggle" id="stageComposerSamePageBtn" onclick="toggleStageComposerSamePage()" title="In MAIN Mode: combine typed text onto Current Page (Undo supported) instead of adding a new page">➕ Pg</button>
     <button class="wa-send-btn" onclick="sendUserMessage()" title="Send Message / Add Scene Beat">
       <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" style="transform: translate(1px, 0); flex-shrink:0;"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
-      <span class="stage-send-pill-lbl">Add Beat</span>
+      <span class="stage-send-pill-lbl">Add</span>
     </button>
   </div>
 
@@ -1046,7 +1053,8 @@
           <button type="button" class="stage-chip-btn" data-stage-bstyle="comic_oval" onclick="window.ChatHubStage && window.ChatHubStage.applyBubbleStyleAction('comic_oval')">🥚 Manga Oval</button>
           <button type="button" class="stage-chip-btn" data-stage-bstyle="think_cloud" onclick="window.ChatHubStage && window.ChatHubStage.applyBubbleStyleAction('think_cloud')">💭 Cloud Thought</button>
           <button type="button" class="stage-chip-btn" data-stage-bstyle="sfx_burst" onclick="window.ChatHubStage && window.ChatHubStage.applyBubbleStyleAction('sfx_burst')">💥 Scream Burst</button>
-          <button type="button" class="stage-chip-btn" data-stage-bstyle="tremble_bubble" onclick="window.ChatHubStage && window.ChatHubStage.applyBubbleStyleAction('tremble_bubble')">❄️ Tremble Shock</button>
+          <button type="button" class="stage-chip-btn" data-stage-bstyle="tremble_bubble" onclick="window.ChatHubStage && window.ChatHubStage.applyBubbleStyleAction('tremble_bubble')">〰️ Tremble Shiver</button>
+          <button type="button" class="stage-chip-btn" data-stage-bstyle="jagged_shock" onclick="window.ChatHubStage && window.ChatHubStage.applyBubbleStyleAction('jagged_shock')">💢 Shock Frame</button>
           <button type="button" class="stage-chip-btn" data-stage-bstyle="flash_spikes" onclick="window.ChatHubStage && window.ChatHubStage.applyBubbleStyleAction('flash_spikes')">⚡ Speed Flash</button>
           <button type="button" class="stage-chip-btn" data-stage-bstyle="dark_whisper" onclick="window.ChatHubStage && window.ChatHubStage.applyBubbleStyleAction('dark_whisper')">🌑 Villain Aura</button>
           <button type="button" class="stage-chip-btn" data-stage-bstyle="manga_box" onclick="window.ChatHubStage && window.ChatHubStage.applyBubbleStyleAction('manga_box')">📜 Narrator Box</button>
@@ -2276,7 +2284,8 @@
             <option value="comic_oval">🥚 Manga Oval</option>
             <option value="think_cloud">💭 Cloud Thought</option>
             <option value="sfx_burst">💥 Scream Burst</option>
-            <option value="tremble_bubble">❄️ Tremble Shock</option>
+            <option value="tremble_bubble">〰️ Tremble Shiver</option>
+            <option value="jagged_shock">💢 Shock Frame</option>
             <option value="flash_spikes">⚡ Speed Flash</option>
             <option value="dark_whisper">🌑 Villain Aura</option>
             <option value="manga_box">📜 Narrator Box</option>

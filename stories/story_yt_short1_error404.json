@@ -1,0 +1,2529 @@
+{
+  "id": "story_yt_short1_error404",
+  "title": "ERROR 404: MY OWN MURDER (Shorts Cut)",
+  "date": "12/02/2026",
+  "activeAppMode": "stage",
+  "messageCount": 33,
+  "updatedAt": 1796309954193,
+  "groupProfile": {
+    "name": "⚔️ S-RANK GUILD SECTOR 09",
+    "status": "Kaito, Sera, Viktor, Valerie • 4 Online",
+    "dp": "assets/story_24h/chars/mc_shadow.png",
+    "wallpaper": "wall-dark-doodle",
+    "aspectRatio": "ratio-9-16",
+    "chatType": "group",
+    "privateCharId": "c_yt_sera",
+    "privateStatus": "online • encrypted DM",
+    "globalName": "🌍 Global Hunter Network",
+    "globalMembers": "1,420,500 members • Live Broadcast"
+  },
+  "characters": [
+    {
+      "id": "c_yt_kaito",
+      "name": "Kaito",
+      "side": "right",
+      "color": "#38bdf8",
+      "pitch": 0.94,
+      "role": "Exiled S-Rank • Host #000",
+      "stageProportion": "fullbody",
+      "avatar": "assets/story_24h/chars/mc_normal.png",
+      "expressions": {
+        "normal": "assets/story_24h/chars/mc_normal.png",
+        "smirk": "assets/story_24h/chars/mc_smirk.png",
+        "shadow": "assets/story_24h/chars/mc_shadow.png",
+        "shock": "assets/story_24h/chars/mc_shock.png",
+        "angry": "assets/story_24h/chars/mc_angry.png",
+        "cry": "assets/story_24h/chars/mc_cry.png",
+        "laugh": "assets/story_24h/chars/mc_laugh.png",
+        "love": "assets/story_24h/chars/mc_love.png",
+        "whisper": "assets/story_24h/chars/mc_whisper.png",
+        "sad": "assets/story_24h/chars/mc_cry.png",
+        "happy": "assets/story_24h/chars/mc_laugh.png",
+        "surprise": "assets/story_24h/chars/mc_shock.png",
+        "combat": "assets/story_24h/chars/mc_shadow.png",
+        "rage": "assets/story_24h/chars/mc_angry.png",
+        "blush": "assets/story_24h/chars/mc_love.png",
+        "scheming": "assets/story_24h/chars/mc_smirk.png",
+        "scared": "assets/story_24h/chars/mc_shock.png",
+        "panic": "assets/story_24h/chars/mc_shock.png",
+        "serious": "assets/story_24h/chars/mc_normal.png",
+        "sigh": "assets/story_24h/chars/mc_whisper.png"
+      },
+      "stageSprites": {
+        "normal": "assets/story_24h/fullbody/mc_normal.png",
+        "shock": "assets/story_24h/fullbody/mc_shock.png",
+        "angry": "assets/story_24h/fullbody/mc_angry.png",
+        "shadow": "assets/story_24h/fullbody/mc_shadow.png",
+        "smirk": "assets/story_24h/fullbody/mc_shadow.png",
+        "cry": "assets/story_24h/fullbody/mc_shock.png",
+        "laugh": "assets/story_24h/fullbody/mc_normal.png",
+        "rage": "assets/story_24h/fullbody/mc_angry.png",
+        "combat": "assets/story_24h/fullbody/mc_shadow.png"
+      }
+    },
+    {
+      "id": "c_yt_sera",
+      "name": "Sera",
+      "side": "left",
+      "color": "#a855f7",
+      "pitch": 1.28,
+      "role": "Chrono Strategist • Ally",
+      "stageProportion": "fullbody",
+      "avatar": "assets/story_24h/chars/sera_normal.png",
+      "expressions": {
+        "normal": "assets/story_24h/chars/sera_normal.png",
+        "smirk": "assets/story_24h/chars/sera_smirk.png",
+        "shadow": "assets/story_24h/chars/sera_shadow.png",
+        "shock": "assets/story_24h/chars/sera_shock.png",
+        "angry": "assets/story_24h/chars/sera_angry.png",
+        "cry": "assets/story_24h/chars/sera_cry.png",
+        "laugh": "assets/story_24h/chars/sera_laugh.png",
+        "love": "assets/story_24h/chars/sera_love.png",
+        "whisper": "assets/story_24h/chars/sera_whisper.png",
+        "sad": "assets/story_24h/chars/sera_cry.png",
+        "happy": "assets/story_24h/chars/sera_laugh.png",
+        "surprise": "assets/story_24h/chars/sera_shock.png",
+        "combat": "assets/story_24h/chars/sera_shadow.png",
+        "rage": "assets/story_24h/chars/sera_angry.png",
+        "blush": "assets/story_24h/chars/sera_love.png",
+        "scheming": "assets/story_24h/chars/sera_smirk.png",
+        "scared": "assets/story_24h/chars/sera_shock.png",
+        "panic": "assets/story_24h/chars/sera_shock.png",
+        "serious": "assets/story_24h/chars/sera_normal.png",
+        "sigh": "assets/story_24h/chars/sera_whisper.png"
+      },
+      "stageSprites": {
+        "normal": "assets/story_24h/fullbody/sera_normal.png",
+        "smirk": "assets/story_24h/fullbody/sera_smirk.png",
+        "shock": "assets/story_24h/fullbody/sera_shock.png",
+        "love": "assets/story_24h/fullbody/sera_love.png",
+        "whisper": "assets/story_24h/fullbody/sera_normal.png",
+        "angry": "assets/story_24h/fullbody/sera_smirk.png",
+        "shadow": "assets/story_24h/fullbody/sera_smirk.png",
+        "laugh": "assets/story_24h/fullbody/sera_love.png"
+      }
+    },
+    {
+      "id": "c_yt_viktor",
+      "name": "Viktor",
+      "side": "left",
+      "color": "#ef4444",
+      "pitch": 0.84,
+      "role": "Guild Vice-Captain • Traitor",
+      "stageProportion": "fullbody",
+      "avatar": "assets/story_24h/chars/viktor_normal.png",
+      "expressions": {
+        "normal": "assets/story_24h/chars/viktor_normal.png",
+        "smirk": "assets/story_24h/chars/viktor_smirk.png",
+        "shadow": "assets/story_24h/chars/viktor_shadow.png",
+        "shock": "assets/story_24h/chars/viktor_shock.png",
+        "angry": "assets/story_24h/chars/viktor_angry.png",
+        "cry": "assets/story_24h/chars/viktor_cry.png",
+        "laugh": "assets/story_24h/chars/viktor_laugh.png",
+        "love": "assets/story_24h/chars/viktor_love.png",
+        "whisper": "assets/story_24h/chars/viktor_whisper.png",
+        "sad": "assets/story_24h/chars/viktor_cry.png",
+        "happy": "assets/story_24h/chars/viktor_laugh.png",
+        "surprise": "assets/story_24h/chars/viktor_shock.png",
+        "combat": "assets/story_24h/chars/viktor_shadow.png",
+        "rage": "assets/story_24h/chars/viktor_angry.png",
+        "blush": "assets/story_24h/chars/viktor_love.png",
+        "scheming": "assets/story_24h/chars/viktor_smirk.png",
+        "scared": "assets/story_24h/chars/viktor_shock.png",
+        "panic": "assets/story_24h/chars/viktor_shock.png",
+        "serious": "assets/story_24h/chars/viktor_normal.png",
+        "sigh": "assets/story_24h/chars/viktor_whisper.png"
+      },
+      "stageSprites": {
+        "normal": "assets/story_24h/chars/viktor_normal.png",
+        "smirk": "assets/story_24h/chars/viktor_smirk.png",
+        "shock": "assets/story_24h/chars/viktor_shock.png",
+        "angry": "assets/story_24h/chars/viktor_angry.png",
+        "laugh": "assets/story_24h/chars/viktor_laugh.png"
+      }
+    },
+    {
+      "id": "c_yt_valerie",
+      "name": "Valerie",
+      "side": "left",
+      "color": "#ec4899",
+      "pitch": 1.2,
+      "role": "Guild Arbitrator",
+      "stageProportion": "fullbody",
+      "autoHeadCircle": true,
+      "avatar": "assets/characters/sylvie_normal.png",
+      "expressions": {
+        "normal": "assets/characters/sylvie_normal.png",
+        "smirk": "assets/characters/sylvie_smile.png",
+        "love": "assets/characters/sylvie_giggle.png",
+        "angry": "assets/characters/sylvie_surprised.png",
+        "shock": "assets/characters/sylvie_surprised.png",
+        "cry": "assets/characters/sylvie_surprised.png",
+        "laugh": "assets/characters/sylvie_giggle.png",
+        "shadow": "assets/characters/sylvie_normal.png"
+      },
+      "stageSprites": {
+        "normal": "assets/characters/sylvie_normal.png",
+        "smirk": "assets/characters/sylvie_smile.png",
+        "love": "assets/characters/sylvie_giggle.png",
+        "angry": "assets/characters/sylvie_surprised.png",
+        "shock": "assets/characters/sylvie_surprised.png",
+        "shadow": "assets/characters/sylvie_normal.png"
+      }
+    },
+    {
+      "id": "c_yt_kenji",
+      "name": "Kenji",
+      "side": "left",
+      "color": "#f59e0b",
+      "pitch": 1.3,
+      "role": "Chibi Comic Sidekick",
+      "stageProportion": "chibi",
+      "autoHeadCircle": true,
+      "avatar": "assets/characters/kenji_normal.png",
+      "expressions": {
+        "normal": "assets/characters/kenji_normal.png",
+        "angry": "assets/characters/kenji_angry.png",
+        "cry": "assets/characters/kenji_cry.png",
+        "laugh": "assets/characters/kenji_laugh.png",
+        "love": "assets/characters/kenji_love.png",
+        "shock": "assets/characters/kenji_shock.png",
+        "smirk": "assets/characters/kenji_smirk.png"
+      },
+      "stageSprites": {
+        "normal": "assets/characters/kenji_chibi_body.png",
+        "angry": "assets/characters/kenji_angry.png",
+        "cry": "assets/characters/kenji_cry.png",
+        "laugh": "assets/characters/kenji_laugh.png",
+        "love": "assets/characters/kenji_love.png",
+        "shock": "assets/characters/kenji_shock.png",
+        "smirk": "assets/characters/kenji_smirk.png"
+      }
+    },
+    {
+      "id": "c_gpt",
+      "name": "ChatGPT",
+      "side": "left",
+      "color": "#10a37f",
+      "pitch": 0.95,
+      "role": "AI Forensic Analyst",
+      "avatar": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2232%22%20fill%3D%22%2310a37f%22%2F%3E%3Cpath%20d%3D%22M44%2027a9%209%200%200%200-.8-7.4%209.1%209.1%200%200%200-9.8-4.4A9%209%200%200%200%2026.6%2012a9.1%209.1%200%200%200-8.7%206.3%209%209%200%200%200-6%204.4%209.1%209.1%200%200%200%201.1%2010.7%209%209%200%200%200%20.8%207.4%209.1%209.1%200%200%200%209.8%204.4A9%209%200%200%200%2030.4%2052a9.1%209.1%200%200%200%208.7-6.3%209%209%200%200%200%206-4.4A9.1%209.1%200%200%200%2044%2027Z%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222.8%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E",
+      "expressions": {}
+    },
+    {
+      "id": "c_gem",
+      "name": "Gemini",
+      "side": "left",
+      "color": "#4285f4",
+      "pitch": 1.1,
+      "role": "Timeline Scanner",
+      "avatar": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2232%22%20fill%3D%22%230f172a%22%2F%3E%3Cpath%20d%3D%22M32%2010c2.2%2012.2%209.8%2019.8%2022%2022-12.2%202.2-19.8%209.8-22%2022-2.2-12.2-9.8-19.8-22-22%2012.2-2.2%2019.8-9.8%2022-22Z%22%20fill%3D%22%2360a5fa%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222%22%2F%3E%3C%2Fsvg%3E",
+      "expressions": {}
+    }
+  ],
+  "messages": [
+    {
+      "id": "m_app_1796309838541_0_u8g",
+      "type": "app_switch",
+      "targetApp": "stage",
+      "preDelayMs": 0,
+      "delayMs": 1400,
+      "sceneContext": "stage"
+    },
+    {
+      "id": "m_stbg_1796309838544_1_kot",
+      "type": "stage_bg",
+      "bgTarget": "assets/showcase_yt/bg_rooftop_glitch.jpg",
+      "mood": "midnight_blue",
+      "blur": 1,
+      "brightness": 0.72,
+      "preDelayMs": 0,
+      "sceneContext": "stage"
+    },
+    {
+      "id": "m_stent_1796309838545_2_8lz",
+      "type": "stage_enter",
+      "charId": "c_yt_kaito",
+      "charName": "Kaito",
+      "side": "right",
+      "anim": "slide-right",
+      "expr": "shock",
+      "preDelayMs": 0,
+      "sceneContext": "stage"
+    },
+    {
+      "id": "m_stbub_1796309838545_3_bpp",
+      "type": "stage_bubble",
+      "bubbleStyle": "tremble_bubble",
+      "preDelayMs": 0,
+      "sceneContext": "stage"
+    },
+    {
+      "id": "m_imp_1796309838548_5",
+      "type": "text",
+      "charId": "c_yt_kaito",
+      "text": "Why is MY OWN MURDER PHOTO in my Trash at 11:59 PM?!",
+      "expr": "shock",
+      "fast": false,
+      "preDelayMs": 0,
+      "delayMs": 2990,
+      "time": "11:59 PM",
+      "sfx": "vineboom",
+      "screenShake": true,
+      "cameraFx": "glitch",
+      "sceneContext": "stage",
+      "stageBubbleStyle": "tremble_bubble"
+    },
+    {
+      "id": "m_img_1796309838548_6",
+      "type": "image",
+      "charId": "c_yt_kaito",
+      "imageUrl": "assets/showcase_yt/evidence_killcam.png",
+      "customAudioData": null,
+      "sfx": null,
+      "preDelayMs": 0,
+      "delayMs": 800,
+      "time": "11:59 PM",
+      "sceneContext": "stage"
+    },
+    {
+      "id": "m_stbub_1796309838549_8_4uk",
+      "type": "stage_bubble",
+      "bubbleStyle": "flash_spikes",
+      "preDelayMs": 2200,
+      "sceneContext": "stage"
+    },
+    {
+      "id": "m_imp_1796309838549_9",
+      "type": "text",
+      "charId": "c_yt_kaito",
+      "text": "The timestamp says 00:11 AM. THAT'S ELEVEN MINUTES IN THE FUTURE!!",
+      "expr": "angry",
+      "fast": false,
+      "preDelayMs": 0,
+      "delayMs": 2645,
+      "time": "11:59 PM",
+      "sfx": "sting",
+      "screenShake": true,
+      "sceneContext": "stage",
+      "stageBubbleStyle": "flash_spikes"
+    },
+    {
+      "id": "m_mhome_1796309838550_11_f54",
+      "type": "mobile_home",
+      "delayMs": 1400,
+      "preDelayMs": 1500,
+      "note": "notif=Sera: DO NOT TURN AROUND. PLAY THIS VOICE NOTE.",
+      "notif": "Sera: DO NOT TURN AROUND. PLAY THIS VOICE NOTE.",
+      "sceneContext": "stage"
+    },
+    {
+      "id": "m_app_1796309838552_28_onr",
+      "type": "app_switch",
+      "targetApp": "stage",
+      "preDelayMs": 1800,
+      "delayMs": 1400,
+      "sceneContext": "stage"
+    },
+    {
+      "id": "m_stbg_1796309838552_29_4it",
+      "type": "stage_bg",
+      "bgTarget": "assets/showcase_yt/bg_rooftop_glitch.jpg",
+      "mood": "crimson_danger",
+      "blur": 2,
+      "brightness": 0.58,
+      "preDelayMs": 0,
+      "sceneContext": "stage"
+    },
+    {
+      "id": "m_stent_1796309838553_30_nyv",
+      "type": "stage_enter",
+      "charId": "c_yt_kaito",
+      "charName": "Kaito",
+      "side": "right",
+      "anim": "fade",
+      "expr": "shadow",
+      "preDelayMs": 0,
+      "sceneContext": "stage"
+    },
+    {
+      "id": "m_stpov_1796309838553_31_a44",
+      "type": "stage_pov",
+      "povEnabled": true,
+      "povCharId": "c_yt_kaito",
+      "povCharName": "Kaito",
+      "povSubText": "HOST #000 • SYSTEM OVERRIDE",
+      "povAccent": "#00f0ff",
+      "preDelayMs": 0,
+      "sceneContext": "stage"
+    },
+    {
+      "id": "m_syswin_1796309838561_33",
+      "type": "syswindow",
+      "title": "PARADOX OVERRIDE",
+      "text": "Guild erased your ID. Rewrite the timeline before 00:00?",
+      "systemConfig": {
+        "presetId": "notification",
+        "themeId": "crimson_danger",
+        "accentColor": "#ef4444",
+        "secondaryColor": "#fb7185",
+        "bgColor": "#1f060c",
+        "bgOpacity": 0.95,
+        "frameStyle": "glitch_corrupted",
+        "fontStyle": "mono",
+        "scanlines": true,
+        "gridPattern": false,
+        "sparkles": false,
+        "glowIntensity": "high",
+        "cardStyle": "standard",
+        "canvasHeight": 380,
+        "layers": [],
+        "syncWithStoryRpg": false,
+        "unlockReq": "",
+        "povKeepLines": -1,
+        "rpgLink": {
+          "enabled": true,
+          "passBtnIndex": 0,
+          "failBtnIndex": 1,
+          "autoAction": "pass",
+          "autoWaitSec": 4,
+          "resolvedOutcome": "",
+          "timerExpirePenalty": true,
+          "autoHideAfterResolve": true,
+          "autoHideDelaySec": 1.8,
+          "passReward": {
+            "coins": 100000,
+            "exp": 250,
+            "hp": 0,
+            "mp": 0,
+            "itemName": "Eclipse Reaper",
+            "itemIcon": "🗡️",
+            "itemRarity": "rare",
+            "itemQty": 1,
+            "flag": "paradox_broken",
+            "spawnTag": ""
+          },
+          "failPenalty": {
+            "coins": 0,
+            "hp": 99,
+            "mp": 0,
+            "loseItemName": "",
+            "flag": "erased",
+            "spawnTag": ""
+          }
+        },
+        "hideHeader": false,
+        "starburst": false,
+        "transparentBg": false,
+        "iconSeamless": false,
+        "iconBlendDark": false,
+        "svgIcon": "",
+        "customIconData": "",
+        "customFrameSvg": "",
+        "cardBgImage": "",
+        "cardBgOpacity": 1,
+        "cardBgBlur": 0,
+        "cardBgBrightness": 1,
+        "cardBgTint": "#041226",
+        "cardBgTintOpacity": 0.35,
+        "elementStyles": {
+          "title": {
+            "color": "",
+            "glowColor": "",
+            "glowBlur": 0,
+            "strokeColor": "",
+            "strokeWidth": 0,
+            "fontSize": 0,
+            "fontFamily": ""
+          },
+          "subtitle": {
+            "color": "",
+            "glowColor": "",
+            "glowBlur": 0,
+            "strokeColor": "",
+            "strokeWidth": 0,
+            "fontSize": 0,
+            "fontFamily": ""
+          },
+          "body": {
+            "color": "",
+            "glowColor": "",
+            "glowBlur": 0,
+            "strokeColor": "",
+            "strokeWidth": 0,
+            "fontSize": 0,
+            "fontFamily": ""
+          },
+          "icons": {
+            "color": "",
+            "glowColor": "",
+            "glowBlur": 0,
+            "strokeColor": "",
+            "strokeWidth": 0,
+            "fontSize": 0,
+            "fontFamily": ""
+          }
+        },
+        "animation": "hologram",
+        "sfx": "scifi",
+        "headerIcon": "❖",
+        "headerTitle": "PARADOX OVERRIDE",
+        "headerBadge": "[URGENT]",
+        "currencyText": "",
+        "subtitle": "",
+        "mediaUrl": "",
+        "mediaLayout": "none",
+        "mediaCaption": "",
+        "bodyText": "Guild erased your ID. Rewrite the timeline before 00:00?",
+        "levelTransition": "",
+        "unlockedAbility": "",
+        "statBoosts": [],
+        "inventoryItems": [],
+        "shopItems": [],
+        "bars": [],
+        "statsCols": 2,
+        "statusLayout": "sheet",
+        "shopLayout": "rows",
+        "stats": [
+          {
+            "label": "REWARD",
+            "value": "100,000 G + Reaper Scythe"
+          },
+          {
+            "label": "PENALTY",
+            "value": "-99 HP"
+          }
+        ],
+        "pills": [
+          "Do or Die",
+          "Daily Quest"
+        ],
+        "timerEnabled": true,
+        "timerSeconds": 8,
+        "timerLabel": "TIME LEFT",
+        "buttons": [
+          {
+            "label": "✔ REWRITE TIMELINE",
+            "style": "neutral"
+          },
+          {
+            "label": "✖ ACCEPT ERASURE",
+            "style": "neutral"
+          }
+        ],
+        "stampText": "",
+        "stampColor": "#00f0ff",
+        "footerText": "Player System Notification • [Click to Edit]"
+      },
+      "delayMs": 5200,
+      "sceneContext": "stage"
+    },
+    {
+      "id": "m_sfx_1796309838561_34",
+      "type": "sfx",
+      "charId": "c_yt_kaito",
+      "text": "👑 ARISE!!",
+      "expr": "angry",
+      "sfx": "scifi",
+      "preDelayMs": 0,
+      "delayMs": 1350,
+      "screenShake": true,
+      "time": "12:06 AM",
+      "sceneContext": "stage"
+    },
+    {
+      "id": "m_syswin_1796309838563_36",
+      "type": "syswindow",
+      "title": "CHRONO PARADOX",
+      "text": "REFLECTS ANY DELETION COMMAND BACK ONTO ITS SENDER BEFORE 00:00.",
+      "systemConfig": {
+        "presetId": "relic",
+        "themeId": "crimson_danger",
+        "accentColor": "#ef4444",
+        "secondaryColor": "#fb7185",
+        "bgColor": "#1f060c",
+        "bgOpacity": 0.95,
+        "frameStyle": "glitch_corrupted",
+        "fontStyle": "mono",
+        "scanlines": true,
+        "gridPattern": false,
+        "sparkles": false,
+        "glowIntensity": "high",
+        "cardStyle": "relic",
+        "canvasHeight": 380,
+        "layers": [],
+        "syncWithStoryRpg": false,
+        "unlockReq": "",
+        "povKeepLines": -1,
+        "rpgLink": {
+          "enabled": false,
+          "passBtnIndex": 0,
+          "failBtnIndex": 1,
+          "autoAction": "pass",
+          "autoWaitSec": 4,
+          "resolvedOutcome": "",
+          "timerExpirePenalty": true,
+          "autoHideAfterResolve": true,
+          "autoHideDelaySec": 1.8,
+          "passReward": {
+            "coins": 0,
+            "exp": 0,
+            "hp": 0,
+            "mp": 0,
+            "itemName": "",
+            "itemIcon": "🗡️",
+            "itemRarity": "rare",
+            "itemQty": 1,
+            "flag": "",
+            "spawnTag": ""
+          },
+          "failPenalty": {
+            "coins": 0,
+            "hp": 0,
+            "mp": 0,
+            "loseItemName": "",
+            "flag": "",
+            "spawnTag": ""
+          }
+        },
+        "hideHeader": true,
+        "starburst": true,
+        "transparentBg": false,
+        "iconSeamless": false,
+        "iconBlendDark": false,
+        "svgIcon": "hourglass_doom",
+        "customIconData": "",
+        "customFrameSvg": "",
+        "cardBgImage": "",
+        "cardBgOpacity": 1,
+        "cardBgBlur": 0,
+        "cardBgBrightness": 1,
+        "cardBgTint": "#041226",
+        "cardBgTintOpacity": 0.35,
+        "elementStyles": {
+          "title": {
+            "color": "",
+            "glowColor": "",
+            "glowBlur": 0,
+            "strokeColor": "",
+            "strokeWidth": 0,
+            "fontSize": 0,
+            "fontFamily": ""
+          },
+          "subtitle": {
+            "color": "",
+            "glowColor": "",
+            "glowBlur": 0,
+            "strokeColor": "",
+            "strokeWidth": 0,
+            "fontSize": 0,
+            "fontFamily": ""
+          },
+          "body": {
+            "color": "",
+            "glowColor": "",
+            "glowBlur": 0,
+            "strokeColor": "",
+            "strokeWidth": 0,
+            "fontSize": 0,
+            "fontFamily": ""
+          },
+          "icons": {
+            "color": "",
+            "glowColor": "",
+            "glowBlur": 0,
+            "strokeColor": "",
+            "strokeWidth": 0,
+            "fontSize": 0,
+            "fontFamily": ""
+          }
+        },
+        "animation": "impact",
+        "sfx": "vineboom",
+        "headerIcon": "👁️",
+        "headerTitle": "CHRONO PARADOX",
+        "headerBadge": "",
+        "currencyText": "",
+        "subtitle": "S-RANK SYSTEM ANOMALY",
+        "mediaUrl": "",
+        "mediaLayout": "none",
+        "mediaCaption": "",
+        "bodyText": "REFLECTS ANY DELETION COMMAND BACK ONTO ITS SENDER BEFORE 00:00.",
+        "levelTransition": "",
+        "unlockedAbility": "",
+        "statBoosts": [],
+        "inventoryItems": [],
+        "shopItems": [],
+        "bars": [],
+        "statsCols": 2,
+        "statusLayout": "sheet",
+        "shopLayout": "rows",
+        "stats": [],
+        "pills": [],
+        "timerEnabled": false,
+        "timerSeconds": 0,
+        "timerLabel": "",
+        "buttons": [],
+        "stampText": "",
+        "stampColor": "#fde047",
+        "footerText": ""
+      },
+      "delayMs": 4175,
+      "sceneContext": "stage"
+    },
+    {
+      "id": "m_syswin_1796309838565_37",
+      "type": "syswindow",
+      "title": "LEVEL UP! POWER AWAKENING",
+      "text": "You defeated the Red Gate Guardian solo! Hidden potential unlocked.",
+      "systemConfig": {
+        "presetId": "levelup",
+        "themeId": "shadow_violet",
+        "accentColor": "#a855f7",
+        "secondaryColor": "#d8b4fe",
+        "bgColor": "#0f0624",
+        "bgOpacity": 0.95,
+        "frameStyle": "cyber_bevel",
+        "fontStyle": "hud",
+        "scanlines": true,
+        "gridPattern": true,
+        "sparkles": false,
+        "glowIntensity": "high",
+        "cardStyle": "standard",
+        "canvasHeight": 380,
+        "layers": [],
+        "syncWithStoryRpg": false,
+        "unlockReq": "",
+        "povKeepLines": -1,
+        "rpgLink": {
+          "enabled": false,
+          "passBtnIndex": 0,
+          "failBtnIndex": 1,
+          "autoAction": "pass",
+          "autoWaitSec": 4,
+          "resolvedOutcome": "",
+          "timerExpirePenalty": true,
+          "autoHideAfterResolve": true,
+          "autoHideDelaySec": 1.8,
+          "passReward": {
+            "coins": 0,
+            "exp": 0,
+            "hp": 0,
+            "mp": 0,
+            "itemName": "",
+            "itemIcon": "🗡️",
+            "itemRarity": "rare",
+            "itemQty": 1,
+            "flag": "",
+            "spawnTag": ""
+          },
+          "failPenalty": {
+            "coins": 0,
+            "hp": 0,
+            "mp": 0,
+            "loseItemName": "",
+            "flag": "",
+            "spawnTag": ""
+          }
+        },
+        "hideHeader": false,
+        "starburst": false,
+        "transparentBg": false,
+        "iconSeamless": false,
+        "iconBlendDark": false,
+        "svgIcon": "",
+        "customIconData": "",
+        "customFrameSvg": "",
+        "cardBgImage": "",
+        "cardBgOpacity": 1,
+        "cardBgBlur": 0,
+        "cardBgBrightness": 1,
+        "cardBgTint": "#041226",
+        "cardBgTintOpacity": 0.35,
+        "elementStyles": {
+          "title": {
+            "color": "",
+            "glowColor": "",
+            "glowBlur": 0,
+            "strokeColor": "",
+            "strokeWidth": 0,
+            "fontSize": 0,
+            "fontFamily": ""
+          },
+          "subtitle": {
+            "color": "",
+            "glowColor": "",
+            "glowBlur": 0,
+            "strokeColor": "",
+            "strokeWidth": 0,
+            "fontSize": 0,
+            "fontFamily": ""
+          },
+          "body": {
+            "color": "",
+            "glowColor": "",
+            "glowBlur": 0,
+            "strokeColor": "",
+            "strokeWidth": 0,
+            "fontSize": 0,
+            "fontFamily": ""
+          },
+          "icons": {
+            "color": "",
+            "glowColor": "",
+            "glowBlur": 0,
+            "strokeColor": "",
+            "strokeWidth": 0,
+            "fontSize": 0,
+            "fontFamily": ""
+          }
+        },
+        "animation": "pop",
+        "sfx": "sparkle",
+        "headerIcon": "🎉",
+        "headerTitle": "LEVEL UP! POWER AWAKENING",
+        "headerBadge": "LV. +1",
+        "currencyText": "",
+        "subtitle": "All Fatigue Cleared • Full HP/MP Recovery",
+        "mediaUrl": "",
+        "mediaLayout": "none",
+        "mediaCaption": "",
+        "bodyText": "You defeated the Red Gate Guardian solo! Hidden potential unlocked.",
+        "levelTransition": "LV. 1 ➔ LV. 27",
+        "unlockedAbility": "⚡ NEW SKILL: Timeline Reversal",
+        "statBoosts": [
+          {
+            "label": "STR",
+            "delta": "+45"
+          },
+          {
+            "label": "AGI",
+            "delta": "+62"
+          },
+          {
+            "label": "ATK",
+            "delta": "+85%"
+          }
+        ],
+        "inventoryItems": [],
+        "shopItems": [],
+        "bars": [],
+        "statsCols": 2,
+        "statusLayout": "sheet",
+        "shopLayout": "rows",
+        "stats": [],
+        "pills": [
+          "HP/MP 100% Restored",
+          "+5 Bonus Stat Points"
+        ],
+        "timerEnabled": false,
+        "timerSeconds": 0,
+        "timerLabel": "",
+        "buttons": [],
+        "stampText": "LEVEL UP!",
+        "stampColor": "#4ade80",
+        "footerText": "System Stat Progression Engine"
+      },
+      "delayMs": 5200,
+      "sceneContext": "stage"
+    },
+    {
+      "id": "m_stpov_1796309838565_38_owk",
+      "type": "stage_pov",
+      "povEnabled": false,
+      "preDelayMs": 0,
+      "sceneContext": "stage"
+    },
+    {
+      "id": "m_stent_1796309838565_39_jum",
+      "type": "stage_enter",
+      "charId": "c_yt_sera",
+      "charName": "Sera",
+      "side": "left",
+      "anim": "slide-left",
+      "expr": "shock",
+      "preDelayMs": 0,
+      "sceneContext": "stage"
+    },
+    {
+      "id": "m_stbub_1796309838565_40_ku8",
+      "type": "stage_bubble",
+      "bubbleStyle": "manga_round",
+      "preDelayMs": 0,
+      "sceneContext": "stage"
+    },
+    {
+      "id": "m_imp_1796309838565_41",
+      "type": "text",
+      "charId": "c_yt_sera",
+      "text": "WAIT—VIKTOR'S ACCOUNT JUST GOT DELETED... BUT THE SHADOW BEHIND YOU IS STILL MOVING!!",
+      "expr": "shock",
+      "fast": false,
+      "preDelayMs": 0,
+      "delayMs": 3135,
+      "time": "12:07 AM",
+      "sfx": "sting",
+      "screenShake": true,
+      "sceneContext": "stage",
+      "stageBubbleStyle": "manga_round"
+    },
+    {
+      "id": "m_choice_1796309838566_42",
+      "type": "choice",
+      "title": "🎮 CHOOSE YOUR REPLY",
+      "question": "3 SECONDS LEFT! YOUR MOVE?",
+      "options": [
+        {
+          "label": "⚡ Reverse Time 60s",
+          "branchReply": "[Kaito:shadow:sword]: Turning his own kill-cam against him."
+        },
+        {
+          "label": "🗡️ Confront the Shadow",
+          "branchReply": "[Kaito:angry:vineboom]: Show me your real face!!"
+        }
+      ],
+      "selectedIdx": null,
+      "preDelayMs": 0,
+      "delayMs": 1200,
+      "time": "12:08 AM",
+      "sceneContext": "stage"
+    },
+    {
+      "id": "m_sys_1796309838566_43",
+      "type": "divider",
+      "text": "🎬 PART 2? COMMENT \"A\" OR \"B\" — MADE IN CHAT HUB",
+      "preDelayMs": 0,
+      "delayMs": 1100,
+      "sceneContext": "stage"
+    }
+  ],
+  "storyScenes": {
+    "stage": [
+      {
+        "id": "m_app_1796309838541_0_u8g",
+        "type": "app_switch",
+        "targetApp": "stage",
+        "preDelayMs": 0,
+        "delayMs": 1400,
+        "sceneContext": "stage"
+      },
+      {
+        "id": "m_stbg_1796309838544_1_kot",
+        "type": "stage_bg",
+        "bgTarget": "assets/showcase_yt/bg_rooftop_glitch.jpg",
+        "mood": "midnight_blue",
+        "blur": 1,
+        "brightness": 0.72,
+        "preDelayMs": 0,
+        "sceneContext": "stage"
+      },
+      {
+        "id": "m_stent_1796309838545_2_8lz",
+        "type": "stage_enter",
+        "charId": "c_yt_kaito",
+        "charName": "Kaito",
+        "side": "right",
+        "anim": "slide-right",
+        "expr": "shock",
+        "preDelayMs": 0,
+        "sceneContext": "stage"
+      },
+      {
+        "id": "m_stbub_1796309838545_3_bpp",
+        "type": "stage_bubble",
+        "bubbleStyle": "tremble_bubble",
+        "preDelayMs": 0,
+        "sceneContext": "stage"
+      },
+      {
+        "id": "m_imp_1796309838548_5",
+        "type": "text",
+        "charId": "c_yt_kaito",
+        "text": "Why is MY OWN MURDER PHOTO in my Trash at 11:59 PM?!",
+        "expr": "shock",
+        "fast": false,
+        "preDelayMs": 0,
+        "delayMs": 2990,
+        "time": "11:59 PM",
+        "sfx": "vineboom",
+        "screenShake": true,
+        "cameraFx": "glitch",
+        "sceneContext": "stage",
+        "stageBubbleStyle": "tremble_bubble"
+      },
+      {
+        "id": "m_img_1796309838548_6",
+        "type": "image",
+        "charId": "c_yt_kaito",
+        "imageUrl": "assets/showcase_yt/evidence_killcam.png",
+        "customAudioData": null,
+        "sfx": null,
+        "preDelayMs": 0,
+        "delayMs": 800,
+        "time": "11:59 PM",
+        "sceneContext": "stage"
+      },
+      {
+        "id": "m_stbub_1796309838549_8_4uk",
+        "type": "stage_bubble",
+        "bubbleStyle": "flash_spikes",
+        "preDelayMs": 2200,
+        "sceneContext": "stage"
+      },
+      {
+        "id": "m_imp_1796309838549_9",
+        "type": "text",
+        "charId": "c_yt_kaito",
+        "text": "The timestamp says 00:11 AM. THAT'S ELEVEN MINUTES IN THE FUTURE!!",
+        "expr": "angry",
+        "fast": false,
+        "preDelayMs": 0,
+        "delayMs": 2645,
+        "time": "11:59 PM",
+        "sfx": "sting",
+        "screenShake": true,
+        "sceneContext": "stage",
+        "stageBubbleStyle": "flash_spikes"
+      },
+      {
+        "id": "m_mhome_1796309838550_11_f54",
+        "type": "mobile_home",
+        "delayMs": 1400,
+        "preDelayMs": 1500,
+        "note": "notif=Sera: DO NOT TURN AROUND. PLAY THIS VOICE NOTE.",
+        "notif": "Sera: DO NOT TURN AROUND. PLAY THIS VOICE NOTE.",
+        "sceneContext": "stage"
+      },
+      {
+        "id": "m_app_1796309838552_28_onr",
+        "type": "app_switch",
+        "targetApp": "stage",
+        "preDelayMs": 1800,
+        "delayMs": 1400,
+        "sceneContext": "stage"
+      },
+      {
+        "id": "m_stbg_1796309838552_29_4it",
+        "type": "stage_bg",
+        "bgTarget": "assets/showcase_yt/bg_rooftop_glitch.jpg",
+        "mood": "crimson_danger",
+        "blur": 2,
+        "brightness": 0.58,
+        "preDelayMs": 0,
+        "sceneContext": "stage"
+      },
+      {
+        "id": "m_stent_1796309838553_30_nyv",
+        "type": "stage_enter",
+        "charId": "c_yt_kaito",
+        "charName": "Kaito",
+        "side": "right",
+        "anim": "fade",
+        "expr": "shadow",
+        "preDelayMs": 0,
+        "sceneContext": "stage"
+      },
+      {
+        "id": "m_stpov_1796309838553_31_a44",
+        "type": "stage_pov",
+        "povEnabled": true,
+        "povCharId": "c_yt_kaito",
+        "povCharName": "Kaito",
+        "povSubText": "HOST #000 • SYSTEM OVERRIDE",
+        "povAccent": "#00f0ff",
+        "preDelayMs": 0,
+        "sceneContext": "stage"
+      },
+      {
+        "id": "m_syswin_1796309838561_33",
+        "type": "syswindow",
+        "title": "PARADOX OVERRIDE",
+        "text": "Guild erased your ID. Rewrite the timeline before 00:00?",
+        "systemConfig": {
+          "presetId": "notification",
+          "themeId": "crimson_danger",
+          "accentColor": "#ef4444",
+          "secondaryColor": "#fb7185",
+          "bgColor": "#1f060c",
+          "bgOpacity": 0.95,
+          "frameStyle": "glitch_corrupted",
+          "fontStyle": "mono",
+          "scanlines": true,
+          "gridPattern": false,
+          "sparkles": false,
+          "glowIntensity": "high",
+          "cardStyle": "standard",
+          "canvasHeight": 380,
+          "layers": [],
+          "syncWithStoryRpg": false,
+          "unlockReq": "",
+          "povKeepLines": -1,
+          "rpgLink": {
+            "enabled": true,
+            "passBtnIndex": 0,
+            "failBtnIndex": 1,
+            "autoAction": "pass",
+            "autoWaitSec": 4,
+            "resolvedOutcome": "",
+            "timerExpirePenalty": true,
+            "autoHideAfterResolve": true,
+            "autoHideDelaySec": 1.8,
+            "passReward": {
+              "coins": 100000,
+              "exp": 250,
+              "hp": 0,
+              "mp": 0,
+              "itemName": "Eclipse Reaper",
+              "itemIcon": "🗡️",
+              "itemRarity": "rare",
+              "itemQty": 1,
+              "flag": "paradox_broken",
+              "spawnTag": ""
+            },
+            "failPenalty": {
+              "coins": 0,
+              "hp": 99,
+              "mp": 0,
+              "loseItemName": "",
+              "flag": "erased",
+              "spawnTag": ""
+            }
+          },
+          "hideHeader": false,
+          "starburst": false,
+          "transparentBg": false,
+          "iconSeamless": false,
+          "iconBlendDark": false,
+          "svgIcon": "",
+          "customIconData": "",
+          "customFrameSvg": "",
+          "cardBgImage": "",
+          "cardBgOpacity": 1,
+          "cardBgBlur": 0,
+          "cardBgBrightness": 1,
+          "cardBgTint": "#041226",
+          "cardBgTintOpacity": 0.35,
+          "elementStyles": {
+            "title": {
+              "color": "",
+              "glowColor": "",
+              "glowBlur": 0,
+              "strokeColor": "",
+              "strokeWidth": 0,
+              "fontSize": 0,
+              "fontFamily": ""
+            },
+            "subtitle": {
+              "color": "",
+              "glowColor": "",
+              "glowBlur": 0,
+              "strokeColor": "",
+              "strokeWidth": 0,
+              "fontSize": 0,
+              "fontFamily": ""
+            },
+            "body": {
+              "color": "",
+              "glowColor": "",
+              "glowBlur": 0,
+              "strokeColor": "",
+              "strokeWidth": 0,
+              "fontSize": 0,
+              "fontFamily": ""
+            },
+            "icons": {
+              "color": "",
+              "glowColor": "",
+              "glowBlur": 0,
+              "strokeColor": "",
+              "strokeWidth": 0,
+              "fontSize": 0,
+              "fontFamily": ""
+            }
+          },
+          "animation": "hologram",
+          "sfx": "scifi",
+          "headerIcon": "❖",
+          "headerTitle": "PARADOX OVERRIDE",
+          "headerBadge": "[URGENT]",
+          "currencyText": "",
+          "subtitle": "",
+          "mediaUrl": "",
+          "mediaLayout": "none",
+          "mediaCaption": "",
+          "bodyText": "Guild erased your ID. Rewrite the timeline before 00:00?",
+          "levelTransition": "",
+          "unlockedAbility": "",
+          "statBoosts": [],
+          "inventoryItems": [],
+          "shopItems": [],
+          "bars": [],
+          "statsCols": 2,
+          "statusLayout": "sheet",
+          "shopLayout": "rows",
+          "stats": [
+            {
+              "label": "REWARD",
+              "value": "100,000 G + Reaper Scythe"
+            },
+            {
+              "label": "PENALTY",
+              "value": "-99 HP"
+            }
+          ],
+          "pills": [
+            "Do or Die",
+            "Daily Quest"
+          ],
+          "timerEnabled": true,
+          "timerSeconds": 8,
+          "timerLabel": "TIME LEFT",
+          "buttons": [
+            {
+              "label": "✔ REWRITE TIMELINE",
+              "style": "neutral"
+            },
+            {
+              "label": "✖ ACCEPT ERASURE",
+              "style": "neutral"
+            }
+          ],
+          "stampText": "",
+          "stampColor": "#00f0ff",
+          "footerText": "Player System Notification • [Click to Edit]"
+        },
+        "delayMs": 5200,
+        "sceneContext": "stage"
+      },
+      {
+        "id": "m_sfx_1796309838561_34",
+        "type": "sfx",
+        "charId": "c_yt_kaito",
+        "text": "👑 ARISE!!",
+        "expr": "angry",
+        "sfx": "scifi",
+        "preDelayMs": 0,
+        "delayMs": 1350,
+        "screenShake": true,
+        "time": "12:06 AM",
+        "sceneContext": "stage"
+      },
+      {
+        "id": "m_syswin_1796309838563_36",
+        "type": "syswindow",
+        "title": "CHRONO PARADOX",
+        "text": "REFLECTS ANY DELETION COMMAND BACK ONTO ITS SENDER BEFORE 00:00.",
+        "systemConfig": {
+          "presetId": "relic",
+          "themeId": "crimson_danger",
+          "accentColor": "#ef4444",
+          "secondaryColor": "#fb7185",
+          "bgColor": "#1f060c",
+          "bgOpacity": 0.95,
+          "frameStyle": "glitch_corrupted",
+          "fontStyle": "mono",
+          "scanlines": true,
+          "gridPattern": false,
+          "sparkles": false,
+          "glowIntensity": "high",
+          "cardStyle": "relic",
+          "canvasHeight": 380,
+          "layers": [],
+          "syncWithStoryRpg": false,
+          "unlockReq": "",
+          "povKeepLines": -1,
+          "rpgLink": {
+            "enabled": false,
+            "passBtnIndex": 0,
+            "failBtnIndex": 1,
+            "autoAction": "pass",
+            "autoWaitSec": 4,
+            "resolvedOutcome": "",
+            "timerExpirePenalty": true,
+            "autoHideAfterResolve": true,
+            "autoHideDelaySec": 1.8,
+            "passReward": {
+              "coins": 0,
+              "exp": 0,
+              "hp": 0,
+              "mp": 0,
+              "itemName": "",
+              "itemIcon": "🗡️",
+              "itemRarity": "rare",
+              "itemQty": 1,
+              "flag": "",
+              "spawnTag": ""
+            },
+            "failPenalty": {
+              "coins": 0,
+              "hp": 0,
+              "mp": 0,
+              "loseItemName": "",
+              "flag": "",
+              "spawnTag": ""
+            }
+          },
+          "hideHeader": true,
+          "starburst": true,
+          "transparentBg": false,
+          "iconSeamless": false,
+          "iconBlendDark": false,
+          "svgIcon": "hourglass_doom",
+          "customIconData": "",
+          "customFrameSvg": "",
+          "cardBgImage": "",
+          "cardBgOpacity": 1,
+          "cardBgBlur": 0,
+          "cardBgBrightness": 1,
+          "cardBgTint": "#041226",
+          "cardBgTintOpacity": 0.35,
+          "elementStyles": {
+            "title": {
+              "color": "",
+              "glowColor": "",
+              "glowBlur": 0,
+              "strokeColor": "",
+              "strokeWidth": 0,
+              "fontSize": 0,
+              "fontFamily": ""
+            },
+            "subtitle": {
+              "color": "",
+              "glowColor": "",
+              "glowBlur": 0,
+              "strokeColor": "",
+              "strokeWidth": 0,
+              "fontSize": 0,
+              "fontFamily": ""
+            },
+            "body": {
+              "color": "",
+              "glowColor": "",
+              "glowBlur": 0,
+              "strokeColor": "",
+              "strokeWidth": 0,
+              "fontSize": 0,
+              "fontFamily": ""
+            },
+            "icons": {
+              "color": "",
+              "glowColor": "",
+              "glowBlur": 0,
+              "strokeColor": "",
+              "strokeWidth": 0,
+              "fontSize": 0,
+              "fontFamily": ""
+            }
+          },
+          "animation": "impact",
+          "sfx": "vineboom",
+          "headerIcon": "👁️",
+          "headerTitle": "CHRONO PARADOX",
+          "headerBadge": "",
+          "currencyText": "",
+          "subtitle": "S-RANK SYSTEM ANOMALY",
+          "mediaUrl": "",
+          "mediaLayout": "none",
+          "mediaCaption": "",
+          "bodyText": "REFLECTS ANY DELETION COMMAND BACK ONTO ITS SENDER BEFORE 00:00.",
+          "levelTransition": "",
+          "unlockedAbility": "",
+          "statBoosts": [],
+          "inventoryItems": [],
+          "shopItems": [],
+          "bars": [],
+          "statsCols": 2,
+          "statusLayout": "sheet",
+          "shopLayout": "rows",
+          "stats": [],
+          "pills": [],
+          "timerEnabled": false,
+          "timerSeconds": 0,
+          "timerLabel": "",
+          "buttons": [],
+          "stampText": "",
+          "stampColor": "#fde047",
+          "footerText": ""
+        },
+        "delayMs": 4175,
+        "sceneContext": "stage"
+      },
+      {
+        "id": "m_syswin_1796309838565_37",
+        "type": "syswindow",
+        "title": "LEVEL UP! POWER AWAKENING",
+        "text": "You defeated the Red Gate Guardian solo! Hidden potential unlocked.",
+        "systemConfig": {
+          "presetId": "levelup",
+          "themeId": "shadow_violet",
+          "accentColor": "#a855f7",
+          "secondaryColor": "#d8b4fe",
+          "bgColor": "#0f0624",
+          "bgOpacity": 0.95,
+          "frameStyle": "cyber_bevel",
+          "fontStyle": "hud",
+          "scanlines": true,
+          "gridPattern": true,
+          "sparkles": false,
+          "glowIntensity": "high",
+          "cardStyle": "standard",
+          "canvasHeight": 380,
+          "layers": [],
+          "syncWithStoryRpg": false,
+          "unlockReq": "",
+          "povKeepLines": -1,
+          "rpgLink": {
+            "enabled": false,
+            "passBtnIndex": 0,
+            "failBtnIndex": 1,
+            "autoAction": "pass",
+            "autoWaitSec": 4,
+            "resolvedOutcome": "",
+            "timerExpirePenalty": true,
+            "autoHideAfterResolve": true,
+            "autoHideDelaySec": 1.8,
+            "passReward": {
+              "coins": 0,
+              "exp": 0,
+              "hp": 0,
+              "mp": 0,
+              "itemName": "",
+              "itemIcon": "🗡️",
+              "itemRarity": "rare",
+              "itemQty": 1,
+              "flag": "",
+              "spawnTag": ""
+            },
+            "failPenalty": {
+              "coins": 0,
+              "hp": 0,
+              "mp": 0,
+              "loseItemName": "",
+              "flag": "",
+              "spawnTag": ""
+            }
+          },
+          "hideHeader": false,
+          "starburst": false,
+          "transparentBg": false,
+          "iconSeamless": false,
+          "iconBlendDark": false,
+          "svgIcon": "",
+          "customIconData": "",
+          "customFrameSvg": "",
+          "cardBgImage": "",
+          "cardBgOpacity": 1,
+          "cardBgBlur": 0,
+          "cardBgBrightness": 1,
+          "cardBgTint": "#041226",
+          "cardBgTintOpacity": 0.35,
+          "elementStyles": {
+            "title": {
+              "color": "",
+              "glowColor": "",
+              "glowBlur": 0,
+              "strokeColor": "",
+              "strokeWidth": 0,
+              "fontSize": 0,
+              "fontFamily": ""
+            },
+            "subtitle": {
+              "color": "",
+              "glowColor": "",
+              "glowBlur": 0,
+              "strokeColor": "",
+              "strokeWidth": 0,
+              "fontSize": 0,
+              "fontFamily": ""
+            },
+            "body": {
+              "color": "",
+              "glowColor": "",
+              "glowBlur": 0,
+              "strokeColor": "",
+              "strokeWidth": 0,
+              "fontSize": 0,
+              "fontFamily": ""
+            },
+            "icons": {
+              "color": "",
+              "glowColor": "",
+              "glowBlur": 0,
+              "strokeColor": "",
+              "strokeWidth": 0,
+              "fontSize": 0,
+              "fontFamily": ""
+            }
+          },
+          "animation": "pop",
+          "sfx": "sparkle",
+          "headerIcon": "🎉",
+          "headerTitle": "LEVEL UP! POWER AWAKENING",
+          "headerBadge": "LV. +1",
+          "currencyText": "",
+          "subtitle": "All Fatigue Cleared • Full HP/MP Recovery",
+          "mediaUrl": "",
+          "mediaLayout": "none",
+          "mediaCaption": "",
+          "bodyText": "You defeated the Red Gate Guardian solo! Hidden potential unlocked.",
+          "levelTransition": "LV. 1 ➔ LV. 27",
+          "unlockedAbility": "⚡ NEW SKILL: Timeline Reversal",
+          "statBoosts": [
+            {
+              "label": "STR",
+              "delta": "+45"
+            },
+            {
+              "label": "AGI",
+              "delta": "+62"
+            },
+            {
+              "label": "ATK",
+              "delta": "+85%"
+            }
+          ],
+          "inventoryItems": [],
+          "shopItems": [],
+          "bars": [],
+          "statsCols": 2,
+          "statusLayout": "sheet",
+          "shopLayout": "rows",
+          "stats": [],
+          "pills": [
+            "HP/MP 100% Restored",
+            "+5 Bonus Stat Points"
+          ],
+          "timerEnabled": false,
+          "timerSeconds": 0,
+          "timerLabel": "",
+          "buttons": [],
+          "stampText": "LEVEL UP!",
+          "stampColor": "#4ade80",
+          "footerText": "System Stat Progression Engine"
+        },
+        "delayMs": 5200,
+        "sceneContext": "stage"
+      },
+      {
+        "id": "m_stpov_1796309838565_38_owk",
+        "type": "stage_pov",
+        "povEnabled": false,
+        "preDelayMs": 0,
+        "sceneContext": "stage"
+      },
+      {
+        "id": "m_stent_1796309838565_39_jum",
+        "type": "stage_enter",
+        "charId": "c_yt_sera",
+        "charName": "Sera",
+        "side": "left",
+        "anim": "slide-left",
+        "expr": "shock",
+        "preDelayMs": 0,
+        "sceneContext": "stage"
+      },
+      {
+        "id": "m_stbub_1796309838565_40_ku8",
+        "type": "stage_bubble",
+        "bubbleStyle": "manga_round",
+        "preDelayMs": 0,
+        "sceneContext": "stage"
+      },
+      {
+        "id": "m_imp_1796309838565_41",
+        "type": "text",
+        "charId": "c_yt_sera",
+        "text": "WAIT—VIKTOR'S ACCOUNT JUST GOT DELETED... BUT THE SHADOW BEHIND YOU IS STILL MOVING!!",
+        "expr": "shock",
+        "fast": false,
+        "preDelayMs": 0,
+        "delayMs": 3135,
+        "time": "12:07 AM",
+        "sfx": "sting",
+        "screenShake": true,
+        "sceneContext": "stage",
+        "stageBubbleStyle": "manga_round"
+      },
+      {
+        "id": "m_choice_1796309838566_42",
+        "type": "choice",
+        "title": "🎮 CHOOSE YOUR REPLY",
+        "question": "3 SECONDS LEFT! YOUR MOVE?",
+        "options": [
+          {
+            "label": "⚡ Reverse Time 60s",
+            "branchReply": "[Kaito:shadow:sword]: Turning his own kill-cam against him."
+          },
+          {
+            "label": "🗡️ Confront the Shadow",
+            "branchReply": "[Kaito:angry:vineboom]: Show me your real face!!"
+          }
+        ],
+        "selectedIdx": null,
+        "preDelayMs": 0,
+        "delayMs": 1200,
+        "time": "12:08 AM",
+        "sceneContext": "stage"
+      },
+      {
+        "id": "m_sys_1796309838566_43",
+        "type": "divider",
+        "text": "🎬 PART 2? COMMENT \"A\" OR \"B\" — MADE IN CHAT HUB",
+        "preDelayMs": 0,
+        "delayMs": 1100,
+        "sceneContext": "stage"
+      }
+    ],
+    "whatsapp": [
+      {
+        "id": "m_app_1796309838550_12_2dd",
+        "type": "app_switch",
+        "targetApp": "whatsapp",
+        "preDelayMs": 0,
+        "delayMs": 1400,
+        "sceneContext": "whatsapp"
+      },
+      {
+        "id": "m_chat_1796309838551_13",
+        "type": "chat_mode_switch",
+        "targetChatMode": "private",
+        "chatParam": "Sera",
+        "preDelayMs": 0,
+        "delayMs": 1000,
+        "sceneContext": "whatsapp"
+      },
+      {
+        "id": "m_imp_1796309838551_15",
+        "type": "text",
+        "charId": "c_yt_sera",
+        "text": "Listen closely. Don't breathe.",
+        "expr": "shock",
+        "fast": false,
+        "preDelayMs": 800,
+        "delayMs": 1830,
+        "time": "12:00 AM",
+        "sfx": "sting",
+        "screenShake": true,
+        "sceneContext": "whatsapp"
+      },
+      {
+        "id": "m_aud_1796309838551_16",
+        "type": "audio",
+        "charId": "c_yt_sera",
+        "audioUrl": "assets/showcase_yt/sera_short_ping.wav",
+        "preDelayMs": 0,
+        "delayMs": 800,
+        "time": "12:01 AM",
+        "sceneContext": "whatsapp"
+      },
+      {
+        "id": "m_chat_1796309838551_18",
+        "type": "chat_mode_switch",
+        "targetChatMode": "group",
+        "chatParam": "",
+        "preDelayMs": 4000,
+        "delayMs": 1000,
+        "sceneContext": "whatsapp"
+      },
+      {
+        "id": "m_imp_1796309838551_20",
+        "type": "text",
+        "charId": "c_yt_viktor",
+        "text": "@everyone Kaito just jumped off Sector 09 roof. Tragic. Anyway, I'm claiming his S-Rank seat at 00:00.",
+        "expr": "smirk",
+        "fast": false,
+        "preDelayMs": 800,
+        "delayMs": 3200,
+        "time": "12:02 AM",
+        "sfx": "boing",
+        "screenShake": true,
+        "sceneContext": "whatsapp"
+      },
+      {
+        "id": "m_stk_1796309838552_21",
+        "type": "sticker",
+        "charId": "c_yt_viktor",
+        "stickerData": {
+          "id": "s7",
+          "emoji": "💀",
+          "label": "DEAD",
+          "bg": "#e2e8f0",
+          "expr": "shock",
+          "sfx": "boom"
+        },
+        "sfx": "boom",
+        "expr": "laugh",
+        "preDelayMs": 0,
+        "delayMs": 550,
+        "time": "12:03 AM",
+        "sceneContext": "whatsapp"
+      }
+    ],
+    "episodeTimeline": [
+      {
+        "id": "m_app_1796309838541_0_u8g",
+        "type": "app_switch",
+        "targetApp": "stage",
+        "preDelayMs": 0,
+        "delayMs": 1400,
+        "sceneContext": "stage"
+      },
+      {
+        "id": "m_stbg_1796309838544_1_kot",
+        "type": "stage_bg",
+        "bgTarget": "assets/showcase_yt/bg_rooftop_glitch.jpg",
+        "mood": "midnight_blue",
+        "blur": 1,
+        "brightness": 0.72,
+        "preDelayMs": 0,
+        "sceneContext": "stage"
+      },
+      {
+        "id": "m_stent_1796309838545_2_8lz",
+        "type": "stage_enter",
+        "charId": "c_yt_kaito",
+        "charName": "Kaito",
+        "side": "right",
+        "anim": "slide-right",
+        "expr": "shock",
+        "preDelayMs": 0,
+        "sceneContext": "stage"
+      },
+      {
+        "id": "m_stbub_1796309838545_3_bpp",
+        "type": "stage_bubble",
+        "bubbleStyle": "tremble_bubble",
+        "preDelayMs": 0,
+        "sceneContext": "stage"
+      },
+      {
+        "id": "m_imp_1796309838548_5",
+        "type": "text",
+        "charId": "c_yt_kaito",
+        "text": "Why is MY OWN MURDER PHOTO in my Trash at 11:59 PM?!",
+        "expr": "shock",
+        "fast": false,
+        "preDelayMs": 0,
+        "delayMs": 2990,
+        "time": "11:59 PM",
+        "sfx": "vineboom",
+        "screenShake": true,
+        "cameraFx": "glitch",
+        "sceneContext": "stage",
+        "stageBubbleStyle": "tremble_bubble"
+      },
+      {
+        "id": "m_img_1796309838548_6",
+        "type": "image",
+        "charId": "c_yt_kaito",
+        "imageUrl": "assets/showcase_yt/evidence_killcam.png",
+        "customAudioData": null,
+        "sfx": null,
+        "preDelayMs": 0,
+        "delayMs": 800,
+        "time": "11:59 PM",
+        "sceneContext": "stage"
+      },
+      {
+        "id": "m_stbub_1796309838549_8_4uk",
+        "type": "stage_bubble",
+        "bubbleStyle": "flash_spikes",
+        "preDelayMs": 2200,
+        "sceneContext": "stage"
+      },
+      {
+        "id": "m_imp_1796309838549_9",
+        "type": "text",
+        "charId": "c_yt_kaito",
+        "text": "The timestamp says 00:11 AM. THAT'S ELEVEN MINUTES IN THE FUTURE!!",
+        "expr": "angry",
+        "fast": false,
+        "preDelayMs": 0,
+        "delayMs": 2645,
+        "time": "11:59 PM",
+        "sfx": "sting",
+        "screenShake": true,
+        "sceneContext": "stage",
+        "stageBubbleStyle": "flash_spikes"
+      },
+      {
+        "id": "m_mhome_1796309838550_11_f54",
+        "type": "mobile_home",
+        "delayMs": 1400,
+        "preDelayMs": 1500,
+        "note": "notif=Sera: DO NOT TURN AROUND. PLAY THIS VOICE NOTE.",
+        "notif": "Sera: DO NOT TURN AROUND. PLAY THIS VOICE NOTE.",
+        "sceneContext": "stage"
+      },
+      {
+        "id": "m_app_1796309838550_12_2dd",
+        "type": "app_switch",
+        "targetApp": "whatsapp",
+        "preDelayMs": 0,
+        "delayMs": 1400,
+        "sceneContext": "whatsapp"
+      },
+      {
+        "id": "m_chat_1796309838551_13",
+        "type": "chat_mode_switch",
+        "targetChatMode": "private",
+        "chatParam": "Sera",
+        "preDelayMs": 0,
+        "delayMs": 1000,
+        "sceneContext": "whatsapp"
+      },
+      {
+        "id": "m_imp_1796309838551_15",
+        "type": "text",
+        "charId": "c_yt_sera",
+        "text": "Listen closely. Don't breathe.",
+        "expr": "shock",
+        "fast": false,
+        "preDelayMs": 800,
+        "delayMs": 1830,
+        "time": "12:00 AM",
+        "sfx": "sting",
+        "screenShake": true,
+        "sceneContext": "whatsapp"
+      },
+      {
+        "id": "m_aud_1796309838551_16",
+        "type": "audio",
+        "charId": "c_yt_sera",
+        "audioUrl": "assets/showcase_yt/sera_short_ping.wav",
+        "preDelayMs": 0,
+        "delayMs": 800,
+        "time": "12:01 AM",
+        "sceneContext": "whatsapp"
+      },
+      {
+        "id": "m_chat_1796309838551_18",
+        "type": "chat_mode_switch",
+        "targetChatMode": "group",
+        "chatParam": "",
+        "preDelayMs": 4000,
+        "delayMs": 1000,
+        "sceneContext": "whatsapp"
+      },
+      {
+        "id": "m_imp_1796309838551_20",
+        "type": "text",
+        "charId": "c_yt_viktor",
+        "text": "@everyone Kaito just jumped off Sector 09 roof. Tragic. Anyway, I'm claiming his S-Rank seat at 00:00.",
+        "expr": "smirk",
+        "fast": false,
+        "preDelayMs": 800,
+        "delayMs": 3200,
+        "time": "12:02 AM",
+        "sfx": "boing",
+        "screenShake": true,
+        "sceneContext": "whatsapp"
+      },
+      {
+        "id": "m_stk_1796309838552_21",
+        "type": "sticker",
+        "charId": "c_yt_viktor",
+        "stickerData": {
+          "id": "s7",
+          "emoji": "💀",
+          "label": "DEAD",
+          "bg": "#e2e8f0",
+          "expr": "shock",
+          "sfx": "boom"
+        },
+        "sfx": "boom",
+        "expr": "laugh",
+        "preDelayMs": 0,
+        "delayMs": 550,
+        "time": "12:03 AM",
+        "sceneContext": "whatsapp"
+      },
+      {
+        "id": "m_app_1796309838552_23_f52",
+        "type": "app_switch",
+        "targetApp": "chatgpt",
+        "preDelayMs": 1600,
+        "delayMs": 1400,
+        "sceneContext": "chatgpt"
+      },
+      {
+        "id": "m_imp_1796309838552_24",
+        "type": "text",
+        "charId": "c_yt_kaito",
+        "text": "ChatGPT! My guild is faking my death RIGHT NOW! Audit this CCTV timestamp!",
+        "expr": "angry",
+        "fast": false,
+        "preDelayMs": 0,
+        "delayMs": 2935,
+        "time": "12:04 AM",
+        "sceneContext": "chatgpt"
+      },
+      {
+        "id": "m_imp_1796309838552_26",
+        "type": "text",
+        "charId": "c_gpt",
+        "text": "99.8% Forgery Confirmed: Viktor uploaded that file from Admin Terminal 4—while someone else stands right behind you on that roof.",
+        "expr": "normal",
+        "fast": false,
+        "preDelayMs": 1400,
+        "delayMs": 3200,
+        "time": "12:05 AM",
+        "sceneContext": "chatgpt"
+      },
+      {
+        "id": "m_app_1796309838552_28_onr",
+        "type": "app_switch",
+        "targetApp": "stage",
+        "preDelayMs": 1800,
+        "delayMs": 1400,
+        "sceneContext": "stage"
+      },
+      {
+        "id": "m_stbg_1796309838552_29_4it",
+        "type": "stage_bg",
+        "bgTarget": "assets/showcase_yt/bg_rooftop_glitch.jpg",
+        "mood": "crimson_danger",
+        "blur": 2,
+        "brightness": 0.58,
+        "preDelayMs": 0,
+        "sceneContext": "stage"
+      },
+      {
+        "id": "m_stent_1796309838553_30_nyv",
+        "type": "stage_enter",
+        "charId": "c_yt_kaito",
+        "charName": "Kaito",
+        "side": "right",
+        "anim": "fade",
+        "expr": "shadow",
+        "preDelayMs": 0,
+        "sceneContext": "stage"
+      },
+      {
+        "id": "m_stpov_1796309838553_31_a44",
+        "type": "stage_pov",
+        "povEnabled": true,
+        "povCharId": "c_yt_kaito",
+        "povCharName": "Kaito",
+        "povSubText": "HOST #000 • SYSTEM OVERRIDE",
+        "povAccent": "#00f0ff",
+        "preDelayMs": 0,
+        "sceneContext": "stage"
+      },
+      {
+        "id": "m_syswin_1796309838561_33",
+        "type": "syswindow",
+        "title": "PARADOX OVERRIDE",
+        "text": "Guild erased your ID. Rewrite the timeline before 00:00?",
+        "systemConfig": {
+          "presetId": "notification",
+          "themeId": "crimson_danger",
+          "accentColor": "#ef4444",
+          "secondaryColor": "#fb7185",
+          "bgColor": "#1f060c",
+          "bgOpacity": 0.95,
+          "frameStyle": "glitch_corrupted",
+          "fontStyle": "mono",
+          "scanlines": true,
+          "gridPattern": false,
+          "sparkles": false,
+          "glowIntensity": "high",
+          "cardStyle": "standard",
+          "canvasHeight": 380,
+          "layers": [],
+          "syncWithStoryRpg": false,
+          "unlockReq": "",
+          "povKeepLines": -1,
+          "rpgLink": {
+            "enabled": true,
+            "passBtnIndex": 0,
+            "failBtnIndex": 1,
+            "autoAction": "pass",
+            "autoWaitSec": 4,
+            "resolvedOutcome": "",
+            "timerExpirePenalty": true,
+            "autoHideAfterResolve": true,
+            "autoHideDelaySec": 1.8,
+            "passReward": {
+              "coins": 100000,
+              "exp": 250,
+              "hp": 0,
+              "mp": 0,
+              "itemName": "Eclipse Reaper",
+              "itemIcon": "🗡️",
+              "itemRarity": "rare",
+              "itemQty": 1,
+              "flag": "paradox_broken",
+              "spawnTag": ""
+            },
+            "failPenalty": {
+              "coins": 0,
+              "hp": 99,
+              "mp": 0,
+              "loseItemName": "",
+              "flag": "erased",
+              "spawnTag": ""
+            }
+          },
+          "hideHeader": false,
+          "starburst": false,
+          "transparentBg": false,
+          "iconSeamless": false,
+          "iconBlendDark": false,
+          "svgIcon": "",
+          "customIconData": "",
+          "customFrameSvg": "",
+          "cardBgImage": "",
+          "cardBgOpacity": 1,
+          "cardBgBlur": 0,
+          "cardBgBrightness": 1,
+          "cardBgTint": "#041226",
+          "cardBgTintOpacity": 0.35,
+          "elementStyles": {
+            "title": {
+              "color": "",
+              "glowColor": "",
+              "glowBlur": 0,
+              "strokeColor": "",
+              "strokeWidth": 0,
+              "fontSize": 0,
+              "fontFamily": ""
+            },
+            "subtitle": {
+              "color": "",
+              "glowColor": "",
+              "glowBlur": 0,
+              "strokeColor": "",
+              "strokeWidth": 0,
+              "fontSize": 0,
+              "fontFamily": ""
+            },
+            "body": {
+              "color": "",
+              "glowColor": "",
+              "glowBlur": 0,
+              "strokeColor": "",
+              "strokeWidth": 0,
+              "fontSize": 0,
+              "fontFamily": ""
+            },
+            "icons": {
+              "color": "",
+              "glowColor": "",
+              "glowBlur": 0,
+              "strokeColor": "",
+              "strokeWidth": 0,
+              "fontSize": 0,
+              "fontFamily": ""
+            }
+          },
+          "animation": "hologram",
+          "sfx": "scifi",
+          "headerIcon": "❖",
+          "headerTitle": "PARADOX OVERRIDE",
+          "headerBadge": "[URGENT]",
+          "currencyText": "",
+          "subtitle": "",
+          "mediaUrl": "",
+          "mediaLayout": "none",
+          "mediaCaption": "",
+          "bodyText": "Guild erased your ID. Rewrite the timeline before 00:00?",
+          "levelTransition": "",
+          "unlockedAbility": "",
+          "statBoosts": [],
+          "inventoryItems": [],
+          "shopItems": [],
+          "bars": [],
+          "statsCols": 2,
+          "statusLayout": "sheet",
+          "shopLayout": "rows",
+          "stats": [
+            {
+              "label": "REWARD",
+              "value": "100,000 G + Reaper Scythe"
+            },
+            {
+              "label": "PENALTY",
+              "value": "-99 HP"
+            }
+          ],
+          "pills": [
+            "Do or Die",
+            "Daily Quest"
+          ],
+          "timerEnabled": true,
+          "timerSeconds": 8,
+          "timerLabel": "TIME LEFT",
+          "buttons": [
+            {
+              "label": "✔ REWRITE TIMELINE",
+              "style": "neutral"
+            },
+            {
+              "label": "✖ ACCEPT ERASURE",
+              "style": "neutral"
+            }
+          ],
+          "stampText": "",
+          "stampColor": "#00f0ff",
+          "footerText": "Player System Notification • [Click to Edit]"
+        },
+        "delayMs": 5200,
+        "sceneContext": "stage"
+      },
+      {
+        "id": "m_sfx_1796309838561_34",
+        "type": "sfx",
+        "charId": "c_yt_kaito",
+        "text": "👑 ARISE!!",
+        "expr": "angry",
+        "sfx": "scifi",
+        "preDelayMs": 0,
+        "delayMs": 1350,
+        "screenShake": true,
+        "time": "12:06 AM",
+        "sceneContext": "stage"
+      },
+      {
+        "id": "m_syswin_1796309838563_36",
+        "type": "syswindow",
+        "title": "CHRONO PARADOX",
+        "text": "REFLECTS ANY DELETION COMMAND BACK ONTO ITS SENDER BEFORE 00:00.",
+        "systemConfig": {
+          "presetId": "relic",
+          "themeId": "crimson_danger",
+          "accentColor": "#ef4444",
+          "secondaryColor": "#fb7185",
+          "bgColor": "#1f060c",
+          "bgOpacity": 0.95,
+          "frameStyle": "glitch_corrupted",
+          "fontStyle": "mono",
+          "scanlines": true,
+          "gridPattern": false,
+          "sparkles": false,
+          "glowIntensity": "high",
+          "cardStyle": "relic",
+          "canvasHeight": 380,
+          "layers": [],
+          "syncWithStoryRpg": false,
+          "unlockReq": "",
+          "povKeepLines": -1,
+          "rpgLink": {
+            "enabled": false,
+            "passBtnIndex": 0,
+            "failBtnIndex": 1,
+            "autoAction": "pass",
+            "autoWaitSec": 4,
+            "resolvedOutcome": "",
+            "timerExpirePenalty": true,
+            "autoHideAfterResolve": true,
+            "autoHideDelaySec": 1.8,
+            "passReward": {
+              "coins": 0,
+              "exp": 0,
+              "hp": 0,
+              "mp": 0,
+              "itemName": "",
+              "itemIcon": "🗡️",
+              "itemRarity": "rare",
+              "itemQty": 1,
+              "flag": "",
+              "spawnTag": ""
+            },
+            "failPenalty": {
+              "coins": 0,
+              "hp": 0,
+              "mp": 0,
+              "loseItemName": "",
+              "flag": "",
+              "spawnTag": ""
+            }
+          },
+          "hideHeader": true,
+          "starburst": true,
+          "transparentBg": false,
+          "iconSeamless": false,
+          "iconBlendDark": false,
+          "svgIcon": "hourglass_doom",
+          "customIconData": "",
+          "customFrameSvg": "",
+          "cardBgImage": "",
+          "cardBgOpacity": 1,
+          "cardBgBlur": 0,
+          "cardBgBrightness": 1,
+          "cardBgTint": "#041226",
+          "cardBgTintOpacity": 0.35,
+          "elementStyles": {
+            "title": {
+              "color": "",
+              "glowColor": "",
+              "glowBlur": 0,
+              "strokeColor": "",
+              "strokeWidth": 0,
+              "fontSize": 0,
+              "fontFamily": ""
+            },
+            "subtitle": {
+              "color": "",
+              "glowColor": "",
+              "glowBlur": 0,
+              "strokeColor": "",
+              "strokeWidth": 0,
+              "fontSize": 0,
+              "fontFamily": ""
+            },
+            "body": {
+              "color": "",
+              "glowColor": "",
+              "glowBlur": 0,
+              "strokeColor": "",
+              "strokeWidth": 0,
+              "fontSize": 0,
+              "fontFamily": ""
+            },
+            "icons": {
+              "color": "",
+              "glowColor": "",
+              "glowBlur": 0,
+              "strokeColor": "",
+              "strokeWidth": 0,
+              "fontSize": 0,
+              "fontFamily": ""
+            }
+          },
+          "animation": "impact",
+          "sfx": "vineboom",
+          "headerIcon": "👁️",
+          "headerTitle": "CHRONO PARADOX",
+          "headerBadge": "",
+          "currencyText": "",
+          "subtitle": "S-RANK SYSTEM ANOMALY",
+          "mediaUrl": "",
+          "mediaLayout": "none",
+          "mediaCaption": "",
+          "bodyText": "REFLECTS ANY DELETION COMMAND BACK ONTO ITS SENDER BEFORE 00:00.",
+          "levelTransition": "",
+          "unlockedAbility": "",
+          "statBoosts": [],
+          "inventoryItems": [],
+          "shopItems": [],
+          "bars": [],
+          "statsCols": 2,
+          "statusLayout": "sheet",
+          "shopLayout": "rows",
+          "stats": [],
+          "pills": [],
+          "timerEnabled": false,
+          "timerSeconds": 0,
+          "timerLabel": "",
+          "buttons": [],
+          "stampText": "",
+          "stampColor": "#fde047",
+          "footerText": ""
+        },
+        "delayMs": 4175,
+        "sceneContext": "stage"
+      },
+      {
+        "id": "m_syswin_1796309838565_37",
+        "type": "syswindow",
+        "title": "LEVEL UP! POWER AWAKENING",
+        "text": "You defeated the Red Gate Guardian solo! Hidden potential unlocked.",
+        "systemConfig": {
+          "presetId": "levelup",
+          "themeId": "shadow_violet",
+          "accentColor": "#a855f7",
+          "secondaryColor": "#d8b4fe",
+          "bgColor": "#0f0624",
+          "bgOpacity": 0.95,
+          "frameStyle": "cyber_bevel",
+          "fontStyle": "hud",
+          "scanlines": true,
+          "gridPattern": true,
+          "sparkles": false,
+          "glowIntensity": "high",
+          "cardStyle": "standard",
+          "canvasHeight": 380,
+          "layers": [],
+          "syncWithStoryRpg": false,
+          "unlockReq": "",
+          "povKeepLines": -1,
+          "rpgLink": {
+            "enabled": false,
+            "passBtnIndex": 0,
+            "failBtnIndex": 1,
+            "autoAction": "pass",
+            "autoWaitSec": 4,
+            "resolvedOutcome": "",
+            "timerExpirePenalty": true,
+            "autoHideAfterResolve": true,
+            "autoHideDelaySec": 1.8,
+            "passReward": {
+              "coins": 0,
+              "exp": 0,
+              "hp": 0,
+              "mp": 0,
+              "itemName": "",
+              "itemIcon": "🗡️",
+              "itemRarity": "rare",
+              "itemQty": 1,
+              "flag": "",
+              "spawnTag": ""
+            },
+            "failPenalty": {
+              "coins": 0,
+              "hp": 0,
+              "mp": 0,
+              "loseItemName": "",
+              "flag": "",
+              "spawnTag": ""
+            }
+          },
+          "hideHeader": false,
+          "starburst": false,
+          "transparentBg": false,
+          "iconSeamless": false,
+          "iconBlendDark": false,
+          "svgIcon": "",
+          "customIconData": "",
+          "customFrameSvg": "",
+          "cardBgImage": "",
+          "cardBgOpacity": 1,
+          "cardBgBlur": 0,
+          "cardBgBrightness": 1,
+          "cardBgTint": "#041226",
+          "cardBgTintOpacity": 0.35,
+          "elementStyles": {
+            "title": {
+              "color": "",
+              "glowColor": "",
+              "glowBlur": 0,
+              "strokeColor": "",
+              "strokeWidth": 0,
+              "fontSize": 0,
+              "fontFamily": ""
+            },
+            "subtitle": {
+              "color": "",
+              "glowColor": "",
+              "glowBlur": 0,
+              "strokeColor": "",
+              "strokeWidth": 0,
+              "fontSize": 0,
+              "fontFamily": ""
+            },
+            "body": {
+              "color": "",
+              "glowColor": "",
+              "glowBlur": 0,
+              "strokeColor": "",
+              "strokeWidth": 0,
+              "fontSize": 0,
+              "fontFamily": ""
+            },
+            "icons": {
+              "color": "",
+              "glowColor": "",
+              "glowBlur": 0,
+              "strokeColor": "",
+              "strokeWidth": 0,
+              "fontSize": 0,
+              "fontFamily": ""
+            }
+          },
+          "animation": "pop",
+          "sfx": "sparkle",
+          "headerIcon": "🎉",
+          "headerTitle": "LEVEL UP! POWER AWAKENING",
+          "headerBadge": "LV. +1",
+          "currencyText": "",
+          "subtitle": "All Fatigue Cleared • Full HP/MP Recovery",
+          "mediaUrl": "",
+          "mediaLayout": "none",
+          "mediaCaption": "",
+          "bodyText": "You defeated the Red Gate Guardian solo! Hidden potential unlocked.",
+          "levelTransition": "LV. 1 ➔ LV. 27",
+          "unlockedAbility": "⚡ NEW SKILL: Timeline Reversal",
+          "statBoosts": [
+            {
+              "label": "STR",
+              "delta": "+45"
+            },
+            {
+              "label": "AGI",
+              "delta": "+62"
+            },
+            {
+              "label": "ATK",
+              "delta": "+85%"
+            }
+          ],
+          "inventoryItems": [],
+          "shopItems": [],
+          "bars": [],
+          "statsCols": 2,
+          "statusLayout": "sheet",
+          "shopLayout": "rows",
+          "stats": [],
+          "pills": [
+            "HP/MP 100% Restored",
+            "+5 Bonus Stat Points"
+          ],
+          "timerEnabled": false,
+          "timerSeconds": 0,
+          "timerLabel": "",
+          "buttons": [],
+          "stampText": "LEVEL UP!",
+          "stampColor": "#4ade80",
+          "footerText": "System Stat Progression Engine"
+        },
+        "delayMs": 5200,
+        "sceneContext": "stage"
+      },
+      {
+        "id": "m_stpov_1796309838565_38_owk",
+        "type": "stage_pov",
+        "povEnabled": false,
+        "preDelayMs": 0,
+        "sceneContext": "stage"
+      },
+      {
+        "id": "m_stent_1796309838565_39_jum",
+        "type": "stage_enter",
+        "charId": "c_yt_sera",
+        "charName": "Sera",
+        "side": "left",
+        "anim": "slide-left",
+        "expr": "shock",
+        "preDelayMs": 0,
+        "sceneContext": "stage"
+      },
+      {
+        "id": "m_stbub_1796309838565_40_ku8",
+        "type": "stage_bubble",
+        "bubbleStyle": "manga_round",
+        "preDelayMs": 0,
+        "sceneContext": "stage"
+      },
+      {
+        "id": "m_imp_1796309838565_41",
+        "type": "text",
+        "charId": "c_yt_sera",
+        "text": "WAIT—VIKTOR'S ACCOUNT JUST GOT DELETED... BUT THE SHADOW BEHIND YOU IS STILL MOVING!!",
+        "expr": "shock",
+        "fast": false,
+        "preDelayMs": 0,
+        "delayMs": 3135,
+        "time": "12:07 AM",
+        "sfx": "sting",
+        "screenShake": true,
+        "sceneContext": "stage",
+        "stageBubbleStyle": "manga_round"
+      },
+      {
+        "id": "m_choice_1796309838566_42",
+        "type": "choice",
+        "title": "🎮 CHOOSE YOUR REPLY",
+        "question": "3 SECONDS LEFT! YOUR MOVE?",
+        "options": [
+          {
+            "label": "⚡ Reverse Time 60s",
+            "branchReply": "[Kaito:shadow:sword]: Turning his own kill-cam against him."
+          },
+          {
+            "label": "🗡️ Confront the Shadow",
+            "branchReply": "[Kaito:angry:vineboom]: Show me your real face!!"
+          }
+        ],
+        "selectedIdx": null,
+        "preDelayMs": 0,
+        "delayMs": 1200,
+        "time": "12:08 AM",
+        "sceneContext": "stage"
+      },
+      {
+        "id": "m_sys_1796309838566_43",
+        "type": "divider",
+        "text": "🎬 PART 2? COMMENT \"A\" OR \"B\" — MADE IN CHAT HUB",
+        "preDelayMs": 0,
+        "delayMs": 1100,
+        "sceneContext": "stage"
+      }
+    ],
+    "chatgptThreads": [
+      {
+        "id": "gpt_1",
+        "title": "Metadata Forensics",
+        "messages": []
+      }
+    ],
+    "activeGptThreadId": "gpt_1",
+    "geminiThreads": [
+      {
+        "id": "gem_1",
+        "title": "Timeline Anomaly Scan",
+        "messages": []
+      }
+    ],
+    "activeGeminiThreadId": "gem_1",
+    "rpgState": {
+      "lv": 1,
+      "hp": 100,
+      "maxHp": 100,
+      "mp": 80,
+      "maxMp": 80,
+      "exp": 0,
+      "nextExp": 100,
+      "coins": 5000,
+      "baseStats": {
+        "STR": 18,
+        "AGI": 24,
+        "INT": 30,
+        "VIT": 15,
+        "PER": 22,
+        "ATK": 45,
+        "DEF": 12,
+        "CRIT": 10
+      },
+      "inventory": [],
+      "flags": []
+    }
+  },
+  "customStickers": [
+    {
+      "id": "stk_killcam_yt",
+      "label": "KILLCAM_CAM09",
+      "mediaType": "image",
+      "isSticker": false,
+      "isVideo": false,
+      "imageUrl": "assets/showcase_yt/evidence_killcam.png",
+      "sfx": "sting"
+    },
+    {
+      "id": "stk_rooftop_yt",
+      "label": "ROOFTOP_BG",
+      "mediaType": "image",
+      "isSticker": false,
+      "isVideo": false,
+      "imageUrl": "assets/showcase_yt/bg_rooftop_glitch.jpg",
+      "sfx": ""
+    }
+  ],
+  "customAudioClips": [
+    {
+      "id": "aud_sera_short_yt",
+      "label": "SERA_SHORT_PING",
+      "data": "assets/showcase_yt/sera_short_ping.wav"
+    },
+    {
+      "id": "aud_sera_warn_yt",
+      "label": "SERA_VOICE_WARNING",
+      "data": "assets/showcase_yt/sera_voice_warning.wav"
+    },
+    {
+      "id": "aud_sys_alarm_yt",
+      "label": "SYSTEM_OVERRIDE_ALARM",
+      "data": "assets/showcase_yt/system_override_alarm.wav"
+    }
+  ]
+}

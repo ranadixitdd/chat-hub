@@ -786,7 +786,7 @@
       storyScenes.episodeTimeline.forEach(m => {
         if (!m || m.type === 'app_switch' || m.type === 'mobile_home' || m.type === 'chat_mode_switch') return;
         if (stageIds.has(m.id)) m.sceneContext = 'stage';
-        else if (waIds.has(m.id) && !isStageTimelineEvent(m)) m.sceneContext = 'whatsapp';
+        else if (waIds.has(m.id) && !isStageTimelineEvent(m) && !['chatgpt', 'gemini'].includes(m.sceneContext)) m.sceneContext = 'whatsapp';
       });
 
       if (hasLegacyStarterSwitch) {
@@ -891,6 +891,23 @@
 
   let mainComposerBeatMode = 'speech'; // 'speech' | 'thought' | 'banner'
   let mainComposerFx = ''; // '' | 'shake' | 'heavy_shake' | 'glitch' | 'flash'
+  let mainComposerBubbleStyle = ''; // '' (Auto) | explicit Stage bubble style id
+  const STAGE_COMPOSER_BUBBLE_STYLES = [
+    { id: '', label: '✨ Auto (Smart)' },
+    { id: 'manga_round', label: '💬 Manga Pill' },
+    { id: 'comic_oval', label: '🥚 Manga Oval' },
+    { id: 'think_cloud', label: '💭 Cloud Thought' },
+    { id: 'sfx_burst', label: '💥 Scream Burst' },
+    { id: 'tremble_bubble', label: '〰️ Tremble Shiver' },
+    { id: 'jagged_shock', label: '💢 Shock Frame' },
+    { id: 'flash_spikes', label: '⚡ Speed Flash' },
+    { id: 'dark_whisper', label: '🌑 Villain Aura' },
+    { id: 'manga_box', label: '📜 Narrator Box' },
+    { id: 'soft_halo', label: '🌀 Soft Dream' },
+    { id: 'vn_glass', label: '🪟 VN Glass' },
+    { id: 'cyber_hud', label: '💠 Cyber HUD' },
+    { id: 'wa_card', label: '📱 WA Card' }
+  ];
 
   function switchAppMode(newApp, isCinemaTransition = false, skipSave = false) {
     if (!['stage', 'whatsapp', 'chatgpt', 'gemini'].includes(newApp)) return;
@@ -3752,7 +3769,7 @@ if (msg.type === 'quest') {
     const btn = document.getElementById('stageComposerSamePageBtn');
     if (!btn) return;
     btn.classList.toggle('is-active', stageComposerSamePage);
-    btn.textContent = stageComposerSamePage ? '📌 Same Page' : '➕ Page';
+    btn.textContent = stageComposerSamePage ? '📌 Same' : '➕ Pg';
   }
 
   function toggleStageAttachMode(force) {
@@ -3845,6 +3862,13 @@ if (msg.type === 'quest') {
       fxBtn.textContent = fxMeta.label;
       fxBtn.classList.toggle('has-fx', fxMeta.cls);
     }
+    const styBtn = document.getElementById('stageComposerStyleBtn');
+    if (styBtn) {
+      const found = STAGE_COMPOSER_BUBBLE_STYLES.find(s => s.id === mainComposerBubbleStyle);
+      const lbl = found ? found.label.replace(/\s*\(.*?\)/, '') : (mainComposerBubbleStyle ? `🎨 ${mainComposerBubbleStyle}` : '🎨 Auto');
+      styBtn.textContent = `${lbl} ▾`;
+      styBtn.classList.toggle('has-fx', Boolean(mainComposerBubbleStyle));
+    }
     const locBadge = document.getElementById('stageComposerLocBadge');
     if (locBadge) {
       const stList = (activeAppMode === 'stage' ? messages : (storyScenes.stage || [])) || [];
@@ -3853,9 +3877,50 @@ if (msg.type === 'quest') {
     }
   }
 
+  function renderMainComposerStylePop() {
+    const pop = document.getElementById('stageComposerStylePop');
+    if (!pop) return;
+    let items = [...STAGE_COMPOSER_BUBBLE_STYLES];
+    if (window.ChatHubCanva && typeof window.ChatHubCanva.getCustomBubbles === 'function') {
+      const customs = window.ChatHubCanva.getCustomBubbles() || [];
+      customs.slice(0, 8).forEach(cb => {
+        if (cb && cb.id) items.push({ id: cb.id, label: `✨ ${cb.name || cb.id}` });
+      });
+    }
+    pop.innerHTML = `<div class="stage-style-pop-head"><span>🎨 Choose Composer Bubble Style</span><button type="button" onclick="toggleMainComposerStylePop(false)">✕</button></div><div class="stage-style-pop-grid">${items.map(s => `<button type="button" class="stage-chip-btn ${s.id === mainComposerBubbleStyle ? 'is-active' : ''}" onclick="setMainComposerBubbleStyle('${escapeHtml(s.id)}')">${escapeHtml(s.label)}</button>`).join('')}</div>`;
+  }
+
+  function toggleMainComposerStylePop(force) {
+    const pop = document.getElementById('stageComposerStylePop');
+    if (!pop) return;
+    const next = force !== undefined ? Boolean(force) : (pop.style.display === 'none' || !pop.style.display);
+    if (next) renderMainComposerStylePop();
+    pop.style.display = next ? 'flex' : 'none';
+  }
+  window.toggleMainComposerStylePop = toggleMainComposerStylePop;
+
+  function setMainComposerBubbleStyle(styleId = '') {
+    mainComposerBubbleStyle = String(styleId || '');
+    if (mainComposerBubbleStyle === 'think_cloud') {
+      mainComposerBeatMode = 'thought';
+    } else if (mainComposerBubbleStyle && mainComposerBeatMode === 'banner') {
+      mainComposerBeatMode = 'speech';
+    }
+    updateMainComposerStripUI();
+    toggleMainComposerStylePop(false);
+    const inp = document.getElementById('chatMessageInput');
+    if (inp && activeAppMode === 'stage') inp.focus();
+  }
+  window.setMainComposerBubbleStyle = setMainComposerBubbleStyle;
+
   function setMainComposerBeatMode(mode) {
     if (!['speech', 'thought', 'banner'].includes(mode)) return;
     mainComposerBeatMode = mode;
+    if (mode === 'thought' && mainComposerBubbleStyle && mainComposerBubbleStyle !== 'think_cloud') {
+      mainComposerBubbleStyle = 'think_cloud';
+    } else if (mode === 'speech' && mainComposerBubbleStyle === 'think_cloud') {
+      mainComposerBubbleStyle = '';
+    }
     updateMainComposerStripUI();
     const inp = document.getElementById('chatMessageInput');
     if (inp && activeAppMode === 'stage') {
@@ -3952,11 +4017,29 @@ if (msg.type === 'quest') {
         return;
       }
 
+      const wantThought = Boolean(
+        ['think', 'thought'].includes(String(exprToUse || '').toLowerCase()) ||
+        (activeAppMode === 'stage' && (mainComposerBeatMode === 'thought' || mainComposerBubbleStyle === 'think_cloud'))
+      );
+      const wantStyle = activeAppMode === 'stage'
+        ? (mainComposerBubbleStyle || (wantThought ? 'think_cloud' : ''))
+        : '';
+
       if (activeAppMode === 'stage' && stageComposerSamePage) {
         const targetMsg = findTargetStagePageForAttach();
         if (targetMsg && targetMsg.type === 'text') {
           if (typeof pushMainUndoSnapshot === 'function') pushMainUndoSnapshot('Combine onto Page');
-          if (targetMsg.charId === char.id) {
+          const targetIsThought = Boolean(
+            targetMsg.stageBubbleType === 'thought' ||
+            targetMsg.stageBubbleStyle === 'think_cloud' ||
+            ['think', 'thought'].includes(String(targetMsg.expr || '').toLowerCase())
+          );
+          const targetStyle = targetMsg.stageBubbleStyle || (targetIsThought ? 'think_cloud' : '');
+          const sameSpeakerAndBubble = (targetMsg.charId === char.id) &&
+            (wantThought === targetIsThought) &&
+            (!wantStyle || wantStyle === targetStyle);
+
+          if (sameSpeakerAndBubble) {
             targetMsg.text = targetMsg.text ? `${targetMsg.text}\n${text}` : text;
             if (exprToUse) targetMsg.expr = exprToUse;
             if (mainComposerFx) targetMsg.cameraFx = mainComposerFx;
@@ -3967,7 +4050,9 @@ if (msg.type === 'quest') {
               id: `${targetMsg.id}_co_${Date.now().toString(36)}`,
               charId: char.id,
               text,
-              expr: exprToUse || 'normal'
+              expr: exprToUse || 'normal',
+              stageBubbleType: wantThought ? 'thought' : 'speech',
+              stageBubbleStyle: wantStyle || (wantThought ? 'think_cloud' : 'manga_round')
             });
             targetMsg.stageCoLines = targetMsg.stageCoLines.slice(-2);
             if (mainComposerFx) targetMsg.cameraFx = mainComposerFx;
@@ -3982,7 +4067,10 @@ if (msg.type === 'quest') {
             window.ChatHubStage.renderPreviewSnapshot(messages);
           }
           if (soundEnabled) playPopSound(char.pitch || 1.05);
-          showToast('📌 Combined text into Current Main Page!', { actionLabel: '↩ Undo', onAction: undoLastMainAction });
+          showToast(sameSpeakerAndBubble
+            ? '📌 Combined text into Current Main Page!'
+            : `📌 Added ${wantThought ? '💭 Thought' : '💬 Co-Bubble'} onto Same Page!`,
+            { actionLabel: '↩ Undo', onAction: undoLastMainAction });
           return;
         }
       }
@@ -3996,8 +4084,11 @@ if (msg.type === 'quest') {
         replyToId: replyIdToUse || null,
         time: getNextStoryTime()
       };
-      if (['think', 'thought'].includes(String(exprToUse || '').toLowerCase()) || (activeAppMode === 'stage' && mainComposerBeatMode === 'thought')) {
+      if (wantThought) {
         newMsg.stageBubbleType = 'thought';
+      }
+      if (activeAppMode === 'stage' && wantStyle) {
+        newMsg.stageBubbleStyle = wantStyle;
       }
       if (activeAppMode === 'stage' && mainComposerFx) {
         newMsg.cameraFx = mainComposerFx;
@@ -8981,7 +9072,7 @@ if (msg.type === 'quest') {
       if (story.messages.some(isStageTimelineEvent)) {
         storyScenes.episodeTimeline = story.messages;
         storyScenes.stage = story.messages.filter(isStageTimelineEvent);
-        storyScenes.whatsapp = story.messages.filter(m => !isStageTimelineEvent(m));
+        storyScenes.whatsapp = story.messages.filter(m => !isStageTimelineEvent(m) && !['chatgpt', 'gemini'].includes(m.sceneContext));
       }
     }
     sanitizeStoryScenesIsolation();
@@ -12409,7 +12500,7 @@ if (msg.type === 'quest') {
       if (hasStageEvents || hasMobileHomeEvents) {
         storyScenes.episodeTimeline = parsedMsgs;
         storyScenes.stage = parsedMsgs.filter(isStageTimelineEvent);
-        storyScenes.whatsapp = parsedMsgs.filter(m => !isStageTimelineEvent(m));
+        storyScenes.whatsapp = parsedMsgs.filter(m => !isStageTimelineEvent(m) && !['chatgpt', 'gemini'].includes(m.sceneContext));
         messages = activeAppMode === 'stage' ? storyScenes.stage : storyScenes.whatsapp;
       } else {
         storyScenes.episodeTimeline = [];
@@ -14022,6 +14113,7 @@ if (msg.type === 'quest') {
 
   // Tap anywhere outside to close modals, dropdown menu, or sticker drawer
   document.addEventListener('click', (e) => {
+    if (window.__chStageLastDragAt && Date.now() - window.__chStageLastDragAt < 180) return;
     // 1. If clicked on modal backdrop (outside the modal window)
     if (e.target.classList.contains('modal-backdrop')) {
       if (e.target.id === 'imageLightboxModal') {

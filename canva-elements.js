@@ -603,48 +603,51 @@
         resizeBtn.type = 'button';
         resizeBtn.className = 'stage-canva-el-resize';
         resizeBtn.textContent = '↘';
-        let resizing = false, rStartX = 0, rStartSize = item.sizePx || 68;
-        resizeBtn.addEventListener('pointerdown', (e) => {
-          e.stopPropagation();
-          selectStageElement(item.uid);
-          resizing = true;
-          rStartX = e.clientX;
-          rStartSize = item.sizePx || 68;
-          resizeBtn.setPointerCapture(e.pointerId);
-        });
-        resizeBtn.addEventListener('pointermove', (e) => {
+        let resizing = false, rStartX = 0, rStartSize = item.sizePx || 68, resizePid = null;
+        const onElResizeMove = (e) => {
           if (!resizing) return;
+          if (resizePid !== null && e.pointerId !== undefined && e.pointerId !== resizePid) return;
+          if (e.cancelable) e.preventDefault();
           const nextSize = Math.max(28, Math.min(240, Math.round(rStartSize + (e.clientX - rStartX))));
           node.style.width = `${nextSize}px`;
           node.style.height = `${nextSize}px`;
           node.dataset.nextSize = String(nextSize);
-        });
-        resizeBtn.addEventListener('pointerup', () => {
+        };
+        const onElResizeEnd = (e) => {
           if (!resizing) return;
+          if (resizePid !== null && e && e.pointerId !== undefined && e.pointerId !== resizePid) return;
           resizing = false;
+          resizePid = null;
+          window.removeEventListener('pointermove', onElResizeMove);
+          window.removeEventListener('pointerup', onElResizeEnd);
+          window.removeEventListener('pointercancel', onElResizeEnd);
           const nextSize = parseInt(node.dataset.nextSize, 10);
           if (nextSize > 20) updateStageElementProp(item.uid, { sizePx: nextSize });
+        };
+        resizeBtn.addEventListener('pointerdown', (e) => {
+          if (e.button === 2) return;
+          e.stopPropagation();
+          if (e.cancelable) e.preventDefault();
+          selectStageElement(item.uid);
+          resizing = true;
+          resizePid = e.pointerId;
+          rStartX = e.clientX;
+          rStartSize = item.sizePx || 68;
+          try { resizeBtn.setPointerCapture(e.pointerId); } catch (_) {}
+          window.addEventListener('pointermove', onElResizeMove, { passive: false });
+          window.addEventListener('pointerup', onElResizeEnd);
+          window.addEventListener('pointercancel', onElResizeEnd);
         });
         node.appendChild(resizeBtn);
 
-        let dragging = false, sx = 0, sy = 0, ox = item.xPct ?? 50, oy = item.yPct ?? 32, moved = false;
-        node.addEventListener('pointerdown', (e) => {
-          if (e.target.closest('button')) return;
-          e.stopPropagation();
-          selectStageElement(item.uid);
-          dragging = true;
-          moved = false;
-          sx = e.clientX;
-          sy = e.clientY;
-          ox = item.xPct ?? 50;
-          oy = item.yPct ?? 32;
-          node.setPointerCapture(e.pointerId);
-        });
-        node.addEventListener('pointermove', (e) => {
+        let dragging = false, sx = 0, sy = 0, ox = item.xPct ?? 50, oy = item.yPct ?? 32, moved = false, dragPid = null;
+        const onElDragMove = (e) => {
           if (!dragging || !root) return;
+          if (dragPid !== null && e.pointerId !== undefined && e.pointerId !== dragPid) return;
           const dx = e.clientX - sx;
           const dy = e.clientY - sy;
           if (Math.abs(dx) > 2 || Math.abs(dy) > 2) moved = true;
+          if (e.cancelable) e.preventDefault();
           const rr = root.getBoundingClientRect();
           if (!rr.width || !rr.height) return;
           const nx = Math.max(6, Math.min(94, Math.round((ox + (dx / rr.width) * 100) * 10) / 10));
@@ -653,15 +656,41 @@
           node.style.top = `${ny}%`;
           node.dataset.nx = String(nx);
           node.dataset.ny = String(ny);
-        });
-        node.addEventListener('pointerup', () => {
+        };
+        const onElDragEnd = (e) => {
           if (!dragging) return;
+          if (dragPid !== null && e && e.pointerId !== undefined && e.pointerId !== dragPid) return;
           dragging = false;
+          dragPid = null;
+          window.removeEventListener('pointermove', onElDragMove);
+          window.removeEventListener('pointerup', onElDragEnd);
+          window.removeEventListener('pointercancel', onElDragEnd);
           if (moved) {
+            if (typeof window !== 'undefined') window.__chStageLastDragAt = Date.now();
             const nx = parseFloat(node.dataset.nx);
             const ny = parseFloat(node.dataset.ny);
             if (!isNaN(nx) && !isNaN(ny)) updateStageElementProp(item.uid, { xPct: nx, yPct: ny });
+          } else if (window.ChatHubStage && typeof window.ChatHubStage.openContextInspector === 'function') {
+            window.ChatHubStage.openContextInspector('element', { uid: item.uid });
           }
+        };
+        node.addEventListener('pointerdown', (e) => {
+          if (e.button === 2) return;
+          if (e.target.closest('button')) return;
+          e.stopPropagation();
+          if (e.cancelable) e.preventDefault();
+          selectStageElement(item.uid);
+          dragging = true;
+          moved = false;
+          dragPid = e.pointerId;
+          sx = e.clientX;
+          sy = e.clientY;
+          ox = item.xPct ?? 50;
+          oy = item.yPct ?? 32;
+          try { node.setPointerCapture(e.pointerId); } catch (_) {}
+          window.addEventListener('pointermove', onElDragMove, { passive: false });
+          window.addEventListener('pointerup', onElDragEnd);
+          window.addEventListener('pointercancel', onElDragEnd);
         });
       }
 

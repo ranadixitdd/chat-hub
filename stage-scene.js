@@ -96,7 +96,7 @@
 
   const STAGE_BUBBLE_STYLES = [
     'manga_round', 'comic_oval', 'think_cloud', 'sfx_burst',
-    'tremble_bubble', 'flash_spikes', 'dark_whisper', 'manga_box',
+    'tremble_bubble', 'jagged_shock', 'flash_spikes', 'dark_whisper', 'manga_box',
     'soft_halo', 'vn_glass', 'cyber_hud', 'wa_card'
   ];
   const STAGE_STATE_KEY = 'chathub_stage_state_v2';
@@ -143,6 +143,11 @@
     bubbleScale: 1.0,
     charScale: 1.0,
     dockOpen: (typeof window !== 'undefined' ? window.innerWidth >= 920 : true),
+    autoInspect: false,
+    mobilePreview: false,
+    contextTarget: null,
+    focusedCoId: null,
+    povSavedSlot: null,
     activeStudioTab: 'room',
     selectedSlot: 'left',
     slotTransforms: { left: defaultTransform(), right: defaultTransform(), center: defaultTransform() },
@@ -223,10 +228,25 @@
       return `<svg viewBox="0 0 220 120" preserveAspectRatio="none"><polygon points="110,4 132,26 168,10 164,38 208,34 180,60 214,82 174,88 186,114 142,96 118,118 96,96 58,114 66,86 18,90 46,64 12,42 54,38 42,10 86,28" fill="var(--bubble-fill, #fef08a)" stroke="var(--bubble-border, #090d16)" stroke-width="3.6" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`;
     }
     if (styleId === 'tremble_bubble') {
-      const tailSeg = tSide === 'none'
-        ? 'L54,102'
-        : (tSide === 'left' ? 'L68,104 L42,126 L54,102' : (tSide === 'right' ? 'L166,102 L178,126 L152,102 L54,102' : 'L122,102 L110,126 L98,102 L54,102'));
-      return `<svg viewBox="0 0 220 130" preserveAspectRatio="none"><path d="M26,22 L42,14 L58,20 L76,10 L94,18 L112,10 L130,18 L148,12 L166,20 L184,14 L196,24 L208,40 L198,56 L210,72 L196,86 L204,100 L182,100 L166,108 L148,99 L128,108 L110,99 L92,108 L74,100 ${tailSeg} L38,98 L18,102 L24,82 L10,66 L22,50 L12,34 Z" fill="var(--bubble-fill, #ffffff)" stroke="var(--bubble-border, #090d16)" stroke-width="3" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`;
+      const outerPath = tSide === 'left'
+        ? 'M34,20 Q46,13 58,19 Q70,12 82,18 Q95,12 108,18 Q121,12 134,18 Q147,12 160,19 Q173,13 185,20 Q199,22 204,35 Q210,48 205,60 Q210,73 202,84 Q196,95 182,96 Q168,101 154,96 Q140,101 126,96 Q112,101 98,96 L68,97 Q54,114 40,124 Q46,108 49,96 Q34,98 24,90 Q12,82 17,68 Q10,55 17,42 Q12,28 26,21 Z'
+        : (tSide === 'right'
+          ? 'M34,20 Q46,13 58,19 Q70,12 82,18 Q95,12 108,18 Q121,12 134,18 Q147,12 160,19 Q173,13 185,20 Q199,22 204,35 Q210,48 205,60 Q210,73 202,84 Q196,95 182,96 L171,96 Q174,108 180,124 Q166,114 152,97 Q138,101 124,96 Q110,101 96,96 Q82,101 68,96 Q54,101 38,96 Q24,96 19,84 Q12,73 17,60 Q10,48 17,35 Q20,22 34,20 Z'
+          : (tSide === 'center'
+            ? 'M34,20 Q46,13 58,19 Q70,12 82,18 Q95,12 108,18 Q121,12 134,18 Q147,12 160,19 Q173,13 185,20 Q199,22 204,35 Q210,48 205,60 Q210,73 202,84 Q196,95 182,96 Q166,101 150,96 Q136,101 123,96 L110,124 L97,96 Q84,101 70,96 Q54,101 38,96 Q24,96 19,84 Q12,73 17,60 Q10,48 17,35 Q20,22 34,20 Z'
+            : 'M34,20 Q46,13 58,19 Q70,12 82,18 Q95,12 108,18 Q121,12 134,18 Q147,12 160,19 Q173,13 185,20 Q199,22 204,35 Q210,48 205,60 Q210,73 202,84 Q196,95 182,96 Q168,101 154,96 Q140,101 126,96 Q112,101 98,96 Q84,101 70,96 Q54,101 38,96 Q24,96 19,84 Q12,73 17,60 Q10,48 17,35 Q20,22 34,20 Z'));
+      const echoWave = 'M34,20 Q46,13 58,19 Q70,12 82,18 Q95,12 108,18 Q121,12 134,18 Q147,12 160,19 Q173,13 185,20 Q199,22 204,35 Q210,48 205,60 Q210,73 202,84 Q196,95 182,96 Q146,101 110,97 Q74,101 38,96 Q24,96 19,84 Q12,73 17,60 Q10,48 17,35 Q20,22 34,20 Z';
+      return `<svg viewBox="0 0 220 132" preserveAspectRatio="none"><path d="${echoWave}" transform="translate(110 56) scale(1.048 1.07) translate(-110 -56)" fill="none" stroke="var(--bubble-border, #090d16)" stroke-opacity="0.34" stroke-width="1.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/><path d="${outerPath}" fill="var(--bubble-fill, #ffffff)" stroke="var(--bubble-border, #090d16)" stroke-width="2.9" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`;
+    }
+    if (styleId === 'jagged_shock') {
+      const innerPath = tSide === 'left'
+        ? 'M32,20 L58,14 L84,19 L110,12 L136,19 L162,14 L188,20 L199,38 L207,56 L198,74 L191,92 L162,96 L136,92 L110,97 L84,92 L62,96 L42,124 L47,94 L27,91 L19,73 L11,56 L19,38 Z'
+        : (tSide === 'right'
+          ? 'M32,20 L58,14 L84,19 L110,12 L136,19 L162,14 L188,20 L199,38 L207,56 L198,74 L191,92 L173,94 L178,124 L158,96 L136,92 L110,97 L84,92 L58,96 L27,91 L19,73 L11,56 L19,38 Z'
+          : (tSide === 'center'
+            ? 'M32,20 L58,14 L84,19 L110,12 L136,19 L162,14 L188,20 L199,38 L207,56 L198,74 L191,92 L162,96 L136,92 L121,95 L110,124 L99,95 L84,92 L58,96 L27,91 L19,73 L11,56 L19,38 Z'
+            : 'M32,20 L58,14 L84,19 L110,12 L136,19 L162,14 L188,20 L199,38 L207,56 L198,74 L191,92 L162,96 L136,92 L110,97 L84,92 L58,96 L27,91 L19,73 L11,56 L19,38 Z'));
+      return `<svg viewBox="0 0 220 132" preserveAspectRatio="none"><polygon points="24,14 54,4 82,12 110,2 138,12 166,4 196,14 210,36 218,56 208,76 198,98 166,102 138,97 110,104 82,97 54,102 22,98 12,76 2,56 10,36" fill="none" stroke="var(--bubble-border, #090d16)" stroke-opacity="0.34" stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-linejoin="miter"/><path d="${innerPath}" fill="var(--bubble-fill, #ffffff)" stroke="var(--bubble-border, #090d16)" stroke-width="3.2" vector-effect="non-scaling-stroke" stroke-linejoin="miter"/></svg>`;
     }
     if (styleId === 'flash_spikes') {
       return `<svg viewBox="0 0 220 120" preserveAspectRatio="none">
@@ -371,6 +391,13 @@
     }
     const multiBtn = getEl('stageQuickMultiBtn');
     if (multiBtn) multiBtn.classList.toggle('is-active', Boolean(state.multiBubbleMode));
+    const autoBtn = getEl('stageQuickAutoInspectBtn');
+    if (autoBtn) autoBtn.classList.toggle('is-active', Boolean(state.autoInspect));
+    const mobBtn = getEl('stageQuickMobilePreviewBtn');
+    if (mobBtn) mobBtn.classList.toggle('is-active', Boolean(state.mobilePreview));
+    if (typeof document !== 'undefined' && document.body) {
+      document.body.classList.toggle('mobile-preview-390', Boolean(state.mobilePreview));
+    }
     syncDockBodyState();
     renderCustomBgGallery();
     syncStudioControlsUI();
@@ -529,12 +556,20 @@
     if (state.povMode && povChar) {
       ['left', 'right', 'center'].forEach(side => {
         if (state.slots[side] && state.slots[side].charId === povChar.id) {
+          state.povSavedSlot = { charId: povChar.id, side, expr: state.slots[side].expr || 'normal' };
           exitCharacter(povChar.id);
         }
       });
     }
     if (!state.povMode) {
       clearPovSysDock();
+      if (state.povSavedSlot && state.povSavedSlot.charId) {
+        const saved = state.povSavedSlot;
+        state.povSavedSlot = null;
+        if (!state.slots[saved.side]) {
+          enterCharacter(saved.charId, saved.side, 'fade', saved.expr || 'normal');
+        }
+      }
     }
     refreshPovIdentityDom();
     applyBackgroundVisuals();
@@ -848,28 +883,65 @@
     }
   }
 
-  function renderMultiBubbleSnapshots(excludeMsgId, primaryPosCls = '') {
+  function resolveCoBubbleTarget(parentOrId, coId = null, coIdx = null) {
+    const list = (state.previewList && state.previewList.length) ? state.previewList
+      : (api() && typeof api().getStageMessages === 'function' ? api().getStageMessages() : []);
+    const parent = list.find(m => m && m.id === parentOrId) || findActivePreviewMsg();
+    if (!parent || !Array.isArray(parent.stageCoLines)) return null;
+    let idx = (coIdx !== null && coIdx !== undefined && parent.stageCoLines[coIdx]) ? Number(coIdx) : -1;
+    if (idx < 0 && coId) idx = parent.stageCoLines.findIndex(c => c && c.id === coId);
+    if (idx < 0 || !parent.stageCoLines[idx]) return null;
+    return { parent, co: parent.stageCoLines[idx], idx };
+  }
+
+  function focusCoBubble(coId = null) {
+    state.focusedCoId = coId || null;
+    const host = getEl('stageMultiBubblesLayer');
+    if (!host) return;
+    host.classList.toggle('has-focused-co', Boolean(state.focusedCoId));
+    host.querySelectorAll('.stage-bubble-wrap').forEach(el => {
+      el.classList.toggle('is-focused-co', Boolean(state.focusedCoId && el.dataset.coId === state.focusedCoId));
+    });
+    const pWrap = getEl('stageBubbleWrap');
+    if (pWrap && state.focusedCoId) pWrap.classList.remove('has-selection');
+  }
+
+  function renderMultiBubbleSnapshots(excludeMsgId, primaryPosCls = '', primarySlotSide = null) {
     const host = getEl('stageMultiBubblesLayer');
     if (!host) return;
     host.innerHTML = '';
+    host.classList.remove('has-focused-co');
     if (state.frameBubbles.length === 0) return;
 
     const extras = state.frameBubbles.filter(b => b && b.id !== excludeMsgId && (state.multiBubbleMode || b.pin)).slice(-2);
+    if (state.focusedCoId && !extras.some(b => b && b.id === state.focusedCoId)) {
+      state.focusedCoId = null;
+    }
+    host.classList.toggle('has-focused-co', Boolean(state.focusedCoId));
+
     const usedPositions = new Set(primaryPosCls ? [primaryPosCls] : []);
+    if (primaryPosCls === 'pos-overhead' && primarySlotSide) usedPositions.add(`overhead:${primarySlotSide}`);
+    let sameSideCount = 0;
+
     extras.forEach((item, idx) => {
       const m = item.msg;
       const pres = resolveBubblePresentation(m, item.slotSide);
       let effectivePos = pres.posCls;
-      if (!m.stagePos && usedPositions.has(effectivePos)) {
+      const overheadKey = item.slotSide ? `overhead:${item.slotSide}` : '';
+      const sameOverheadSlot = Boolean(!m.stagePos && effectivePos === 'pos-overhead' && overheadKey && usedPositions.has(overheadKey));
+      if (!m.stagePos && usedPositions.has(effectivePos) && effectivePos !== 'pos-overhead') {
         if (effectivePos === 'pos-top-left') effectivePos = 'pos-mid-left';
         else if (effectivePos === 'pos-top-right') effectivePos = 'pos-mid-right';
         else if (effectivePos === 'pos-center') effectivePos = 'pos-mid-center';
         else if (effectivePos === 'pos-mid-center') effectivePos = idx === 0 ? 'pos-mid-left' : 'pos-mid-right';
       }
       usedPositions.add(effectivePos);
+      if (overheadKey) usedPositions.add(overheadKey);
 
+      const isFocusedCo = Boolean(state.focusedCoId && state.focusedCoId === m.id);
       const w = document.createElement('div');
-      w.className = `stage-bubble-wrap ${m.stagePos ? 'pos-custom' : effectivePos} is-visible`;
+      w.className = `stage-bubble-wrap ${m.stagePos ? 'pos-custom' : effectivePos} is-visible${isFocusedCo ? ' is-focused-co' : ''}`;
+      w.dataset.coId = m.id || '';
       w.style.setProperty('--speaker-color', (pres.ch && pres.ch.color) || '#38bdf8');
       w.style.setProperty('--bubble-fill', pres.fill);
       w.style.setProperty('--bubble-text', pres.textColor);
@@ -883,11 +955,21 @@
         const rootEl = getEl('stageSceneRoot');
         const rootH = (rootEl && rootEl.clientHeight) || 620;
         const anch = computeOverheadAnchor(item.slotSide);
-        const topPx = Math.max(56, Math.min(rootH - 130, Math.round(rootH * (anch.headTopPct / 100)) - 76 - idx * 44));
-        w.style.left = `${anch.leftPct.toFixed(1)}%`;
+        let leftPct = anch.leftPct;
+        let topPx = Math.max(54, Math.round(rootH * (anch.headTopPct / 100)) - 90 - idx * 46);
+        if (sameOverheadSlot) {
+          sameSideCount += 1;
+          // Push co-bubble cleanly into upper clear sky opposite speaker column so zero horizontal/vertical clash!
+          leftPct = item.slotSide === 'right'
+            ? 34
+            : (item.slotSide === 'left' ? 66 : 36);
+          topPx = Math.max(54, Math.round(rootH * (anch.headTopPct / 100)) - 178 - (sameSideCount - 1) * 48);
+        }
+        w.style.left = `${leftPct.toFixed(1)}%`;
         w.style.top = `${topPx}px`;
         w.style.right = 'auto';
         w.style.bottom = 'auto';
+        if (topPx < 92) w.classList.add('is-near-top');
       }
       const speakerCls = pres.showSpeakerTag ? ' show-speaker-tag' : '';
       const tailSide = (item.slotSide && !state.povMode) ? item.slotSide : 'none';
@@ -900,7 +982,13 @@
         pres.fontPx > 0 ? `--bubble-font-px:${pres.fontPx}px` : ''
       ].filter(Boolean).join(';');
       w.innerHTML = `
-        <div class="stage-bubble-box bstyle-${pres.chosenStyle} style-${pres.expr}${pres.isThought ? ' is-thought' : ''}${speakerCls}${hasSvgTailCls}${canvaBubCls}" ${styleAttr ? `style="${styleAttr}"` : ''}>
+        <div class="stage-bubble-action-pill">
+          <button type="button" data-co-act="edit" title="Edit 2nd bubble text">✏️</button>
+          <button type="button" data-co-act="style" title="Cycle 2nd bubble style">🎨</button>
+          <button type="button" data-co-act="reset" title="Reset position & size">↺</button>
+          <button type="button" data-co-act="del" style="color:#fca5a5;" title="Delete 2nd bubble">🗑️</button>
+        </div>
+        <div class="stage-bubble-box bstyle-${pres.chosenStyle} style-${pres.expr}${pres.isThought ? ' is-thought' : ''}${speakerCls}${hasSvgTailCls}${canvaBubCls} is-selected-canva" ${styleAttr ? `style="${styleAttr}"` : ''}>
           <div class="stage-bubble-svg-bg">${svgBg}</div>
           <div class="stage-bubble-content">
             <div class="stage-bubble-header">
@@ -910,17 +998,168 @@
             </div>
             <div class="stage-bubble-text">${esc(m.text || '')}</div>
           </div>
+          <button type="button" class="stage-bubble-resize-handle" title="Drag ↘ to resize">↘</button>
         </div>
       `;
-      w.onclick = (e) => {
-        e.stopPropagation();
-        const root = getEl('stageSceneRoot');
-        if (root && root.classList.contains('is-cinema-playing')) return;
-        const steppables = (state.previewList || []).filter(x => ['text', 'divider', 'system', 'quest', 'sfx'].includes(x.type));
-        const jumpIdx = steppables.findIndex(x => x.id === m.id);
-        if (jumpIdx >= 0) renderPreviewSnapshot(state.previewList, jumpIdx);
-        switchStudioTab('bubble');
+
+      const rootEl = getEl('stageSceneRoot');
+      const boxEl = w.querySelector('.stage-bubble-box');
+      const pillEl = w.querySelector('.stage-bubble-action-pill');
+      const resizeEl = w.querySelector('.stage-bubble-resize-handle');
+
+      const persistCoPatch = (patchObj, reRender = false) => {
+        if (m.parentMsgId) {
+          const found = resolveCoBubbleTarget(m.parentMsgId, m.id, m.coIdx);
+          if (!found || !api() || typeof api().updateMessageStageProps !== 'function') return;
+          Object.assign(found.co, patchObj);
+          Object.keys(patchObj).forEach(k => { if (patchObj[k] === undefined) delete found.co[k]; });
+          api().updateMessageStageProps(found.parent.id, { stageCoLines: found.parent.stageCoLines });
+          if (reRender) renderPreviewSnapshot(state.previewList, state.previewIdx);
+        } else if (api() && typeof api().updateMessageStageProps === 'function') {
+          const real = (state.previewList || []).find(x => x && x.id === m.id);
+          if (real) Object.assign(real, patchObj);
+          api().updateMessageStageProps(m.id, patchObj);
+          if (reRender) renderPreviewSnapshot(state.previewList, state.previewIdx);
+        }
       };
+
+      if (pillEl) {
+        pillEl.addEventListener('pointerdown', e => e.stopPropagation());
+        pillEl.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const btn = e.target.closest('[data-co-act]');
+          if (!btn) return;
+          const act = btn.dataset.coAct;
+          if (act === 'del') {
+            if (m.parentMsgId) {
+              const found = resolveCoBubbleTarget(m.parentMsgId, m.id, m.coIdx);
+              if (found && api() && typeof api().updateMessageStageProps === 'function') {
+                found.parent.stageCoLines.splice(found.idx, 1);
+                api().updateMessageStageProps(found.parent.id, { stageCoLines: found.parent.stageCoLines });
+                focusCoBubble(null);
+                closeContextInspector();
+                renderPreviewSnapshot(state.previewList, state.previewIdx);
+              }
+            } else if (api() && typeof api().deleteMessageById === 'function') {
+              api().deleteMessageById(m.id, '🗑️ Bubble deleted');
+            }
+          } else if (act === 'reset') {
+            persistCoPatch({ stagePos: undefined, stageWidthPx: undefined }, true);
+          } else if (act === 'style') {
+            const nextSty = STAGE_BUBBLE_STYLES[(STAGE_BUBBLE_STYLES.indexOf(pres.chosenStyle) + 1) % STAGE_BUBBLE_STYLES.length];
+            persistCoPatch({ stageBubbleStyle: nextSty, stageBubbleType: nextSty === 'think_cloud' ? 'thought' : 'speech' }, true);
+          } else if (act === 'edit') {
+            const nextTxt = typeof window !== 'undefined' && typeof window.prompt === 'function'
+              ? window.prompt('Edit 2nd bubble text:', m.text || '')
+              : null;
+            if (nextTxt !== null && nextTxt.trim()) {
+              persistCoPatch({ text: nextTxt.trim() }, true);
+            }
+          }
+        });
+      }
+
+      if (boxEl && rootEl) {
+        let dragging = false, moved = false, sx = 0, sy = 0, scx = 50, scy = 25, pid = null;
+        const onMove = (e) => {
+          if (!dragging) return;
+          if (pid !== null && e.pointerId !== undefined && e.pointerId !== pid) return;
+          const dx = e.clientX - sx;
+          const dy = e.clientY - sy;
+          if (Math.abs(dx) > 3 || Math.abs(dy) > 3) moved = true;
+          if (!moved) return;
+          if (e.cancelable) e.preventDefault();
+          const rr = rootEl.getBoundingClientRect();
+          if (!rr.width || !rr.height) return;
+          const xPct = Math.max(10, Math.min(90, scx + (dx / rr.width) * 100));
+          const yPct = Math.max(10, Math.min(90, scy + (dy / rr.height) * 100));
+          w.classList.remove('pos-left', 'pos-right', 'pos-top-left', 'pos-top-right', 'pos-mid-left', 'pos-mid-right', 'pos-mid-center', 'pos-bottom', 'pos-center', 'pos-overhead', 'is-near-top');
+          w.classList.add('pos-custom', 'is-dragging');
+          w.style.left = `${xPct.toFixed(1)}%`;
+          w.style.top = `${yPct.toFixed(1)}%`;
+          w.style.right = 'auto';
+          w.style.bottom = 'auto';
+          w.dataset.dragX = xPct.toFixed(1);
+          w.dataset.dragY = yPct.toFixed(1);
+        };
+        const onEnd = (e) => {
+          if (!dragging) return;
+          if (pid !== null && e && e.pointerId !== undefined && e.pointerId !== pid) return;
+          dragging = false;
+          pid = null;
+          w.classList.remove('is-dragging');
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onEnd);
+          window.removeEventListener('pointercancel', onEnd);
+          if (moved) {
+            if (typeof window !== 'undefined') window.__chStageLastDragAt = Date.now();
+            const xPct = parseFloat(w.dataset.dragX);
+            const yPct = parseFloat(w.dataset.dragY);
+            if (!isNaN(xPct) && !isNaN(yPct)) persistCoPatch({ stagePos: { xPct, yPct } }, false);
+          } else if (e && e.type !== 'pointercancel') {
+            focusCoBubble(m.id);
+            openContextInspector('co_bubble', { parentMsgId: m.parentMsgId || m.id, coId: m.id, coIdx: m.coIdx });
+          }
+        };
+        boxEl.addEventListener('pointerdown', (e) => {
+          if (rootEl.classList.contains('is-cinema-playing')) return;
+          if (e.button === 2 || e.target === resizeEl) return;
+          e.stopPropagation();
+          if (e.cancelable) e.preventDefault();
+          focusCoBubble(m.id);
+          const rr = rootEl.getBoundingClientRect();
+          const wr = w.getBoundingClientRect();
+          if (!rr.width || !rr.height) return;
+          dragging = true;
+          moved = false;
+          pid = e.pointerId;
+          sx = e.clientX;
+          sy = e.clientY;
+          scx = ((wr.left + wr.width / 2 - rr.left) / rr.width) * 100;
+          scy = ((wr.top + wr.height / 2 - rr.top) / rr.height) * 100;
+          try { boxEl.setPointerCapture(e.pointerId); } catch (_) {}
+          window.addEventListener('pointermove', onMove, { passive: false });
+          window.addEventListener('pointerup', onEnd);
+          window.addEventListener('pointercancel', onEnd);
+        });
+      }
+
+      if (resizeEl && boxEl) {
+        let rResizing = false, rX = 0, rW = 180, rPid = null;
+        const onRMove = (e) => {
+          if (!rResizing) return;
+          if (rPid !== null && e.pointerId !== undefined && e.pointerId !== rPid) return;
+          if (e.cancelable) e.preventDefault();
+          const nw = Math.max(110, Math.min(340, Math.round(rW + (e.clientX - rX))));
+          boxEl.style.width = `${nw}px`;
+          boxEl.dataset.resizeW = String(nw);
+        };
+        const onREnd = (e) => {
+          if (!rResizing) return;
+          if (rPid !== null && e && e.pointerId !== undefined && e.pointerId !== rPid) return;
+          rResizing = false;
+          rPid = null;
+          window.removeEventListener('pointermove', onRMove);
+          window.removeEventListener('pointerup', onREnd);
+          window.removeEventListener('pointercancel', onREnd);
+          if (typeof window !== 'undefined') window.__chStageLastDragAt = Date.now();
+          const nw = parseInt(boxEl.dataset.resizeW, 10);
+          if (nw > 90) persistCoPatch({ stageWidthPx: nw }, false);
+        };
+        resizeEl.addEventListener('pointerdown', (e) => {
+          if (rootEl && rootEl.classList.contains('is-cinema-playing')) return;
+          e.stopPropagation();
+          if (e.cancelable) e.preventDefault();
+          rResizing = true;
+          rPid = e.pointerId;
+          rX = e.clientX;
+          rW = boxEl.getBoundingClientRect().width || 180;
+          try { resizeEl.setPointerCapture(e.pointerId); } catch (_) {}
+          window.addEventListener('pointermove', onRMove, { passive: false });
+          window.addEventListener('pointerup', onREnd);
+          window.addEventListener('pointercancel', onREnd);
+        });
+      }
       host.appendChild(w);
     });
   }
@@ -983,12 +1222,28 @@
         if (!coSide) {
           coSide = coCh.side === 'right' ? 'right' : (slotSide === 'left' ? 'right' : 'left');
           enterCharacter(coCh.id, coSide, 'fade', co.expr || 'normal');
-        } else {
-          state.slots[coSide].expr = co.expr || 'normal';
+        } else if (coCh.id !== ch.id || (co.expr && co.expr !== 'normal')) {
+          state.slots[coSide].expr = co.expr || state.slots[coSide].expr || 'normal';
           renderSlot(coSide);
         }
         const coId = co.id || `${msg.id}_co_${cIdx}`;
-        const coMsg = { ...msg, id: coId, charId: coCh.id, text: co.text, expr: co.expr || 'normal' };
+        const coMsg = {
+          id: coId,
+          parentMsgId: msg.id,
+          coIdx: cIdx,
+          type: 'text',
+          charId: coCh.id,
+          text: co.text,
+          expr: co.expr || 'normal',
+          stageBubbleType: co.stageBubbleType || 'speech',
+          stageBubbleStyle: co.stageBubbleStyle || '',
+          stageAnchor: co.stageAnchor || undefined,
+          stagePos: co.stagePos || undefined,
+          stageBubbleColors: co.stageBubbleColors || undefined,
+          stageWidthPx: co.stageWidthPx || undefined,
+          stageFontPx: co.stageFontPx || undefined,
+          showSpeakerTag: msg.showSpeakerTag
+        };
         state.frameBubbles = state.frameBubbles.filter(b => b.id !== coId);
         state.frameBubbles.push({ id: coId, msg: coMsg, slotSide: coSide, slotKey: coSide || 'center', pin: true });
       });
@@ -1005,7 +1260,7 @@
 
     const pres = resolveBubblePresentation(msg, slotSide);
     let posCls = pres.posCls;
-    renderMultiBubbleSnapshots(msg.id, msg.stagePos ? '' : posCls);
+    renderMultiBubbleSnapshots(msg.id, msg.stagePos ? '' : posCls, slotSide);
 
     wrap.style.setProperty('--speaker-color', ch.color || '#38bdf8');
     wrap.style.setProperty('--bubble-fill', pres.fill);
@@ -1034,7 +1289,8 @@
     const isCanvaBub = Boolean(pres.canvaInfo || (window.ChatHubCanva && window.ChatHubCanva.isCustomOrBonusBubble(pres.chosenStyle)));
     const hasSvgTailCls = (svgMarkup && (isCanvaBub || ['manga_round', 'comic_oval', 'soft_halo'].includes(pres.chosenStyle))) ? ' has-svg-tail' : '';
     const canvaBubCls = isCanvaBub ? ' is-custom-canva-bubble' : '';
-    wrap.className = `stage-bubble-wrap ${posCls} is-visible has-selection`;
+    const coAboveCls = (Array.isArray(msg.stageCoLines) && msg.stageCoLines.length > 0) ? ' has-co-bubbles-above' : '';
+    wrap.className = `stage-bubble-wrap ${posCls} is-visible has-selection${coAboveCls}`;
     box.className = `stage-bubble-box bstyle-${pres.chosenStyle} style-${expr}${pres.isThought ? ' is-thought' : ''}${speakerCls}${lockCls}${hasSvgTailCls}${canvaBubCls}`;
     box.dataset.stageMsgId = msg.id || '';
     if (svgBg) svgBg.innerHTML = svgMarkup;
@@ -1072,7 +1328,8 @@
           headTopPx = Math.min(headTopPx, Math.round(ir.top - rr.top));
         }
       }
-      const topPx = Math.max(46, Math.min(rootH - 96, headTopPx - bubH - 12));
+      const clearance = (rootEl && rootEl.classList.contains('is-cinema-playing')) ? 14 : 28;
+      const topPx = Math.max(46, Math.min(rootH - 96, headTopPx - bubH - clearance));
       wrap.style.left = `${anch.leftPct.toFixed(1)}%`;
       wrap.style.top = `${topPx}px`;
       wrap.style.right = 'auto';
@@ -1109,8 +1366,10 @@
       let startCenterYPct = 25;
       let startWidth = 180;
 
-      box.addEventListener('pointerdown', (e) => {
+      let activeDragPid = null;
+      const onBoxStart = (e) => {
         if (root.classList.contains('is-cinema-playing')) return;
+        if (e.button === 2) return;
         if (e.target === resizeHandle) return;
         const msg = findActivePreviewMsg();
         if (msg && msg.stageLocked) {
@@ -1123,19 +1382,22 @@
 
         dragging = true;
         moved = false;
+        activeDragPid = e.pointerId;
         startClientX = e.clientX;
         startClientY = e.clientY;
         startCenterXPct = ((wrapRect.left + wrapRect.width / 2 - rootRect.left) / rootRect.width) * 100;
         startCenterYPct = ((wrapRect.top + wrapRect.height / 2 - rootRect.top) / rootRect.height) * 100;
-        box.setPointerCapture(e.pointerId);
-      });
-
-      box.addEventListener('pointermove', (e) => {
+        if (e.cancelable) e.preventDefault();
+        try { box.setPointerCapture(e.pointerId); } catch (_) {}
+      };
+      const onBoxMove = (e) => {
         if (!dragging) return;
+        if (activeDragPid !== null && e.pointerId !== undefined && e.pointerId !== activeDragPid) return;
         const dx = e.clientX - startClientX;
         const dy = e.clientY - startClientY;
         if (Math.abs(dx) < 3 && Math.abs(dy) < 3) return;
         moved = true;
+        if (e.cancelable) e.preventDefault();
         const rect = root.getBoundingClientRect();
         if (!rect.width || !rect.height) return;
         const xPct = Math.max(10, Math.min(90, startCenterXPct + (dx / rect.width) * 100));
@@ -1148,13 +1410,15 @@
         wrap.style.bottom = 'auto';
         wrap.dataset.dragX = xPct.toFixed(1);
         wrap.dataset.dragY = yPct.toFixed(1);
-      });
-
-      box.addEventListener('pointerup', () => {
+      };
+      const onBoxEnd = (e) => {
         if (!dragging) return;
+        if (activeDragPid !== null && e && e.pointerId !== undefined && e.pointerId !== activeDragPid) return;
         dragging = false;
+        activeDragPid = null;
         wrap.classList.remove('is-dragging');
         if (moved && state.activePreviewMsgId && api() && typeof api().updateMessageStageProps === 'function') {
+          if (typeof window !== 'undefined') window.__chStageLastDragAt = Date.now();
           const xPct = parseFloat(wrap.dataset.dragX);
           const yPct = parseFloat(wrap.dataset.dragY);
           if (!isNaN(xPct) && !isNaN(yPct)) {
@@ -1162,22 +1426,35 @@
             if (msg) msg.stagePos = { xPct, yPct };
             api().updateMessageStageProps(state.activePreviewMsgId, { stagePos: { xPct, yPct } });
           }
+        } else if (!moved && e && e.type !== 'pointercancel') {
+          focusCoBubble(null);
+          wrap.classList.add('has-selection');
+          openContextInspector('bubble', { msgId: state.activePreviewMsgId });
         }
-      });
+      };
+      box.addEventListener('pointerdown', onBoxStart);
+      window.addEventListener('pointermove', onBoxMove, { passive: false });
+      window.addEventListener('pointerup', onBoxEnd);
+      window.addEventListener('pointercancel', onBoxEnd);
 
       if (resizeHandle) {
-        resizeHandle.addEventListener('pointerdown', (e) => {
+        let resizePid = null;
+        const onResizeStart = (e) => {
           if (root.classList.contains('is-cinema-playing')) return;
           const msg = findActivePreviewMsg();
           if (msg && msg.stageLocked) return;
           e.stopPropagation();
+          if (e.cancelable) e.preventDefault();
           resizing = true;
+          resizePid = e.pointerId;
           startClientX = e.clientX;
           startWidth = box.getBoundingClientRect().width || 180;
-          resizeHandle.setPointerCapture(e.pointerId);
-        });
-        resizeHandle.addEventListener('pointermove', (e) => {
+          try { resizeHandle.setPointerCapture(e.pointerId); } catch (_) {}
+        };
+        const onResizeMove = (e) => {
           if (!resizing) return;
+          if (resizePid !== null && e.pointerId !== undefined && e.pointerId !== resizePid) return;
+          if (e.cancelable) e.preventDefault();
           const nextW = Math.max(110, Math.min(340, Math.round(startWidth + (e.clientX - startClientX))));
           box.style.width = `${nextW}px`;
           box.dataset.resizeW = String(nextW);
@@ -1185,17 +1462,22 @@
           const wVal = getEl('stageDockBubbleWidthVal');
           if (wInp) wInp.value = String(nextW);
           if (wVal) wVal.textContent = `${nextW}px`;
-        });
-        resizeHandle.addEventListener('pointerup', () => {
+        };
+        const onResizeEnd = () => {
           if (!resizing) return;
           resizing = false;
+          resizePid = null;
           const nextW = parseInt(box.dataset.resizeW, 10);
           const msg = findActivePreviewMsg();
           if (nextW > 90 && msg && api() && typeof api().updateMessageStageProps === 'function') {
             msg.stageWidthPx = nextW;
             api().updateMessageStageProps(msg.id, { stageWidthPx: nextW });
           }
-        });
+        };
+        resizeHandle.addEventListener('pointerdown', onResizeStart);
+        window.addEventListener('pointermove', onResizeMove, { passive: false });
+        window.addEventListener('pointerup', onResizeEnd);
+        window.addEventListener('pointercancel', onResizeEnd);
       }
     }
 
@@ -1238,26 +1520,35 @@
         });
       }
 
+      let slotDragPid = null;
       slotEl.addEventListener('pointerdown', (e) => {
         if (root.classList.contains('is-cinema-playing')) return;
+        if (e.button === 2) return;
         if (e.target.closest('button')) return;
         selectSlotForEdit(side);
-        if (slotEl.classList.contains('slot-missing-cutout')) return;
+        if (slotEl.classList.contains('slot-missing-cutout')) {
+          openContextInspector('char', { side });
+          return;
+        }
         draggingSlot = true;
         movedSlot = false;
+        slotDragPid = e.pointerId;
         sx = e.clientX;
         sy = e.clientY;
         const tf = state.slotTransforms[side] || defaultTransform();
         origXPct = tf.xPct || 0;
         origYPct = tf.yPct || 0;
-        slotEl.setPointerCapture(e.pointerId);
+        if (e.cancelable) e.preventDefault();
+        try { slotEl.setPointerCapture(e.pointerId); } catch (_) {}
       });
 
-      slotEl.addEventListener('pointermove', (e) => {
+      const onSlotMove = (e) => {
         if (!draggingSlot) return;
+        if (slotDragPid !== null && e.pointerId !== undefined && e.pointerId !== slotDragPid) return;
         const dx = e.clientX - sx;
         const dy = e.clientY - sy;
         if (Math.abs(dx) > 3 || Math.abs(dy) > 3) movedSlot = true;
+        if (e.cancelable) e.preventDefault();
         const tf = state.slotTransforms[side] || defaultTransform();
         const rootRect = root.getBoundingClientRect();
         const slotW = Math.max(120, (rootRect.width || 380) * 0.44);
@@ -1277,42 +1568,121 @@
           wrapEl.style.top = `${topPx}px`;
           wrapEl.classList.toggle('is-near-top', topPx < 88);
         }
-      });
+      };
 
-      slotEl.addEventListener('pointerup', () => {
+      const onSlotEnd = (e) => {
         if (!draggingSlot) return;
+        if (slotDragPid !== null && e && e.pointerId !== undefined && e.pointerId !== slotDragPid) return;
         draggingSlot = false;
-        if (movedSlot) saveStagePrefs();
-      });
+        slotDragPid = null;
+        if (movedSlot) {
+          if (typeof window !== 'undefined') window.__chStageLastDragAt = Date.now();
+          saveStagePrefs();
+        }
+        else if (e && e.type !== 'pointercancel') openContextInspector('char', { side });
+      };
+      window.addEventListener('pointermove', onSlotMove, { passive: false });
+      window.addEventListener('pointerup', onSlotEnd);
+      window.addEventListener('pointercancel', onSlotEnd);
     });
 
     initFxBoxInteractions(root);
 
+    if (!root.dataset.ctxBgBound) {
+      root.dataset.ctxBgBound = '1';
+      let tapDownX = 0, tapDownY = 0;
+      document.addEventListener('pointerdown', (e) => {
+        tapDownX = e.clientX || 0;
+        tapDownY = e.clientY || 0;
+      }, true);
+      document.addEventListener('pointerup', (e) => {
+        if (e.button === 2) return;
+        const dist = Math.hypot((e.clientX || 0) - tapDownX, (e.clientY || 0) - tapDownY);
+        if (dist > 6) return;
+        if (typeof window !== 'undefined' && window.__chStageLastDragAt && Date.now() - window.__chStageLastDragAt < 160) return;
+
+        const tgt = e.target;
+        if (!tgt) return;
+
+        // 1. Dismiss composer style popover if tapped outside it
+        const stylePop = getEl('stageComposerStylePop');
+        if (stylePop && stylePop.style.display === 'flex' && !tgt.closest('#stageComposerStylePop, #stageComposerStyleBtn')) {
+          if (typeof window.toggleMainComposerStylePop === 'function') window.toggleMainComposerStylePop(false);
+        }
+
+        // 2. Dismiss Stage page jump popover if tapped outside it
+        const jumpPop = getEl('stagePageJumpPopover');
+        if (jumpPop && jumpPop.classList.contains('is-open') && !tgt.closest('#stagePageJumpPopover, #stageStepperJumpBtn')) {
+          togglePageJumpPopover(false);
+        }
+
+        // 3. Dismiss sticker drawer even if tap stopped propagation inside Stage!
+        const drawer = getEl('stickerDrawer');
+        if (drawer && drawer.classList.contains('open') && !tgt.closest('#stickerDrawer, #stickerToggleBtn, #attachToggleBtn, #directorDeck')) {
+          drawer.classList.remove('open');
+          const sBtn = getEl('stickerToggleBtn');
+          if (sBtn) sBtn.classList.remove('active');
+          const aBtn = getEl('attachToggleBtn');
+          if (aBtn) aBtn.classList.remove('active');
+        }
+
+        // 4. Dismiss cast picker popover & studio dropdown if tapped inside Stage interactive elements
+        const castPop = getEl('castPickerPopover');
+        if (castPop && castPop.classList.contains('open') && !tgt.closest('#directorDeck')) {
+          if (typeof window.closeCastPickerPopover === 'function') window.closeCastPickerPopover();
+          else castPop.classList.remove('open');
+        }
+        const dropMenu = getEl('studioDropdown');
+        if (dropMenu && dropMenu.classList.contains('open') && !tgt.closest('#studioDropdown, .header-icon-btn, [onclick*="toggleDropdownMenu"]')) {
+          dropMenu.classList.remove('open');
+        }
+
+        // 5. Smart empty-canvas tap inside Stage: close Context Bar, focus layer & mobile dock sheet (NOT during item taps or desktop dock!)
+        const isStageInteractive = Boolean(tgt.closest('.stage-char-slot, .stage-bubble-wrap, .stage-fx-box-wrap, .stage-canva-element, .stage-spotlight-slot, #stageContextBar, #stageQuickToolbar, .stage-preview-stepper, .stage-studio-dock, .director-deck, .wa-input-bar, .stage-composer-strip, .modal-backdrop'));
+        if (!isStageInteractive && tgt.closest('#stageSceneRoot')) {
+          focusCoBubble(null);
+          closeContextInspector();
+          if (window.ChatHubCanva && typeof window.ChatHubCanva.selectStageElement === 'function') {
+            window.ChatHubCanva.selectStageElement(null);
+          }
+          const isMobileLayout = (typeof window !== 'undefined' && window.innerWidth <= 919) || (document.body && document.body.classList.contains('mobile-preview-390'));
+          if (isMobileLayout && state.dockOpen) {
+            toggleBgStudio(false);
+          }
+        }
+      });
+    }
+
     const sysSlot = getEl('stageSpotlightSlot');
     if (sysSlot && root) {
-      let draggingSys = false, sysStartX = 0, sysStartY = 0, origSysX = 0, origSysY = 0;
+      let draggingSys = false, movedSys = false, sysStartX = 0, sysStartY = 0, origSysX = 0, origSysY = 0;
       sysSlot.addEventListener('pointerdown', (e) => {
         if (root.classList.contains('is-cinema-playing')) return;
         if (e.target.closest('button, input, select, .msw-action-btn, .msw-shop-buy-btn, .msw-inv-slot, .choice-option-btn, [data-shop-inspect-idx]')) return;
         draggingSys = true;
+        movedSys = false;
         sysStartX = e.clientX;
         sysStartY = e.clientY;
         origSysX = Number(state.sysX) || 0;
         origSysY = Number(state.sysY) || 0;
         sysSlot.classList.add('is-dragging-sys');
-        sysSlot.setPointerCapture(e.pointerId);
+        try { sysSlot.setPointerCapture(e.pointerId); } catch (_) {}
       });
       sysSlot.addEventListener('pointermove', (e) => {
         if (!draggingSys) return;
-        state.sysX = Math.max(-130, Math.min(130, Math.round(origSysX + (e.clientX - sysStartX))));
-        state.sysY = Math.max(-180, Math.min(180, Math.round(origSysY + (e.clientY - sysStartY))));
+        const dx = e.clientX - sysStartX;
+        const dy = e.clientY - sysStartY;
+        if (Math.abs(dx) > 3 || Math.abs(dy) > 3) movedSys = true;
+        state.sysX = Math.max(-130, Math.min(130, Math.round(origSysX + dx)));
+        state.sysY = Math.max(-180, Math.min(180, Math.round(origSysY + dy)));
         applyBackgroundVisuals();
       });
-      const endSysDrag = () => {
+      const endSysDrag = (e) => {
         if (!draggingSys) return;
         draggingSys = false;
         sysSlot.classList.remove('is-dragging-sys');
-        saveStagePrefs();
+        if (movedSys) saveStagePrefs();
+        else if (e && e.type !== 'pointercancel') openContextInspector('sys');
       };
       sysSlot.addEventListener('pointerup', endSysDrag);
       sysSlot.addEventListener('pointercancel', endSysDrag);
@@ -1419,7 +1789,8 @@
       el.style.left = `${Number(pos.xPct ?? box.xPct).toFixed(1)}%`;
       el.style.top = `${Number(pos.yPct ?? box.yPct).toFixed(1)}%`;
       el.style.setProperty('--fx-scale', String(Math.max(0.55, Math.min(1.65, Number(sc) || 1))));
-      el.classList.toggle('is-fx-selected', state.fxEditSide === side && (state.showFxGuides || activeFxSide === side));
+      const isActiveBox = el.classList.contains('has-fx-active');
+      el.classList.toggle('is-fx-selected', state.fxEditSide === side && (state.showFxGuides || activeFxSide === side || isActiveBox));
     });
   }
 
@@ -1431,24 +1802,30 @@
       const resizeBtn = boxEl.querySelector(`[data-resize-fx="${side}"]`);
       let dragging = false, resizing = false, moved = false;
       let sx = 0, sy = 0, startX = 31, startY = 31, startScale = 1.0;
+      let activeDragPid = null, activeResizePid = null;
 
       if (resizeBtn) {
         resizeBtn.addEventListener('pointerdown', (e) => {
           if (root.classList.contains('is-cinema-playing')) return;
+          if (e.button === 2) return;
           e.stopPropagation();
+          if (e.cancelable) e.preventDefault();
           state.fxEditSide = side;
           resizing = true;
+          activeResizePid = e.pointerId;
           sx = e.clientX;
           sy = e.clientY;
           const activeMsg = findActivePreviewMsg();
           const box = state.fxSlotBoxes[side] || defaultFxBox(side);
           startScale = (hasMessageFxSticker(activeMsg) && resolveStickerTargetSide(activeMsg) === side && activeMsg.stageFxScale)
             ? activeMsg.stageFxScale : (box.scale || 1.0);
-          resizeBtn.setPointerCapture(e.pointerId);
+          try { resizeBtn.setPointerCapture(e.pointerId); } catch (_) {}
           applyFxBoxTransforms(activeMsg);
         });
-        resizeBtn.addEventListener('pointermove', (e) => {
+        const onFxResizeMove = (e) => {
           if (!resizing) return;
+          if (activeResizePid !== null && e.pointerId !== undefined && e.pointerId !== activeResizePid) return;
+          if (e.cancelable) e.preventDefault();
           const delta = ((e.clientX - sx) + (e.clientY - sy)) / 150;
           const nextSc = Math.max(0.55, Math.min(1.65, Math.round((startScale + delta) * 100) / 100));
           const activeMsg = findActivePreviewMsg();
@@ -1458,25 +1835,33 @@
           state.fxSlotBoxes[side].scale = nextSc;
           applyFxBoxTransforms(activeMsg);
           syncFxInspectorUI(activeMsg);
-        });
-        resizeBtn.addEventListener('pointerup', () => {
+        };
+        const onFxResizeEnd = (e) => {
           if (!resizing) return;
+          if (activeResizePid !== null && e && e.pointerId !== undefined && e.pointerId !== activeResizePid) return;
           resizing = false;
+          activeResizePid = null;
           const activeMsg = findActivePreviewMsg();
           if (hasMessageFxSticker(activeMsg) && resolveStickerTargetSide(activeMsg) === side && api() && typeof api().updateMessageStageProps === 'function') {
             api().updateMessageStageProps(activeMsg.id, { stageFxScale: activeMsg.stageFxScale });
           }
           saveStagePrefs();
-        });
+        };
+        window.addEventListener('pointermove', onFxResizeMove, { passive: false });
+        window.addEventListener('pointerup', onFxResizeEnd);
+        window.addEventListener('pointercancel', onFxResizeEnd);
       }
 
       boxEl.addEventListener('pointerdown', (e) => {
         if (root.classList.contains('is-cinema-playing')) return;
+        if (e.button === 2) return;
         if (e.target.closest('button')) return;
         e.stopPropagation();
+        if (e.cancelable) e.preventDefault();
         state.fxEditSide = side;
         dragging = true;
         moved = false;
+        activeDragPid = e.pointerId;
         sx = e.clientX;
         sy = e.clientY;
         const activeMsg = findActivePreviewMsg();
@@ -1484,15 +1869,18 @@
         const pos = (hasMessageFxSticker(activeMsg) && resolveStickerTargetSide(activeMsg) === side && activeMsg.stageFxPos) ? activeMsg.stageFxPos : box;
         startX = Number(pos.xPct ?? box.xPct);
         startY = Number(pos.yPct ?? box.yPct);
-        boxEl.setPointerCapture(e.pointerId);
+        boxEl.classList.add('is-dragging-fx');
+        try { boxEl.setPointerCapture(e.pointerId); } catch (_) {}
         applyFxBoxTransforms(activeMsg);
         syncFxInspectorUI(activeMsg);
       });
-      boxEl.addEventListener('pointermove', (e) => {
+      const onFxMove = (e) => {
         if (!dragging) return;
+        if (activeDragPid !== null && e.pointerId !== undefined && e.pointerId !== activeDragPid) return;
         const dx = e.clientX - sx;
         const dy = e.clientY - sy;
         if (Math.abs(dx) > 2 || Math.abs(dy) > 2) moved = true;
+        if (e.cancelable) e.preventDefault();
         const rr = root.getBoundingClientRect();
         if (!rr.width || !rr.height) return;
         const nx = Math.max(8, Math.min(92, Math.round((startX + (dx / rr.width) * 100) * 10) / 10));
@@ -1504,18 +1892,27 @@
         state.fxSlotBoxes[side].xPct = nx;
         state.fxSlotBoxes[side].yPct = ny;
         applyFxBoxTransforms(activeMsg);
-      });
-      boxEl.addEventListener('pointerup', () => {
+      };
+      const onFxEnd = (e) => {
         if (!dragging) return;
+        if (activeDragPid !== null && e && e.pointerId !== undefined && e.pointerId !== activeDragPid) return;
         dragging = false;
+        activeDragPid = null;
+        boxEl.classList.remove('is-dragging-fx');
         if (moved) {
+          if (typeof window !== 'undefined') window.__chStageLastDragAt = Date.now();
           const activeMsg = findActivePreviewMsg();
           if (hasMessageFxSticker(activeMsg) && resolveStickerTargetSide(activeMsg) === side && api() && typeof api().updateMessageStageProps === 'function') {
             api().updateMessageStageProps(activeMsg.id, { stageFxPos: activeMsg.stageFxPos });
           }
           saveStagePrefs();
+        } else if (e && e.type !== 'pointercancel') {
+          openContextInspector('fx', { side });
         }
-      });
+      };
+      window.addEventListener('pointermove', onFxMove, { passive: false });
+      window.addEventListener('pointerup', onFxEnd);
+      window.addEventListener('pointercancel', onFxEnd);
     });
   }
 
@@ -2076,7 +2473,7 @@
     } else if (msg.type === 'stage_sys_hide') {
       clearPovSysDock();
     } else if (msg.type === 'stage_bubble' && msg.bubbleStyle) {
-      setDefaultBubbleStyle(msg.bubbleStyle);
+      setDefaultBubbleStyle(msg.bubbleStyle, { skipPreviewRefresh: true });
     }
   }
 
@@ -2455,6 +2852,250 @@
 
   function closeBgStudio() { toggleBgStudio(false); }
 
+  function focusStudioSection(tab, cardSelector = null) {
+    toggleBgStudio(true, tab);
+    if (cardSelector) {
+      const targetEl = document.querySelector(cardSelector);
+      if (targetEl && typeof targetEl.scrollIntoView === 'function') {
+        requestAnimationFrame(() => targetEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
+      }
+    }
+  }
+
+  function closeContextInspector() {
+    state.contextTarget = null;
+    const bar = getEl('stageContextBar');
+    if (bar) bar.style.display = 'none';
+  }
+
+  function renderContextBar() {
+    const bar = getEl('stageContextBar');
+    const root = getEl('stageSceneRoot');
+    if (!bar) return;
+    const target = state.contextTarget;
+    if (!target || (root && root.classList.contains('is-cinema-playing'))) {
+      bar.style.display = 'none';
+      return;
+    }
+    const kind = target.kind;
+    let html = '';
+    if (kind === 'char') {
+      const side = target.side || state.selectedSlot || 'left';
+      const slot = state.slots && state.slots[side];
+      const ch = slot ? resolveCharacter(slot.charId) : null;
+      const pct = Math.round(((state.slotTransforms[side]?.scale) || 1) * 100);
+      html = `
+        <span class="stage-ctx-badge">🧍 ${esc(ch ? ch.name : side.toUpperCase())} (${pct}%)</span>
+        <button type="button" class="stage-ctx-btn" onclick="window.ChatHubStage.handleContextAction('char_pose')">😀 Pose</button>
+        <button type="button" class="stage-ctx-btn" onclick="window.ChatHubStage.handleContextAction('char_smaller')">📏 −</button>
+        <button type="button" class="stage-ctx-btn" onclick="window.ChatHubStage.handleContextAction('char_bigger')">📏 +</button>
+        <button type="button" class="stage-ctx-btn" onclick="window.ChatHubStage.handleContextAction('char_flip')">↔ Flip</button>
+        <button type="button" class="stage-ctx-btn" onclick="window.ChatHubStage.handleContextAction('char_cutout')">✂️ Cutout</button>
+        <button type="button" class="stage-ctx-btn primary" onclick="window.ChatHubStage.handleContextAction('expand_char')">🎛️ More</button>
+      `;
+    } else if (kind === 'bubble') {
+      const msg = findActivePreviewMsg();
+      const pres = msg ? resolveBubblePresentation(msg, state.activeSpeakerSide) : null;
+      const lockIcon = msg && msg.stageLocked ? '🔒 Locked' : '🔓 Move';
+      html = `
+        <span class="stage-ctx-badge">💬 ${esc(pres ? pres.chosenStyle.replace(/_/g, ' ') : 'Bubble')}</span>
+        <button type="button" class="stage-ctx-btn" onclick="window.ChatHubStage.handleContextAction('bub_style')">🎨 Style</button>
+        <button type="button" class="stage-ctx-btn" onclick="window.ChatHubStage.handleContextAction('bub_smaller')">📏 −</button>
+        <button type="button" class="stage-ctx-btn" onclick="window.ChatHubStage.handleContextAction('bub_bigger')">📏 +</button>
+        <button type="button" class="stage-ctx-btn ${msg && msg.stageLocked ? 'is-active' : ''}" onclick="window.ChatHubStage.handleContextAction('bub_lock')">${lockIcon}</button>
+        <button type="button" class="stage-ctx-btn ${msg && msg.stageFramePin ? 'is-active' : ''}" onclick="window.ChatHubStage.handleContextAction('bub_pin')">📌 Pin</button>
+        <button type="button" class="stage-ctx-btn primary" onclick="window.ChatHubStage.handleContextAction('expand_bubble')">🎛️ More</button>
+      `;
+    } else if (kind === 'co_bubble') {
+      const found = resolveCoBubbleTarget(target.parentMsgId, target.coId, target.coIdx);
+      const coObj = found ? found.co : null;
+      const sty = (coObj && coObj.stageBubbleStyle) || (coObj && coObj.stageBubbleType === 'thought' ? 'think_cloud' : 'manga_round');
+      html = `
+        <span class="stage-ctx-badge">💬 2nd: ${esc(sty.replace(/_/g, ' '))}</span>
+        <button type="button" class="stage-ctx-btn" onclick="window.ChatHubStage.handleContextAction('co_edit')">✏️ Edit</button>
+        <button type="button" class="stage-ctx-btn" onclick="window.ChatHubStage.handleContextAction('co_style')">🎨 Style</button>
+        <button type="button" class="stage-ctx-btn" onclick="window.ChatHubStage.handleContextAction('co_smaller')">📏 −</button>
+        <button type="button" class="stage-ctx-btn" onclick="window.ChatHubStage.handleContextAction('co_bigger')">📏 +</button>
+        <button type="button" class="stage-ctx-btn" onclick="window.ChatHubStage.handleContextAction('co_reset')">↺ Reset</button>
+        <button type="button" class="stage-ctx-btn" style="color:#fca5a5;" onclick="window.ChatHubStage.handleContextAction('co_del')">🗑️</button>
+      `;
+    } else if (kind === 'fx') {
+      const side = target.side || state.fxEditSide || 'left';
+      const box = (state.fxSlotBoxes && state.fxSlotBoxes[side]) || defaultFxBox(side);
+      const pct = Math.round((box.scale || 1) * 100);
+      html = `
+        <span class="stage-ctx-badge">🎭 ${side.toUpperCase()} FX (${pct}%)</span>
+        <button type="button" class="stage-ctx-btn" onclick="window.ChatHubStage.handleContextAction('fx_frame')">💠 Frame</button>
+        <button type="button" class="stage-ctx-btn" onclick="window.ChatHubStage.handleContextAction('fx_smaller')">📏 −</button>
+        <button type="button" class="stage-ctx-btn" onclick="window.ChatHubStage.handleContextAction('fx_bigger')">📏 +</button>
+        <button type="button" class="stage-ctx-btn" onclick="window.ChatHubStage.handleContextAction('fx_rule')">⏱ Rule</button>
+        <button type="button" class="stage-ctx-btn" onclick="window.ChatHubStage.handleContextAction('fx_clear')">🧹 Clear</button>
+        <button type="button" class="stage-ctx-btn primary" onclick="window.ChatHubStage.handleContextAction('expand_fx')">🎛️ More</button>
+      `;
+    } else if (kind === 'element') {
+      html = `
+        <span class="stage-ctx-badge">✨ Chibi / Element</span>
+        <button type="button" class="stage-ctx-btn" onclick="window.ChatHubStage.handleContextAction('el_anim')">✨ Anim</button>
+        <button type="button" class="stage-ctx-btn" onclick="window.ChatHubStage.handleContextAction('el_rot')">↻ Rot</button>
+        <button type="button" class="stage-ctx-btn" onclick="window.ChatHubStage.handleContextAction('el_flip')">↔ Flip</button>
+        <button type="button" class="stage-ctx-btn" onclick="window.ChatHubStage.handleContextAction('el_del')">🗑️</button>
+        <button type="button" class="stage-ctx-btn primary" onclick="window.ChatHubStage.handleContextAction('expand_element')">🎛️ More</button>
+      `;
+    } else if (kind === 'sys') {
+      const pct = Math.round((state.sysScale || 0.88) * 100);
+      html = `
+        <span class="stage-ctx-badge">🖥️ System (${pct}%)</span>
+        <button type="button" class="stage-ctx-btn" onclick="window.ChatHubStage.handleContextAction('sys_smaller')">📏 −</button>
+        <button type="button" class="stage-ctx-btn" onclick="window.ChatHubStage.handleContextAction('sys_bigger')">📏 +</button>
+        <button type="button" class="stage-ctx-btn" onclick="window.ChatHubStage.handleContextAction('sys_reset')">↺ Reset</button>
+        <button type="button" class="stage-ctx-btn primary" onclick="window.ChatHubStage.handleContextAction('expand_sys')">🎛️ More</button>
+      `;
+    }
+    if (!html) {
+      bar.style.display = 'none';
+      return;
+    }
+    bar.innerHTML = `${html}<button type="button" class="stage-ctx-close" onclick="window.ChatHubStage.closeContextInspector()" title="Hide Quick Bar">✕</button>`;
+    bar.style.display = 'flex';
+  }
+
+  function openContextInspector(kind, meta = {}, opts = {}) {
+    if (!kind) return;
+    state.contextTarget = { kind, ...(meta || {}) };
+    if (kind === 'char' && meta.side) selectSlotForEdit(meta.side);
+    if (kind === 'fx' && meta.side) state.fxEditSide = meta.side;
+    renderContextBar();
+    if (state.autoInspect || opts.openStudio) {
+      if (kind === 'char') focusStudioSection('cast', '#stageSlotEditorBody');
+      else if (kind === 'bubble') focusStudioSection('bubble', '#stageDockPanel_bubble .stage-dock-card:first-child');
+      else if (kind === 'fx') focusStudioSection('bubble', '#stageFxInspectorCard');
+      else if (kind === 'element') focusStudioSection('bubble', '#stageChibiMotionCard');
+      else if (kind === 'sys') focusStudioSection('room', '#stageDockPanel_room .stage-dock-card:last-child');
+    }
+  }
+
+  function handleContextAction(act) {
+    const t = state.contextTarget || {};
+    if (act === 'char_pose') {
+      const side = t.side || state.selectedSlot || 'left';
+      const slot = state.slots && state.slots[side];
+      const poses = ['normal', 'shock', 'angry', 'smirk', 'love', 'cry', 'shadow'];
+      const cur = (slot && slot.expr) || 'normal';
+      setSlotPose(poses[(poses.indexOf(cur) + 1) % poses.length]);
+    } else if (act === 'char_smaller' || act === 'char_bigger') {
+      const side = t.side || state.selectedSlot || 'left';
+      const cur = Number(state.slotTransforms[side]?.scale) || 1;
+      setActiveSlotScale(cur + (act === 'char_bigger' ? 0.1 : -0.1));
+    } else if (act === 'char_flip') {
+      flipActiveSlot();
+    } else if (act === 'char_cutout') {
+      openCutoutForActiveSlot();
+    } else if (act === 'bub_style') {
+      const msg = findActivePreviewMsg();
+      const cur = (msg && msg.stageBubbleStyle) || state.bubbleStyle || 'manga_round';
+      applyBubbleStyleAction(STAGE_BUBBLE_STYLES[(STAGE_BUBBLE_STYLES.indexOf(cur) + 1) % STAGE_BUBBLE_STYLES.length]);
+    } else if (act === 'bub_smaller' || act === 'bub_bigger') {
+      const msg = findActivePreviewMsg();
+      const box = getEl('stageBubbleBox');
+      const curW = (msg && Number(msg.stageWidthPx)) || (box ? Math.round(box.getBoundingClientRect().width) : 185) || 185;
+      setActiveBubbleWidth(Math.max(115, Math.min(340, curW + (act === 'bub_bigger' ? 24 : -24))));
+    } else if (act === 'bub_lock') {
+      toggleLockActiveBubble();
+    } else if (act === 'bub_pin') {
+      togglePinActiveBubble();
+    } else if (act === 'co_edit' || act === 'co_style' || act === 'co_smaller' || act === 'co_bigger' || act === 'co_reset' || act === 'co_del') {
+      const found = resolveCoBubbleTarget(t.parentMsgId, t.coId, t.coIdx);
+      if (found && api() && typeof api().updateMessageStageProps === 'function') {
+        if (act === 'co_del') {
+          found.parent.stageCoLines.splice(found.idx, 1);
+          api().updateMessageStageProps(found.parent.id, { stageCoLines: found.parent.stageCoLines });
+          focusCoBubble(null);
+          closeContextInspector();
+          renderPreviewSnapshot(state.previewList, state.previewIdx);
+          return;
+        }
+        if (act === 'co_edit') {
+          const nextTxt = typeof window !== 'undefined' && typeof window.prompt === 'function' ? window.prompt('Edit 2nd bubble text:', found.co.text || '') : null;
+          if (nextTxt !== null && nextTxt.trim()) found.co.text = nextTxt.trim();
+        } else if (act === 'co_style') {
+          const curSty = found.co.stageBubbleStyle || (found.co.stageBubbleType === 'thought' ? 'think_cloud' : 'manga_round');
+          const nextSty = STAGE_BUBBLE_STYLES[(STAGE_BUBBLE_STYLES.indexOf(curSty) + 1) % STAGE_BUBBLE_STYLES.length];
+          found.co.stageBubbleStyle = nextSty;
+          found.co.stageBubbleType = nextSty === 'think_cloud' ? 'thought' : 'speech';
+        } else if (act === 'co_smaller' || act === 'co_bigger') {
+          const curW = Number(found.co.stageWidthPx) || 185;
+          found.co.stageWidthPx = Math.max(115, Math.min(340, curW + (act === 'co_bigger' ? 24 : -24)));
+        } else if (act === 'co_reset') {
+          delete found.co.stagePos;
+          delete found.co.stageWidthPx;
+        }
+        api().updateMessageStageProps(found.parent.id, { stageCoLines: found.parent.stageCoLines });
+        renderPreviewSnapshot(state.previewList, state.previewIdx);
+      }
+    } else if (act === 'fx_frame') {
+      const side = t.side || state.fxEditSide || 'left';
+      const frames = ['manga_oct', 'comic_round', 'spark_burst', 'card_badge'];
+      const cur = (state.fxSlotBoxes[side] && state.fxSlotBoxes[side].bubbleStyle) || 'manga_oct';
+      state.fxEditSide = side;
+      setFxStyle(frames[(frames.indexOf(cur) + 1) % frames.length]);
+    } else if (act === 'fx_smaller' || act === 'fx_bigger') {
+      const side = t.side || state.fxEditSide || 'left';
+      state.fxEditSide = side;
+      const cur = (state.fxSlotBoxes[side] && state.fxSlotBoxes[side].scale) || 1;
+      setFxScale(cur + (act === 'fx_bigger' ? 0.1 : -0.1));
+    } else if (act === 'fx_rule') {
+      const side = t.side || state.fxEditSide || 'left';
+      const rules = ['pin', 'until_next', 'timer'];
+      const cur = (state.fxSlotBoxes[side] && state.fxSlotBoxes[side].persistMode) || 'pin';
+      setFxPersistMode(rules[(rules.indexOf(cur) + 1) % rules.length]);
+    } else if (act === 'fx_clear') {
+      clearFxBox(t.side || state.fxEditSide);
+      closeContextInspector();
+      return;
+    } else if (act === 'el_anim' || act === 'el_rot' || act === 'el_flip' || act === 'el_del') {
+      const btn = document.querySelector(`.stage-canva-element[data-uid="${t.uid}"] [data-act="${act.replace('el_', '')}"]`);
+      if (btn) btn.click();
+      if (act === 'el_del') { closeContextInspector(); return; }
+    } else if (act === 'sys_smaller' || act === 'sys_bigger') {
+      adjustSysSpotlightScale(act === 'sys_bigger' ? 0.06 : -0.06);
+    } else if (act === 'sys_reset') {
+      resetSysTransform();
+    } else if (act === 'expand_char') {
+      focusStudioSection('cast', '#stageSlotEditorBody');
+    } else if (act === 'expand_bubble') {
+      focusStudioSection('bubble', '#stageDockPanel_bubble .stage-dock-card:first-child');
+    } else if (act === 'expand_fx') {
+      focusStudioSection('bubble', '#stageFxInspectorCard');
+    } else if (act === 'expand_element') {
+      focusStudioSection('bubble', '#stageChibiMotionCard');
+    } else if (act === 'expand_sys') {
+      focusStudioSection('room', '#stageDockPanel_room .stage-dock-card:last-child');
+    }
+    renderContextBar();
+  }
+
+  function toggleAutoInspect(force = null) {
+    state.autoInspect = force !== null ? Boolean(force) : !state.autoInspect;
+    applyBackgroundVisuals();
+    saveStagePrefs();
+    if (api() && typeof api().showToast === 'function') {
+      api().showToast(state.autoInspect
+        ? '🎯 Auto-Inspect ON: tapping Character / Bubble / FX opens its full Studio panel!'
+        : '🎯 Quick Bar Only: tapping shows slim 1-row controls (press 🎛️ More anytime)');
+    }
+  }
+
+  function toggleMobilePreview(force = null) {
+    state.mobilePreview = force !== null ? Boolean(force) : !state.mobilePreview;
+    applyBackgroundVisuals();
+    saveStagePrefs();
+    if (api() && typeof api().showToast === 'function') {
+      api().showToast(state.mobilePreview
+        ? '📱 390px Mobile Preview ON (showing phone-sized Stage layout live!)'
+        : '💻 Desktop Phone Frame Restored');
+    }
+  }
+
   function selectPresetRoom(presetId) {
     const preset = STAGE_BG_PRESETS.find(p => p.id === presetId) || STAGE_BG_PRESETS[0];
     setBackground(preset.url, { mood: preset.mood });
@@ -2517,9 +3158,10 @@
     saveStagePrefs();
   }
 
-  function setDefaultBubbleStyle(styleId) {
+  function setDefaultBubbleStyle(styleId, opts = {}) {
     if (!isKnownBubbleStyle(styleId)) return;
     state.bubbleStyle = styleId;
+    if (opts && opts.skipPreviewRefresh) return;
     saveStagePrefs();
     syncStudioControlsUI();
     if (state.previewList.length > 0 && state.previewIdx >= 0) renderPreviewSnapshot(state.previewList, state.previewIdx);
@@ -3237,6 +3879,7 @@
         multiBubbleMode: state.multiBubbleMode, autoClearFxOnNext: state.autoClearFxOnNext,
         dimInactiveListeners: state.dimInactiveListeners, sysScale: state.sysScale,
         sysX: state.sysX, sysY: state.sysY,
+        autoInspect: state.autoInspect, mobilePreview: state.mobilePreview,
         bubbleScale: state.bubbleScale, charScale: state.charScale,
         povCharId: state.povCharId, povLabel: state.povLabel,
         povSubText: state.povSubText, povAccent: state.povAccent,
@@ -3275,6 +3918,8 @@
         if (parsed.sysScale !== undefined) state.sysScale = Math.max(0.65, Math.min(1.08, Number(parsed.sysScale)));
         if (parsed.sysX !== undefined) state.sysX = Math.max(-130, Math.min(130, Number(parsed.sysX) || 0));
         if (parsed.sysY !== undefined) state.sysY = Math.max(-180, Math.min(180, Number(parsed.sysY) || 0));
+        if (parsed.autoInspect !== undefined) state.autoInspect = Boolean(parsed.autoInspect);
+        if (parsed.mobilePreview !== undefined) state.mobilePreview = Boolean(parsed.mobilePreview);
         if (parsed.bubbleScale !== undefined) state.bubbleScale = Math.max(0.7, Math.min(1.30, Number(parsed.bubbleScale)));
         if (parsed.charScale !== undefined) state.charScale = Math.max(0.75, Math.min(1.25, Number(parsed.charScale)));
         if (parsed.povCharId !== undefined) state.povCharId = String(parsed.povCharId || '');
@@ -3437,6 +4082,12 @@
     cyclePresetBackground,
     cycleLightingMood,
     quickToggleStageCharacters,
+    openContextInspector,
+    closeContextInspector,
+    renderContextBar,
+    handleContextAction,
+    toggleAutoInspect,
+    toggleMobilePreview,
     loadStagePrefs
   };
 
